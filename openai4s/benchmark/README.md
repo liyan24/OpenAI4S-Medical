@@ -1,7 +1,7 @@
 # `openai4s/benchmark/`
 
 The runner for the versioned science-workflow benchmark whose manifests live in
-[`workflows/`](../../workflows/README.md): thirteen workflows and forty-six
+[`workflows/`](../../workflows/README.md): sixteen workflows and fifty-two
 cases that actually execute, plus a separate strict Stage 0 field/safety
 acceptance pack.
 

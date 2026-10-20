@@ -8,22 +8,22 @@
   var I18N = {
     en: {
       runLocally: "Run locally", runTitle: "Run or continue this session locally",
-      runStep1: "Install & start OpenAI4S:", runStep2: "Import this snapshot:",
+      runStep1: "Install & start OpenHisAI4S:", runStep2: "Import this snapshot:",
       runStep3: "The imported session opens view-only. Use “Restart fresh” to establish a trusted runtime, then continue or fork.",
       copy: "Copy", copied: "Copied", downloadBundle: "Download bundle",
       conversation: "Conversation", notebook: "Notebook", artifacts: "Artifacts",
       hidden: "hidden non-scientific cell(s)", download: "Download",
-      footer: "A read-only snapshot shared via OpenAI4S. The link is a credential — anyone with it can view this content.",
+      footer: "A read-only snapshot shared via OpenHisAI4S. The link is a credential — anyone with it can view this content.",
       langToggle: "中文",
     },
     zh: {
       runLocally: "在本地运行", runTitle: "在本地查看或继续该会话",
-      runStep1: "安装并启动 OpenAI4S：", runStep2: "导入本快照：",
+      runStep1: "安装并启动 OpenHisAI4S：", runStep2: "导入本快照：",
       runStep3: "导入的会话为只读隔离态。点击「重新启动全新运行时」建立可信内核后即可继续或分叉。",
       copy: "复制", copied: "已复制", downloadBundle: "下载数据包",
       conversation: "对话", notebook: "Notebook", artifacts: "产物",
       hidden: "个非科学单元已隐藏", download: "下载",
-      footer: "经 OpenAI4S 分享的只读快照。链接即凭据——任何持有链接的人都能查看本内容。",
+      footer: "经 OpenHisAI4S 分享的只读快照。链接即凭据——任何持有链接的人都能查看本内容。",
       langToggle: "EN",
     },
   };

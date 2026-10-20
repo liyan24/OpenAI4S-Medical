@@ -1,0 +1,61 @@
+{
+  "id": "tcm-association-mining",
+  "version": "1.0.0",
+  "title": "证-药关联规则挖掘",
+  "summary": "在乳癖队列上挖掘「证型 → 中药」关联规则：对每条规则计算 support 与 confidence，按阈值筛选后按置信度排序输出。数据源与 tcm-cohort-analysis 同为 SQLite fixture 形式的 HIS 导出物，规则表登记为 artifact。",
+  "steps": [
+    "open_session",
+    "run_python_cell",
+    "save_artifact"
+  ],
+  "permissions": [
+    "kernel:python",
+    "workspace:write"
+  ],
+  "artifacts": [
+    "syndrome_herb_rules.csv"
+  ],
+  "failure_conditions": [
+    "阈值之上没有任何规则时不得编造规则",
+    "support/confidence 超出 [0, 1] 或分母为 0",
+    "声明的规则表未被写出"
+  ],
+  "cases": [
+    {
+      "id": "tcm-association-mining/happy",
+      "title": "挖出证-药规则并写出规则表",
+      "outcome": "success",
+      "inputs": {
+        "run_python_cell": {
+          "code": "import csv\nimport sqlite3\n\nconn = sqlite3.connect('his_demo.sqlite')\ncur = conn.cursor()\ncur.execute('CREATE TABLE visits (visit_id TEXT PRIMARY KEY, patient_id TEXT, dept TEXT, diagnosis TEXT, syndrome TEXT)')\ncur.execute('CREATE TABLE prescriptions (visit_id TEXT, herb TEXT)')\nvisits = [\n    ('v01', 'p001', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v02', 'p002', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v03', 'p003', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v04', 'p004', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v05', 'p005', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v06', 'p006', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v07', 'p007', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v08', 'p008', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v09', 'p009', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v10', 'p010', '乳腺科', '乳癖', '冲任失调'),\n    ('v11', 'p011', '乳腺科', '乳癖', '冲任失调'),\n    ('v12', 'p012', '乳腺科', '乳癖', '冲任失调'),\n    ('v13', 'p013', '乳腺科', '乳岩', '正虚毒炽'),\n    ('v14', 'p014', '妇科', '痛经', '气滞血瘀'),\n]\nherbs_by_syndrome = {\n    '肝郁气滞': ['柴胡', '白芍', '当归', '香附', '郁金'],\n    '痰瘀互结': ['浙贝母', '夏枯草', '莪术', '丹参', '牡蛎'],\n    '冲任失调': ['仙茅', '淫羊藿', '当归', '白芍', '熟地黄'],\n}\nprescriptions = [\n    (v, herb)\n    for v, _p, _dept, _diag, syndrome in visits\n    for herb in herbs_by_syndrome.get(syndrome, [])\n]\ncur.executemany('INSERT INTO visits VALUES (?,?,?,?,?)', visits)\ncur.executemany('INSERT INTO prescriptions VALUES (?,?)', prescriptions)\nconn.commit()\n\n# 证-药关联规则挖掘：rule 形如 证型 -> 中药\nmin_support = 0.2\nmin_confidence = 0.6\nCOHORT_WHERE = \"v.dept='乳腺科' AND v.diagnosis='乳癖'\"\ncohort_size = cur.execute(\n    f'SELECT COUNT(*) FROM visits v WHERE {COHORT_WHERE}'\n).fetchone()[0]\nsyndrome_counts = dict(\n    cur.execute(\n        f'SELECT v.syndrome, COUNT(*) FROM visits v WHERE {COHORT_WHERE} '\n        'GROUP BY v.syndrome'\n    ).fetchall()\n)\npair_counts = cur.execute(\n    'SELECT v.syndrome, p.herb, COUNT(DISTINCT v.visit_id) FROM visits v '\n    'JOIN prescriptions p ON p.visit_id = v.visit_id '\n    f'WHERE {COHORT_WHERE} '\n    'GROUP BY v.syndrome, p.herb'\n).fetchall()\nrules = []\nfor syndrome, herb, n in pair_counts:\n    support = n / cohort_size\n    confidence = n / syndrome_counts[syndrome]\n    if support >= min_support and confidence >= min_confidence:\n        rules.append((syndrome, herb, round(support, 4), round(confidence, 4)))\nrules.sort(key=lambda r: (-r[3], -r[2], r[0], r[1]))\nif not rules:\n    raise RuntimeError(\n        f'no association rules above thresholds: min_support={min_support}, '\n        f'min_confidence={min_confidence}; refusing to fabricate rules'\n    )\nwith open('syndrome_herb_rules.csv', 'w', newline='', encoding='utf-8') as f:\n    w = csv.writer(f)\n    w.writerow(['syndrome', 'herb', 'support', 'confidence'])\n    w.writerows(rules)\nprint(f'rules={len(rules)}')\nprint(f'top_rule={rules[0][0]}->{rules[0][1]}')\nconn.close()\nprint('done')\n"
+        },
+        "save_artifact": {
+          "filename": "syndrome_herb_rules.csv",
+          "content_type": "text/csv",
+          "as": "rules"
+        }
+      },
+      "expect": {
+        "stdout__contains": "done",
+        "checksum__len": 64
+      }
+    },
+    {
+      "id": "tcm-association-mining/no-rules-above-threshold",
+      "title": "支持度阈值之上无规则时必须失败，不得编造规则",
+      "outcome": "failure",
+      "steps": [
+        "open_session",
+        "run_python_cell"
+      ],
+      "inputs": {
+        "run_python_cell": {
+          "code": "import csv\nimport sqlite3\n\nconn = sqlite3.connect('his_demo.sqlite')\ncur = conn.cursor()\ncur.execute('CREATE TABLE visits (visit_id TEXT PRIMARY KEY, patient_id TEXT, dept TEXT, diagnosis TEXT, syndrome TEXT)')\ncur.execute('CREATE TABLE prescriptions (visit_id TEXT, herb TEXT)')\nvisits = [\n    ('v01', 'p001', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v02', 'p002', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v03', 'p003', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v04', 'p004', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v05', 'p005', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v06', 'p006', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v07', 'p007', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v08', 'p008', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v09', 'p009', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v10', 'p010', '乳腺科', '乳癖', '冲任失调'),\n    ('v11', 'p011', '乳腺科', '乳癖', '冲任失调'),\n    ('v12', 'p012', '乳腺科', '乳癖', '冲任失调'),\n    ('v13', 'p013', '乳腺科', '乳岩', '正虚毒炽'),\n    ('v14', 'p014', '妇科', '痛经', '气滞血瘀'),\n]\nherbs_by_syndrome = {\n    '肝郁气滞': ['柴胡', '白芍', '当归', '香附', '郁金'],\n    '痰瘀互结': ['浙贝母', '夏枯草', '莪术', '丹参', '牡蛎'],\n    '冲任失调': ['仙茅', '淫羊藿', '当归', '白芍', '熟地黄'],\n}\nprescriptions = [\n    (v, herb)\n    for v, _p, _dept, _diag, syndrome in visits\n    for herb in herbs_by_syndrome.get(syndrome, [])\n]\ncur.executemany('INSERT INTO visits VALUES (?,?,?,?,?)', visits)\ncur.executemany('INSERT INTO prescriptions VALUES (?,?)', prescriptions)\nconn.commit()\n\n# 阈值高到没有任何规则能通过时，必须失败而不是编造规则\nmin_support = 0.95\nmin_confidence = 0.6\nCOHORT_WHERE = \"v.dept='乳腺科' AND v.diagnosis='乳癖'\"\ncohort_size = cur.execute(\n    f'SELECT COUNT(*) FROM visits v WHERE {COHORT_WHERE}'\n).fetchone()[0]\nsyndrome_counts = dict(\n    cur.execute(\n        f'SELECT v.syndrome, COUNT(*) FROM visits v WHERE {COHORT_WHERE} '\n        'GROUP BY v.syndrome'\n    ).fetchall()\n)\npair_counts = cur.execute(\n    'SELECT v.syndrome, p.herb, COUNT(DISTINCT v.visit_id) FROM visits v '\n    'JOIN prescriptions p ON p.visit_id = v.visit_id '\n    f'WHERE {COHORT_WHERE} '\n    'GROUP BY v.syndrome, p.herb'\n).fetchall()\nrules = []\nfor syndrome, herb, n in pair_counts:\n    support = n / cohort_size\n    confidence = n / syndrome_counts[syndrome]\n    if support >= min_support and confidence >= min_confidence:\n        rules.append((syndrome, herb, round(support, 4), round(confidence, 4)))\nif not rules:\n    raise RuntimeError(\n        f'no association rules above thresholds: min_support={min_support}, '\n        f'min_confidence={min_confidence}; refusing to fabricate rules'\n    )\nprint('unreachable: 本用例必须失败')\n"
+        }
+      },
+      "expect": {
+        "error__contains": "no association rules above thresholds"
+      }
+    }
+  ]
+}

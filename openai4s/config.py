@@ -1148,6 +1148,46 @@ class AutoModeConfig:
 
 
 @dataclass
+class HisConfig:
+    """Connection settings for the hospital HIS database and TCM knowledge graph.
+
+    Everything here is non-secret connection metadata, read from the
+    ``OPENAI4S_HIS_*`` / ``OPENAI4S_NEO4J_*`` environment at instance time.
+    Passwords are deliberately NOT fields: they resolve through the secret
+    broker (scope ``his``/name ``pg_password`` and scope ``neo4j``/name
+    ``password``, i.e. ``OPENAI4S_SECRET_HIS_PG_PASSWORD`` and
+    ``OPENAI4S_SECRET_NEO4J_PASSWORD`` under the env-injection backend), so a
+    ``repr`` of the config can never leak a credential.
+    """
+
+    pg_host: str = field(
+        default_factory=lambda: os.environ.get("OPENAI4S_HIS_PG_HOST", "postgres")
+    )
+    pg_port: int = field(
+        default_factory=lambda: int(os.environ.get("OPENAI4S_HIS_PG_PORT", "5432"))
+    )
+    pg_database: str = field(
+        default_factory=lambda: os.environ.get("OPENAI4S_HIS_PG_DATABASE", "tcm_ai4s")
+    )
+    pg_user: str = field(
+        default_factory=lambda: os.environ.get("OPENAI4S_HIS_PG_USER", "tcm")
+    )
+    sqlite_path: str = field(
+        default_factory=lambda: os.environ.get(
+            "OPENAI4S_HIS_SQLITE_PATH", "/data/his/platform.db"
+        )
+    )
+    neo4j_uri: str = field(
+        default_factory=lambda: os.environ.get(
+            "OPENAI4S_NEO4J_URI", "bolt://neo4j:7687"
+        )
+    )
+    neo4j_user: str = field(
+        default_factory=lambda: os.environ.get("OPENAI4S_NEO4J_USER", "neo4j")
+    )
+
+
+@dataclass
 class Config:
     data_dir: Path = field(default_factory=_default_data_dir)
     host: str = os.environ.get("OPENAI4S_HOST", "127.0.0.1")
@@ -1212,6 +1252,10 @@ class Config:
     experimental_judgment: ExperimentalJudgmentFlags = field(
         default_factory=ExperimentalJudgmentFlags
     )
+    # OpenHisAI4S read-only connectors (HIS relational DB + TCM knowledge
+    # graph). Appended LAST: Config's positional prefix is a pinned public
+    # contract (test_public_api_contract), so new fields only ever append.
+    his: HisConfig = field(default_factory=HisConfig)
 
     def ensure_dirs(self) -> None:
         from openai4s.security.permissions import harden_dir

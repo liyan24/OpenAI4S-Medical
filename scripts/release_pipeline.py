@@ -1439,7 +1439,7 @@ class Pipeline:
             not (200 <= html_status < 300)
             or "text/html" not in html_type
             or "token=" in final_url
-            or b"<title>OpenAI4S</title>" not in html
+            or b"<title>OpenHisAI4S</title>" not in html
             or not scripts
         ):
             raise ReleaseError("installed daemon did not serve the Web UI shell")

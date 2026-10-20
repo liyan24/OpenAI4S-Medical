@@ -56,6 +56,11 @@ def test_specs_are_frozen_fresh_copies_of_the_existing_registry():
         "promote_dynamic_tool",
         "activate_dynamic_tool_version",
         "rollback_dynamic_tool_version",
+        # `his_schema` takes no arguments, so every declared property is
+        # required and strict generation applies; `his_query` and
+        # `tcm_graph_query` carry optional `limit` arguments and stay out,
+        # for the same reason `list_skills` does.
+        "his_schema",
     }
 
     by_name = {tool.name: tool for tool in REGISTRY}

@@ -63,6 +63,7 @@ from openai4s.tools.env_create import EnvCreateTool
 from openai4s.tools.env_list import EnvListTool
 from openai4s.tools.env_use import EnvUseTool
 from openai4s.tools.glob_files import GlobFilesTool
+from openai4s.tools.his import HisQueryTool, HisSchemaTool, TcmGraphQueryTool
 from openai4s.tools.list_directory import ListDirectoryTool
 from openai4s.tools.mcp import (
     CallMCPTool,
@@ -162,6 +163,9 @@ __all__ = [
     "ReadTextFileTool",
     "WriteFileTool",
     "GlobFilesTool",
+    "HisQueryTool",
+    "HisSchemaTool",
+    "TcmGraphQueryTool",
     "ContentSearchTool",
     "EditFileTool",
     "EnvListTool",

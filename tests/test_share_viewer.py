@@ -17,7 +17,7 @@ def test_real_viewer_assets_load():
     assert "share.html" in assets
     assert "share.js" in assets
     assert "share.css" in assets
-    assert b"OpenAI4S" in assets["share.html"]
+    assert b"OpenHisAI4S" in assets["share.html"]
     # scientific renderers + 3Dmol are reused from the main webui dir
     assert "scientific_renderers.js" in assets
 

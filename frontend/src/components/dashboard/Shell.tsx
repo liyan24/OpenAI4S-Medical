@@ -36,7 +36,7 @@ export function Shell() {
         <header class="dash-head">
           <div class="dash-brand">
             <div class="wordmark">
-              <span class="wm-title">OpenAI4S</span>
+              <span class="wm-title">OpenHisAI4S</span>
               <span class="wm-beta">Beta</span>
             </div>
             <span id="dash-running-count" class="running-count hidden" />

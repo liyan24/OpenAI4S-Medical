@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-本目录树共暴露 611 个内置 Skill：50 份由 OpenAI4S 筛选维护的配方，加上固定版本的
+本目录树共暴露 618 个内置 Skill：57 份由 OpenAI4S 筛选维护的配方，加上固定版本的
 GPTomics/bioSkills 全部 561 份配方。Skill 是一份 recipe——代码，加上把它跑起来所需的
 运维知识——而不是 provider 的 JSON Tool。披露是渐进的：精选 Skill 各占一行摘要，大型
 第三方集合合计只占一行，再通过搜索或精确名称展开。只有被选中的 `SKILL.md` 和可选
@@ -84,6 +84,13 @@ curl -L https://codeload.github.com/PKU-YuanGroup/OpenAI4S/tar.gz/refs/heads/mai
 | [`target_druggability_screening/`](target_druggability_screening/) | 基于 STRING 与 BindingDB 的靶点和化合物初筛，使用可选 RDKit 描述符，报告保留来源快照、缺失值及实验解释边界。 |
 | [`volcengine-datapro/`](volcengine-datapro/) | 一份刻意保持窄范围的专业数据集 MCP recipe：发现 `dataPro_search`、发起真实查询，并且只把结构化结果中整数零的 code 判为可用。仅仅发现工具绝不是鉴权结论。 |
 | [`text-features/`](text-features/) | 实验性文本特征工程：主模型提出 Noul/Score 问题，TypeSafe Jev 把用户选中的每一行变成校准过的数值列，sidecar 复用 `audit-dataset` / `plan-ml-experiment` / `evaluate-model`，测试集在方案冻结后只判断一次。特征保留来源问题，不是人工金标准。 |
+| [`tcm-his-schema/`](tcm-his-schema/) | 中医 HIS 数据字典：12 张临床表白名单的字段语义、行数规模、关键编码与 PostgreSQL/SQLite 双方言注意；写任何 HIS SQL 之前先读它，逐表详解按需从 `references/` 加载。 |
+| [`tcm-cohort-builder/`](tcm-cohort-builder/) | 真实世界研究队列构建：按科室/诊断/证型/日期筛选就诊与患者，逐步记录 CONSORT 式纳排流程数字，产出队列清单与流程数据两个 Artifact，是下游分析 Skill 的公共第一步。 |
+| [`tcm-prescription-mining/`](tcm-prescription-mining/) | 处方用药规律挖掘：用药频次、药-药与证-药关联规则（support/confidence/lift，纯 pandas sidecar）、经典方匹配分析；大表在 SQL 聚合，规则在内核计算。 |
+| [`tcm-syndrome-analysis/`](tcm-syndrome-analysis/) | 证候分析：证型分布、证-症-药共现网络（networkx Louvain，缺依赖退化为 pandas 共现矩阵并明说）、基于 visit_seq 的证候时序转移。 |
+| [`tcm-graph-queries/`](tcm-graph-queries/) | Neo4j 图谱参数化 Cypher 模板集：证→方→药传导链、疾病-证型-症状共现子图、患者就诊轨迹、医生处方风格画像；路径类走图库，统计类走 SQL。 |
+| [`tcm-rws-stats/`](tcm-rws-stats/) | 真实世界研究统计：描述统计、组间比较（scipy 缺失时用 pandas 近似并声明局限）、缺失与检验异常报告；只做观察性描述与差异检验，不做疗效或因果结论。 |
+| [`tcm-paper-writer/`](tcm-paper-writer/) | 中医 RWS 论文写作：IMRaD 章节草稿、图表 Artifact（容器无中文字体时图题用英文）、文献综述走既有 science_search 连接器，引用只来自真实检索记录。 |
 
 ## 在架构中的位置
 

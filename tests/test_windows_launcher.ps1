@@ -79,7 +79,7 @@ $script:sentinel = [System.Net.WebRequest]::DefaultWebProxy
 function Invoke-WebRequest {
     param($Uri, $TimeoutSec, [switch]$UseBasicParsing)
     $script:proxyDuringCall = [System.Net.WebRequest]::DefaultWebProxy
-    return [pscustomobject]@{ StatusCode = 200; Content = '<title>OpenAI4S &#8212; sign in</title>' }
+    return [pscustomobject]@{ StatusCode = 200; Content = '<title>OpenHisAI4S &#8212; sign in</title>' }
 }
 Assert-AppPage 'http://172.20.0.2:8760/?token=synthetic'
 if ($null -ne $script:proxyDuringCall) { throw 'the page check went through the system proxy' }

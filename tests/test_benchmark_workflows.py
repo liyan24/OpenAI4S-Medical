@@ -1,7 +1,7 @@
 """The benchmark, run — not merely present.
 
-The proposal is explicit about what would make thirteen workflows and
-forty-six cases worthless: a directory of fixtures nobody executes, or cases
+The proposal is explicit about what would make sixteen workflows and
+fifty-two cases worthless: a directory of fixtures nobody executes, or cases
 that pass because the thing they exercise is a mock. So this file runs every
 case against the real subsystems and asserts the outcome each case declared.
 
@@ -52,7 +52,7 @@ CASE_PARAMS = [
 def test_thirteen_workflows_are_frozen():
     """The number is the commitment. Dropping one to make a run green is the
     failure mode this asserts against."""
-    assert len(WORKFLOWS) == 13, [w.id for w in WORKFLOWS]
+    assert len(WORKFLOWS) == 16, [w.id for w in WORKFLOWS]
 
 
 def test_every_workflow_carries_at_least_two_cases():
@@ -61,7 +61,7 @@ def test_every_workflow_carries_at_least_two_cases():
 
 
 def test_forty_six_versioned_cases_are_frozen():
-    assert len(CASES) == 46
+    assert len(CASES) == 52
 
 
 # --------------------------------------------------------------------------
@@ -73,7 +73,8 @@ def test_forty_six_versioned_cases_are_frozen():
 #: to `eleven` must be reported as a wrong value, not quietly drop out of the
 #: gate as a sentence that no longer matches.
 _COUNT = (
-    r"(?:\d+|eleven|thirteen|thirty-four|forty-six" r"|十一个|十三个|三十四个|四十六个)"
+    r"(?:\d+|eleven|thirteen|sixteen|thirty-four|forty-six|fifty-two"
+    r"|十一个|十三个|十六个|三十四个|四十六个|五十二个)"
 )
 
 #: What each count word is worth. A word missing here is a table bug, and the
@@ -81,12 +82,16 @@ _COUNT = (
 _COUNT_WORDS = {
     "eleven": 11,
     "thirteen": 13,
+    "sixteen": 16,
     "thirty-four": 34,
     "forty-six": 46,
+    "fifty-two": 52,
     "十一个": 11,
     "十三个": 13,
+    "十六个": 16,
     "三十四个": 34,
     "四十六个": 46,
+    "五十二个": 52,
 }
 
 #: Every prose site that states the workflow/case counts, and how it states

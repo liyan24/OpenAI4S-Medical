@@ -40,6 +40,7 @@ from openai4s.host.endpoints import free_port as _free_port
 from openai4s.host.endpoints import probe_ready as _probe_ready
 from openai4s.host.files import WorkspaceFileService
 from openai4s.host.files import is_secret_path as _is_secret_path
+from openai4s.host.his import HisService
 from openai4s.host.llm import LLMService
 from openai4s.host.mcp import MCPService
 from openai4s.host.progress import PLAN_STEP_STATUSES, ProgressService
@@ -52,6 +53,7 @@ from openai4s.host.remote_capabilities import (
 from openai4s.host.remote_science import RemoteScienceService
 from openai4s.host.session import SessionControlService
 from openai4s.host.skills import SkillService
+from openai4s.host.tcm_graph import TcmGraphService
 from openai4s.llm import chat
 from openai4s.storage.memories import MemoryLimitError
 from openai4s.storage.metadata import DERIVABLE_HOST_CALLS
@@ -1292,6 +1294,21 @@ class HostDispatcher:
             frame_id=lambda: self.frame_id,
             resolve_path=lambda path, **kwargs: self._resolve(path, **kwargs),
             restore_artifact=self._restore_artifact_from_foreground,
+        )
+
+        # HIS / TCM knowledge-graph connectors. Their passwords resolve through
+        # the Store's secret broker, late-bound so a Store generation swap
+        # cannot strand them on a closed connection.
+        def _connector_secret(scope: str, name: str) -> str:
+            return get_store(self.cfg.db_path).get_secret_setting(name, scope=scope)
+
+        self._his_service = HisService(
+            config=lambda: self.cfg.his,
+            secret=_connector_secret,
+        )
+        self._tcm_graph_service = TcmGraphService(
+            config=lambda: self.cfg.his,
+            secret=_connector_secret,
         )
         # Steering hooks wired by the delegation layer.
         self.steer_fns: dict[str, Callable[..., Any]] = {}
@@ -3243,6 +3260,19 @@ class HostDispatcher:
 
     def _m_query_schema(self) -> dict:
         return self._data_service.query_schema()
+
+    # --- HIS / TCM knowledge graph (read-only connectors) -------------
+    def _m_his_query(self, spec: dict) -> Any:
+        return self._his_service.query(spec)
+
+    def _m_his_schema(self, *_a: Any) -> dict:
+        return self._his_service.schema()
+
+    def _m_tcm_schema(self, *_a: Any) -> dict:
+        return self._tcm_graph_service.schema()
+
+    def _m_tcm_cypher(self, spec: dict) -> Any:
+        return self._tcm_graph_service.cypher(spec)
 
     # --- artifacts (store-backed, ranked search —) -----------------
     def _m_artifacts(self, filters: dict | None = None) -> dict:

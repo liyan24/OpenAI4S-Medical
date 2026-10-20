@@ -517,6 +517,18 @@ class Agent:
             from openai4s.security.biosecurity import BIOSECURITY_PROMPT
 
             extra.append(BIOSECURITY_PROMPT)
+        # HIS clinical-data privacy fragment; rides the same env switch as the
+        # Web-side data-source context in server/gateway.py. CLI-local copy of
+        # the flag keeps loop.py free of a server import.
+        if (os.environ.get("OPENAI4S_HIS_CONTEXT") or "1").strip().casefold() not in {
+            "0",
+            "false",
+            "off",
+            "no",
+        }:
+            from openai4s import prompts as _prompts
+
+            extra.append(_prompts.HIS_PRIVACY)
         if extra:
             prompt = prompt + "\n\n" + "\n\n".join(extra)
         if self._skill_loader is not None:

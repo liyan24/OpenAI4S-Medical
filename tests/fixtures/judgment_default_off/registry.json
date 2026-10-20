@@ -952,6 +952,66 @@
     }
   },
   {
+    "description": "List the queryable hospital HIS clinical tables and their columns (dept, diagnosis, exam_report, lab_report, patient, prescription, prescription_herb, symptom, syndrome, terminology, visit, wm_drug). raw_json payload columns are never exposed.",
+    "name": "his_schema",
+    "parameters": {
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "description": "Run one bounded read-only SQL query against the hospital HIS clinical database (PostgreSQL first, automatic read-only SQLite fallback; the result's `source` field says which answered). Only a single SELECT or WITH statement over these whitelisted tables is allowed: dept, diagnosis, exam_report, lab_report, patient, prescription, prescription_herb, symptom, syndrome, terminology, visit, wm_drug. Multi-statement SQL, writes, and raw_json columns are refused. Write portable SQL that both PostgreSQL and SQLite accept (e.g. LIMIT instead of TOP, || or CONCAT-safe expressions). Rows are capped by limit (default 1000, hard ceiling 10000); queries without LIMIT are wrapped automatically.",
+    "name": "his_query",
+    "parameters": {
+      "properties": {
+        "limit": {
+          "description": "Maximum rows returned (default 1000, capped at 10000).",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "sql": {
+          "description": "One read-only SELECT or WITH statement over the whitelisted HIS tables.",
+          "maxLength": 100000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "sql"
+      ]
+    }
+  },
+  {
+    "description": "Query the TCM knowledge graph (Neo4j) with a read-only Cypher statement, or inspect its schema with action='schema'. Nodes: Patient{patient_key,gender,birth_year}, Visit{visit_key,visit_time,visit_seq,dept_id}, Dept{dept_id,name}, Doctor{doctor_key}, DiseaseTCM{name}, DiseaseWM{name}, Syndrome{name}, Symptom{name,category}, Herb{name}, Formula{rx_key,name,match_score}. Relationships (Chinese names): (Patient)-[:就诊]->(Visit), (Visit)-[:属于科室]->(Dept), (Visit)-[:接诊医生]->(Doctor), (Visit)-[:诊断为{certainty}]->(DiseaseTCM|DiseaseWM), (Visit)-[:辨证为{source,is_stage}]->(Syndrome), (Visit)-[:表现为{source}]->(Symptom), (Visit)-[:开出]->(Formula), (Formula)-[:包含{processing,dose_value,dose_unit}]->(Herb), (Visit)-[:下一次就诊]->(Visit). Write/admin keywords (CREATE, MERGE, DELETE, SET, DROP, DETACH, dbms, apoc, …) are refused; rows are capped by limit (default 1000, ceiling 10000) and a LIMIT is appended when the query lacks one.",
+    "name": "tcm_graph_query",
+    "parameters": {
+      "properties": {
+        "action": {
+          "description": "'query' (default) runs cypher; 'schema' lists labels, relationship types, and sampled properties.",
+          "enum": [
+            "query",
+            "schema"
+          ],
+          "type": "string"
+        },
+        "cypher": {
+          "description": "One read-only Cypher statement (required for action='query').",
+          "maxLength": 100000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "limit": {
+          "description": "Maximum rows returned (default 1000, capped at 10000).",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": []
+    }
+  },
+  {
     "description": "Browse, search, or inspect persisted agent/session frames.",
     "name": "frames",
     "parameters": {

@@ -34,6 +34,7 @@ Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都�
 | [`content_search.py`](./content_search.py) | 在受限工作区内做有界的正则内容搜索。`include` 与不加过滤的默认行为一样是递归的：`Path.glob("*.py")` 只匹配直属子项，于是照着 schema 自己给的例子传参，反而让搜索比不过滤时更**窄**，而且它一声不吭。有四条界限可能让它提前停下——命中数上限、候选文件数上限、目录遍历本身，以及一个大到读不完的文件——是哪一条生效会写进返回结果，因为一个不加说明的空结果读起来就是「这棵树里没有」。 |
 | [`contexts.py`](./contexts.py) | 定义具体工具依赖的几类狭窄运行时 protocol：工作区、环境、单一用途的科学检索结果写入器，以及通用控制。工具只有在 Host 的策略检查通过之后才拿得到它们。额外的 Host 能力通过 `call_host` 独立重入策略和审计；嵌套结果仍包含在外层调用的重放记录中。实时适配器上还挂着主搜索入口和那个结果写入器，它们只是普通方法，没有对应的 `_m_*` dispatcher handler，因此在内核 Host 线路上根本寻址不到，也就绕不开 `web_search`/`science_search` 自身的权限、审计与不可信输出信封。 |
 | [`data.py`](./data.py) | 只读访问 Store：受保护的 schema 与 query、frame 浏览，以及有界的 Artifact 血缘遍历。 |
+| [`his.py`](./his.py) | 医院 HIS 关系库（`his_schema`、`his_query`）与 Neo4j 中医知识图谱（`tcm_graph_query`，一个 tool 用 `action: "schema"|"query"` 两个动作）的只读连接器。三个 tool 都免审批、只读；SQL/Cypher 护栏在 Host 侧的 [`host/his.py`](../host/his.py) 与 [`host/tcm_graph.py`](../host/tcm_graph.py)。与 MCP tool 一样，它们声明不可信输出筛查但不声明互联网 egress——两个数据源都只在部署的容器内网里。 |
 | [`delegation.py`](./delegation.py) | 启动子 Agent，列出并收集直属子 Agent，按精确 ID 停止某一个，或者给运行中的子 Agent 发送引导消息。 |
 | [`dynamic.py`](./dynamic.py) | 校验 session 内编写的 Python 工具源码与 manifest，再把每一次冒烟测试、每一次调用都放进全新的 `python -I -S` worker 执行：环境严格无 secret，OS 沙箱强制启用。session/project/global 三级版本通过可信代理解析。 |
 | [`dynamic_control.py`](./dynamic_control.py) | Dynamic Tool 的人工治理生命周期：define、list、promote、version-list、activate、rollback。 |

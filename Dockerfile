@@ -61,6 +61,14 @@ FROM python:3.14-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c
 # web UI, but whose Python cells have no scientific stack).
 ARG OPENAI4S_EXTRAS=science
 
+# PyPI index for the science-stack install below. Defaults to a mainland-China
+# mirror because direct files.pythonhosted.org throughput from this network is
+# ~20 kB/s; override with --build-arg PIP_INDEX_URL=https://pypi.org/simple to
+# restore upstream behaviour. `--require-hashes` still applies — mirrors serve
+# byte-identical files, so the pinned hashes are unaffected.
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+
 # bubblewrap: the Linux kernel-sandbox backend. Present so that a container run
 #   with the namespace privileges bwrap needs can actually enforce, and so that
 #   `openai4s doctor` reports on the real backend rather than on its absence.

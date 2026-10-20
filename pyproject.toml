@@ -39,6 +39,11 @@ science = [
     "pandas>=2.0",
     "matplotlib>=3.7",
     "scikit-learn>=1.3",
+    # OpenHisAI4S HIS connectors: Postgres (psycopg) and the Neo4j knowledge
+    # graph. Host-side services lazy-import both behind try/except ImportError,
+    # so the core stays dependency-free.
+    "psycopg[binary]>=3.1",
+    "neo4j>=5.14",
 ]
 # CPU-first single-cell workflows require Python 3.11 because PyDESeq2 0.5.4
 # raised its floor. Pertpy 1.0.3 is the newest release compatible with both

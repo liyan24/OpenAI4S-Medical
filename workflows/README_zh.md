@@ -1,8 +1,8 @@
 # `workflows/`
 
-带版本的科学工作流基准清单：十三个 workflow、共 46 个用例，每份 workflow
+带版本的科学工作流基准清单：十六个 workflow、共 52 个用例，每份 workflow
 JSON 都声明「这次运行应该做什么、做到什么才算做到」。根目录的
-`next-round-acceptance.json` 是独立的 Stage 0 现场/安全验收包，不是第十四个
+`next-round-acceptance.json` 是独立的 Stage 0 现场/安全验收包，不是第十七个
 科学 workflow。
 
 它们放在仓库里而不是 fixture 目录里只有一个理由：用例的改动必须是一份可评审的 diff。执行它们的 runner 在 [`openai4s/benchmark/`](../openai4s/benchmark/README_zh.md)，它走的每一步都驱动生产代码——真实的 Store、真实的 kernel manager、真实的 host dispatcher、真实的 compute manager。被注入的只有离线跑不了的那些：模型、网络，以及包管理器。
@@ -23,6 +23,9 @@ JSON 都声明「这次运行应该做什么、做到什么才算做到」。根
 | [`r-analysis/`](r-analysis/README_zh.md) | R 通道独立执行 |
 | [`remote-compute/`](remote-compute/README_zh.md) | 远程任务 submit → poll → harvest |
 | [`science-retrieval/`](science-retrieval/README_zh.md) | 科学数据检索与来源证据 |
+| [`tcm-association-mining/`](tcm-association-mining/README_zh.md) | 乳癖队列上的证-药关联规则挖掘 |
+| [`tcm-cohort-analysis/`](tcm-cohort-analysis/README_zh.md) | 乳腺科乳癖患者证型分布与用药规律分析 |
+| [`tcm-his-offline-honesty/`](tcm-his-offline-honesty/README_zh.md) | 无数据库环境下 `his_query` 如实失败而不是编造数字 |
 | [`telemetry-identity/`](telemetry-identity/README_zh.md) | 遥测身份随撤销一同销毁 |
 | [`tool-bringup/`](tool-bringup/README_zh.md) | 工具 bring-up：构建、权重、canary、准入、冻结记录 |
 

@@ -1,9 +1,9 @@
 # `workflows/`
 
-The versioned science-workflow benchmark's manifests: thirteen workflows and 46
+The versioned science-workflow benchmark's manifests: sixteen workflows and 52
 cases, each workflow JSON declaring what a run is supposed to do and what
 counts as having done it. The root-level `next-round-acceptance.json` is a
-separate Stage 0 field/safety pack, not a fourteenth science workflow.
+separate Stage 0 field/safety pack, not a seventeenth science workflow.
 
 They live in the repository rather than in a fixture directory for one reason:
 a case change has to be a reviewable diff. The runner that executes them is
@@ -31,6 +31,9 @@ about the half of the system whose job is to refuse.
 | [`r-analysis/`](r-analysis/README.md) | R is its own channel, not a wrapper |
 | [`remote-compute/`](remote-compute/README.md) | submit -> poll -> harvest against a real shell |
 | [`science-retrieval/`](science-retrieval/README.md) | Scientific retrieval with source evidence |
+| [`tcm-association-mining/`](tcm-association-mining/README.md) | Syndrome–herb association rule mining over the 乳癖 cohort |
+| [`tcm-cohort-analysis/`](tcm-cohort-analysis/README.md) | Syndrome distribution and medication patterns for 乳癖 patients |
+| [`tcm-his-offline-honesty/`](tcm-his-offline-honesty/README.md) | With no database, `his_query` fails honestly instead of fabricating numbers |
 | [`telemetry-identity/`](telemetry-identity/README.md) | Revoking telemetry destroys the identity with it |
 | [`tool-bringup/`](tool-bringup/README.md) | Tool bring-up: build, weights, canary, admission, frozen record |
 

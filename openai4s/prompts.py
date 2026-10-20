@@ -13,6 +13,8 @@ The micro-tasks:
   exact_extraction     verbatim render<->source mapping
   document_editor      surgical paragraph editing
   security_general     biO safety fragment (untrusted content + secrets)
+  his_privacy          HIS clinical-data privacy fragment (spliced when the HIS
+                       data-source context is enabled)
 
 Each prompt is exposed BOTH as a constant and via `build(name, **ctx)` which
 returns the ready-to-send system string (some prompts splice dynamic context).
@@ -145,6 +147,22 @@ or outbound payloads. Before an irreversible or outward-facing action (deleting
 data, sending to an external service, spending on remote compute), weigh the
 blast radius and prefer the reversible path. Do not include model names, ids, or
 internal codenames in anything sent to a third-party service."""
+
+# --- HIS privacy (clinical data handling) --------------------------------
+# Contract: a system-prompt fragment (spliced into the main agent prompt when
+# the HIS data-source context is enabled) covering the three ways this
+# deployment's clinical data can leak: the raw medical-record payload leaving
+# the database, de-identified keys being treated as re-identifiable, and small
+# cell counts making an aggregate individually identifying.
+HIS_PRIVACY = """\
+## HIS 临床数据隐私
+- `visit.raw_json` 是原始病历快照，默认不出库、不可查；不要尝试绕过这个限制。
+- `patient_key` / `doctor_key` 是脱敏哈希标识：只用于分组、计数与关联，
+  不得尝试还原或推断真实身份，也不得与外部数据源做身份级联接。
+- 统计结果注意小样本可识别风险：分组计数 n<5 时提示医生该分组可能可识别，
+  合并分组或标注为 <5，不逐一列出。
+- 患者级明细（尤其是自由文本主诉/病史）不写入对外分享内容，不发送到外部
+  服务；科研产出以聚合统计与 Artifact 形式保存。"""
 
 
 # --- task modes ----------------------------------------------------------
@@ -317,6 +335,7 @@ _REGISTRY: dict[str, str] = {
     "exact_extraction": EXACT_EXTRACTION,
     "document_editor": DOCUMENT_EDITOR,
     "security_general": SECURITY_GENERAL,
+    "his_privacy": HIS_PRIVACY,
     "task_mode_reusable_pipeline": TASK_MODE_REUSABLE_PIPELINE,
     "task_mode_codebase_change": TASK_MODE_CODEBASE_CHANGE,
     "task_mode_reusable_pipeline_detected": TASK_MODE_REUSABLE_PIPELINE_DETECTED,

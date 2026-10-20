@@ -215,7 +215,13 @@ def test_the_data_dir_the_image_declares_is_the_path_the_volume_mounts():
     assert [mount["mountPath"] for mount in mounts] == [data_dir]
 
     volumes = _compose()["services"]["openai4s"]["volumes"]
-    assert [str(volume).split(":")[1] for volume in volumes] == [data_dir]
+    # The second mount is OpenHisAI4S's HIS snapshot, read-only on purpose:
+    # the connectors use it as the offline fallback when Postgres is
+    # unreachable, and nothing may write to the source-of-truth file.
+    assert [str(volume).split(":")[1] for volume in volumes] == [
+        data_dir,
+        f"{data_dir}/his/platform.db",
+    ]
 
 
 def test_the_injected_api_key_resolves_through_a_real_store(tmp_path, monkeypatch):

@@ -38,6 +38,16 @@ services:
     # host first, or the daemon cannot create its own database.
     volumes:
       - openai4s-data:/data
+      # HIS snapshot, read-only on purpose: the HIS connectors treat it as the
+      # offline fallback when Postgres is unreachable, and nothing in this
+      # deployment may write to the source-of-truth file.
+      - /home/liyan/projects/AiHis2Paper/data/platform.db:/data/his/platform.db:ro
+
+    # Join the AiHis2Paper stack's network so `postgres` and `neo4j` resolve.
+    # The default network stays for outbound LLM/API egress.
+    networks:
+      - default
+      - aihis2paper_default
 
     environment:
       # --- credentials -------------------------------------------------------
@@ -63,7 +73,7 @@ services:
       #
       # The plain configuration variables still work and are the shorter path
       # for a one-off run; a per-provider one outranks the generic one:
-      # OPENAI4S_LLM_API_KEY: "${OPENAI4S_LLM_API_KEY:-}"
+      OPENAI4S_LLM_API_KEY: "${OPENAI4S_LLM_API_KEY:-}"
       # OPENAI4S_ARK_API_KEY: "${OPENAI4S_ARK_API_KEY:-}"
       #
       # To manage keys from the UI instead, set OPENAI4S_SECRET_STORE=plaintext
@@ -72,9 +82,28 @@ services:
 
       # --- model -------------------------------------------------------------
       # Provider and model are ordinary settings, not secrets — set them here or
-      # in the UI. The daemon boots with neither.
-      # OPENAI4S_LLM_PROVIDER: ark
-      # OPENAI4S_LLM_MODEL: doubao-seed-2.0-pro
+      # in the UI. The daemon boots with neither. Passed through from the `.env`
+      # beside this file (chatgpt provider + custom OpenAI-compatible base_url).
+      OPENAI4S_LLM_PROVIDER: "${OPENAI4S_LLM_PROVIDER:-}"
+      OPENAI4S_LLM_BASE_URL: "${OPENAI4S_LLM_BASE_URL:-}"
+      OPENAI4S_LLM_MODEL: "${OPENAI4S_LLM_MODEL:-}"
+
+      # --- HIS data sources (OpenHisAI4S) --------------------------------------
+      # Ordinary connection settings; passwords go through the secret-injection
+      # backend below and are never written to the volume.
+      OPENAI4S_HIS_PG_HOST: "${OPENAI4S_HIS_PG_HOST:-postgres}"
+      OPENAI4S_HIS_PG_PORT: "${OPENAI4S_HIS_PG_PORT:-5432}"
+      OPENAI4S_HIS_PG_DATABASE: "${OPENAI4S_HIS_PG_DATABASE:-tcm_ai4s}"
+      OPENAI4S_HIS_PG_USER: "${OPENAI4S_HIS_PG_USER:-tcm}"
+      OPENAI4S_HIS_SQLITE_PATH: "${OPENAI4S_HIS_SQLITE_PATH:-/data/his/platform.db}"
+      OPENAI4S_NEO4J_URI: "${OPENAI4S_NEO4J_URI:-bolt://neo4j:7687}"
+      OPENAI4S_NEO4J_USER: "${OPENAI4S_NEO4J_USER:-neo4j}"
+      # Secrets: scope "his" setting "pg_password", scope "neo4j" setting
+      # "password" — values come from the .env beside this file. The shell-side
+      # names carry no OPENAI4S_ prefix on purpose: they exist only for compose
+      # interpolation and no daemon code reads them.
+      OPENAI4S_SECRET_HIS_PG_PASSWORD: "${HIS_PG_PASSWORD:-}"
+      OPENAI4S_SECRET_NEO4J_PASSWORD: "${HIS_NEO4J_PASSWORD:-}"
 
       # --- kernel isolation ---------------------------------------------------
       # Left at the default `auto` on purpose. An unprivileged container cannot
@@ -128,3 +157,7 @@ services:
 
 volumes:
   openai4s-data:
+
+networks:
+  aihis2paper_default:
+    external: true

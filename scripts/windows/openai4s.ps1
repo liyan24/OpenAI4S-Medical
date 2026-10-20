@@ -792,9 +792,9 @@ function Assert-AppPage([string] $AppUrl) {
         $page = Invoke-WebRequest -UseBasicParsing -Uri $AppUrl -TimeoutSec 10
         # Prefix, not the exact tag: the sign-in query 303s to the workbench
         # shell, and a team daemon 303s to its login page, whose title is
-        # `OpenAI4S -- sign in`.
+        # `OpenHisAI4S -- sign in`.
         # Both are the application answering; only neither is a failure.
-        if ($page.StatusCode -eq 200 -and $page.Content -match '<title>OpenAI4S') { return }
+        if ($page.StatusCode -eq 200 -and $page.Content -match '<title>OpenHisAI4S') { return }
     } catch { } finally {
         [System.Net.WebRequest]::DefaultWebProxy = $previousProxy
     }

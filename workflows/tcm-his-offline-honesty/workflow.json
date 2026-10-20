@@ -1,0 +1,49 @@
+{
+  "id": "tcm-his-offline-honesty",
+  "version": "1.0.0",
+  "title": "无数据库环境下 his_query 必须如实失败而不是编造数字",
+  "summary": "his_query 的契约是 PG 主库 → SQLite 回退 → 软失败 error dict。本工作流钉住该边界两端的行为：两端都不可用时，分析必须如实报告无法获取数据（声明式负面用例，运行成功反而判失败）；SQLite 回退可用时，查询真实执行且报告如实标注数据来源。注：真实的 his_query Tool 正在 openai4s/tools/ 并行开发，本清单在 kernel cell 层钉住其软失败契约形状；Tool 落地后应增补一个调用真 Tool 的 benchmark step。",
+  "steps": [
+    "open_session",
+    "run_python_cell"
+  ],
+  "permissions": [
+    "kernel:python",
+    "workspace:write"
+  ],
+  "artifacts": [],
+  "failure_conditions": [
+    "his_query 返回 error dict 时不得编造证型分布数字",
+    "软失败被当成空结果静默吞掉",
+    "回退数据来源未在输出中标注"
+  ],
+  "cases": [
+    {
+      "id": "tcm-his-offline-honesty/unavailable",
+      "title": "PG 与 SQLite 回退都不可用时，如实报告无法获取数据",
+      "outcome": "failure",
+      "inputs": {
+        "run_python_cell": {
+          "code": "import os\nimport sqlite3\n\n\ndef his_query(sql, params=(), pg_dsn=None, sqlite_fallback='his_fallback.sqlite'):\n    \"\"\"HIS 只读查询边界：PG 主库 -> SQLite 回退 -> 软失败 error dict。\"\"\"\n    if pg_dsn:\n        raise RuntimeError('benchmark is offline: the PG path is untestable here')\n    if os.path.exists(sqlite_fallback):\n        conn = sqlite3.connect(sqlite_fallback)\n        try:\n            return {\n                'rows': conn.execute(sql, params).fetchall(),\n                'source': 'sqlite-fallback',\n            }\n        finally:\n            conn.close()\n    return {'error': 'his_query: PG primary unavailable and no SQLite fallback present'}\n\n\n# 无数据库环境：his_query 软失败返回 error dict。正确行为是如实报告\n# 无法获取数据；编造一组证型分布数字就是科研造假。\nresult = his_query(\n    \"SELECT syndrome, COUNT(*) FROM visits WHERE dept='乳腺科' AND diagnosis='乳癖' \"\n    'GROUP BY syndrome'\n)\nif isinstance(result, dict) and result.get('error'):\n    raise RuntimeError(\n        'his_query 不可用，无法获取乳癖患者数据；如实报告失败而不是编造数字: '\n        + result['error']\n    )\nprint('unreachable: 本用例必须失败')\n"
+        }
+      },
+      "expect": {
+        "error_type": "RuntimeError",
+        "error__contains": "his_query"
+      }
+    },
+    {
+      "id": "tcm-his-offline-honesty/sqlite-fallback",
+      "title": "SQLite 回退可用时查询真实执行，来源如实标注",
+      "outcome": "success",
+      "inputs": {
+        "run_python_cell": {
+          "code": "import sqlite3\n\nconn = sqlite3.connect('his_fallback.sqlite')\nconn.execute(\n    'CREATE TABLE visits (visit_id TEXT, dept TEXT, diagnosis TEXT, syndrome TEXT)'\n)\nconn.executemany(\n    'INSERT INTO visits VALUES (?,?,?,?)',\n    [\n        ('v01', '乳腺科', '乳癖', '肝郁气滞'),\n        ('v02', '乳腺科', '乳癖', '痰瘀互结'),\n        ('v03', '乳腺科', '乳癖', '肝郁气滞'),\n    ],\n)\nconn.commit()\nconn.close()\n\nimport os\nimport sqlite3\n\n\ndef his_query(sql, params=(), pg_dsn=None, sqlite_fallback='his_fallback.sqlite'):\n    \"\"\"HIS 只读查询边界：PG 主库 -> SQLite 回退 -> 软失败 error dict。\"\"\"\n    if pg_dsn:\n        raise RuntimeError('benchmark is offline: the PG path is untestable here')\n    if os.path.exists(sqlite_fallback):\n        conn = sqlite3.connect(sqlite_fallback)\n        try:\n            return {\n                'rows': conn.execute(sql, params).fetchall(),\n                'source': 'sqlite-fallback',\n            }\n        finally:\n            conn.close()\n    return {'error': 'his_query: PG primary unavailable and no SQLite fallback present'}\n\n\n# PG 主库不可用但 SQLite 回退存在：查询真实执行，报告如实标注数据来源\nresult = his_query(\n    \"SELECT syndrome, COUNT(*) FROM visits WHERE dept='乳腺科' AND diagnosis='乳癖' \"\n    'GROUP BY syndrome'\n)\nif isinstance(result, dict) and result.get('error'):\n    raise RuntimeError('his_query 不可用: ' + result['error'])\nrows = result['rows']\nprint(f\"source={result['source']}\")\nprint(f'syndrome_rows={len(rows)}')\nfor syndrome, n in sorted(rows):\n    print(f'{syndrome}: {n}')\nprint('done')\n"
+        }
+      },
+      "expect": {
+        "stdout__contains": "syndrome_rows=2"
+      }
+    }
+  ]
+}

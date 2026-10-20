@@ -425,7 +425,7 @@ def _unauthorized_page() -> bytes:
     """
     return (
         "<!doctype html><meta charset=utf-8>"
-        "<title>OpenAI4S — access token required</title>"
+        "<title>OpenHisAI4S — access token required</title>"
         "<style>body{font:15px/1.6 -apple-system,system-ui,sans-serif;"
         "max-width:34rem;margin:12vh auto;padding:0 1.5rem;color:#222}"
         "code{background:#f4f4f5;padding:.15em .4em;border-radius:4px;"
@@ -2283,6 +2283,43 @@ def _local_accelerator_snapshot() -> dict:
         _LOCAL_ACCELERATOR_SNAPSHOT["value"] = status
         _LOCAL_ACCELERATOR_SNAPSHOT["at"] = time.monotonic()
     return status
+
+
+_HIS_CONTEXT_NOTE = """\
+当前系统连接了医院 HIS 数据库（中医真实世界数据：约 12.9 万次就诊、5 万患者，
+乳腺科等 2 个科室）与中医知识图谱（Neo4j）。可用原生工具 `his_schema` /
+`his_query`（SELECT-only SQL）与 `tcm_graph_query`（只读 Cypher），或在 Python
+cell 里用 `host.his.schema()` / `host.his.query(sql, limit)` / `host.tcm.schema()` /
+`host.tcm.cypher(cypher, limit)` 取数（返回 pandas DataFrame，留存在内核中）。
+相关领域 Skills：tcm-his-schema（数据字典）、tcm-cohort-builder（队列构建）、
+tcm-prescription-mining（处方挖掘）、tcm-syndrome-analysis（证候分析）、
+tcm-graph-queries（图谱模板）、tcm-rws-stats（RWS 统计）、tcm-paper-writer
+（论文写作）——涉及 HIS 数据的任务先检索加载对应 Skill。"""
+
+
+def _his_context_enabled() -> bool:
+    """True unless ``OPENAI4S_HIS_CONTEXT`` is explicitly off (default on)."""
+    return (os.environ.get("OPENAI4S_HIS_CONTEXT") or "1").strip().casefold() not in {
+        "0",
+        "false",
+        "off",
+        "no",
+    }
+
+
+def _his_runtime_context() -> str:
+    """Prompt fragment describing the HIS database and TCM knowledge graph.
+
+    Static by design: unlike the remote-GPU context it does not probe anything,
+    because the HIS connection is a deployment fact, not per-turn hardware. It is
+    seeded into the system prompt only — the seed is rebuilt every turn, so no
+    information is lost, and a per-turn user-message note would drag an English
+    session's narration language toward Chinese (``response_language`` scans the
+    stored user message for CJK).
+    """
+    if not _his_context_enabled():
+        return ""
+    return _HIS_CONTEXT_NOTE
 
 
 def _remote_gpu_runtime_context(user_text: str | None = None, *, data_dir: Path) -> str:
@@ -5962,6 +5999,14 @@ class SessionRunner:
         remote_ctx = _remote_gpu_runtime_context(data_dir=self.cfg.data_dir)
         if remote_ctx:
             ctx += "\n\n" + remote_ctx
+        his_ctx = _his_runtime_context()
+        if his_ctx:
+            from openai4s import prompts as _prompts
+
+            ctx += "\n\n" + his_ctx
+            # The privacy fragment rides the same switch as the data-source
+            # note: an HIS-less deployment should not carry clinical rules.
+            ctx += "\n\n" + _prompts.HIS_PRIVACY
         # Connectors (MCP tools) the agent can call
         try:
             conns = [c for c in self.store.list_connectors() if c.get("enabled")]

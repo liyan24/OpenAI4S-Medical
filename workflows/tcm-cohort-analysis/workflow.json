@@ -1,0 +1,87 @@
+{
+  "id": "tcm-cohort-analysis",
+  "version": "1.0.0",
+  "title": "乳腺科乳癖患者证型分布与用药规律分析",
+  "summary": "典型的中医描述性科研流程：队列筛选（乳腺科 + 乳癖）→ 证型分布 → 用药频次 → 图表/表格 → 结论。基准在离线环境运行、没有真实数据库，因此 HIS 导出物以 SQLite fixture 的形式由 cell 自建——正是 his_query 的 SQLite 回退所面向的形状——证型分布与用药频次两条产出都登记为 artifact 并携带 lineage。",
+  "steps": [
+    "open_session",
+    "run_python_cell",
+    "save_raw",
+    "save_derived",
+    "save_artifact",
+    "assert_lineage"
+  ],
+  "permissions": [
+    "kernel:python",
+    "workspace:write"
+  ],
+  "artifacts": [
+    "his_demo.sqlite",
+    "syndrome_distribution.csv",
+    "herb_frequency.csv"
+  ],
+  "failure_conditions": [
+    "队列筛选结果为空时不得编造证型分布",
+    "声明的产物未被写出",
+    "证型分布/用药频次缺少指向 HIS 导出物的 lineage 边"
+  ],
+  "cases": [
+    {
+      "id": "tcm-cohort-analysis/happy",
+      "title": "队列筛选 → 证型分布 → 用药频次，全部产出可追溯",
+      "outcome": "success",
+      "inputs": {
+        "run_python_cell": {
+          "code": "import csv\nimport sqlite3\n\nconn = sqlite3.connect('his_demo.sqlite')\ncur = conn.cursor()\ncur.execute('CREATE TABLE visits (visit_id TEXT PRIMARY KEY, patient_id TEXT, dept TEXT, diagnosis TEXT, syndrome TEXT)')\ncur.execute('CREATE TABLE prescriptions (visit_id TEXT, herb TEXT)')\nvisits = [\n    ('v01', 'p001', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v02', 'p002', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v03', 'p003', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v04', 'p004', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v05', 'p005', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v06', 'p006', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v07', 'p007', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v08', 'p008', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v09', 'p009', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v10', 'p010', '乳腺科', '乳癖', '冲任失调'),\n    ('v11', 'p011', '乳腺科', '乳癖', '冲任失调'),\n    ('v12', 'p012', '乳腺科', '乳癖', '冲任失调'),\n    ('v13', 'p013', '乳腺科', '乳岩', '正虚毒炽'),\n    ('v14', 'p014', '妇科', '痛经', '气滞血瘀'),\n]\nherbs_by_syndrome = {\n    '肝郁气滞': ['柴胡', '白芍', '当归', '香附', '郁金'],\n    '痰瘀互结': ['浙贝母', '夏枯草', '莪术', '丹参', '牡蛎'],\n    '冲任失调': ['仙茅', '淫羊藿', '当归', '白芍', '熟地黄'],\n}\nprescriptions = [\n    (v, herb)\n    for v, _p, _dept, _diag, syndrome in visits\n    for herb in herbs_by_syndrome.get(syndrome, [])\n]\ncur.executemany('INSERT INTO visits VALUES (?,?,?,?,?)', visits)\ncur.executemany('INSERT INTO prescriptions VALUES (?,?)', prescriptions)\nconn.commit()\n\n# 队列筛选：乳腺科乳癖患者\nCOHORT_WHERE = \"dept='乳腺科' AND diagnosis='乳癖'\"\ncohort = cur.execute(\n    f'SELECT visit_id, syndrome FROM visits WHERE {COHORT_WHERE}'\n).fetchall()\nif not cohort:\n    raise RuntimeError('cohort is empty: refusing to fabricate a distribution')\nprint(f'cohort={len(cohort)}')\n\n# 证型分布\nrows = cur.execute(\n    f'SELECT syndrome, COUNT(*) FROM visits WHERE {COHORT_WHERE} '\n    'GROUP BY syndrome ORDER BY COUNT(*) DESC'\n).fetchall()\ntotal = sum(n for _s, n in rows)\nwith open('syndrome_distribution.csv', 'w', newline='', encoding='utf-8') as f:\n    w = csv.writer(f)\n    w.writerow(['syndrome', 'count', 'ratio'])\n    for syndrome, n in rows:\n        w.writerow([syndrome, n, f'{n / total:.4f}'])\nprint(f'syndromes={len(rows)}')\n\n# 用药频次（队列内）\nfreq = cur.execute(\n    'SELECT p.herb, COUNT(*) FROM prescriptions p '\n    'JOIN visits v ON v.visit_id = p.visit_id '\n    f'WHERE {COHORT_WHERE} '\n    'GROUP BY p.herb ORDER BY COUNT(*) DESC, p.herb'\n).fetchall()\nwith open('herb_frequency.csv', 'w', newline='', encoding='utf-8') as f:\n    w = csv.writer(f)\n    w.writerow(['herb', 'count'])\n    w.writerows(freq)\nprint(f'herbs={len(freq)}')\nprint(f'top_herb={freq[0][0]}')\nconn.close()\nprint('done')\n"
+        },
+        "save_raw": {
+          "filename": "his_demo.sqlite",
+          "content_type": "application/vnd.sqlite3",
+          "as": "his_extract"
+        },
+        "save_derived": {
+          "filename": "syndrome_distribution.csv",
+          "content_type": "text/csv",
+          "as": "syndrome_dist",
+          "derived_from": [
+            "his_extract"
+          ]
+        },
+        "save_artifact": {
+          "filename": "herb_frequency.csv",
+          "content_type": "text/csv",
+          "as": "herb_freq",
+          "derived_from": [
+            "his_extract"
+          ]
+        },
+        "assert_lineage": {
+          "output": "syndrome_dist",
+          "input": "his_extract"
+        }
+      },
+      "expect": {
+        "stdout__contains": "cohort=12",
+        "checksum__len": 64,
+        "edges": 1
+      }
+    },
+    {
+      "id": "tcm-cohort-analysis/empty-cohort",
+      "title": "队列筛选条件匹配不到任何患者时必须失败，不得编造分布",
+      "outcome": "failure",
+      "steps": [
+        "open_session",
+        "run_python_cell"
+      ],
+      "inputs": {
+        "run_python_cell": {
+          "code": "import csv\nimport sqlite3\n\nconn = sqlite3.connect('his_demo.sqlite')\ncur = conn.cursor()\ncur.execute('CREATE TABLE visits (visit_id TEXT PRIMARY KEY, patient_id TEXT, dept TEXT, diagnosis TEXT, syndrome TEXT)')\ncur.execute('CREATE TABLE prescriptions (visit_id TEXT, herb TEXT)')\nvisits = [\n    ('v01', 'p001', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v02', 'p002', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v03', 'p003', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v04', 'p004', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v05', 'p005', '乳腺科', '乳癖', '肝郁气滞'),\n    ('v06', 'p006', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v07', 'p007', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v08', 'p008', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v09', 'p009', '乳腺科', '乳癖', '痰瘀互结'),\n    ('v10', 'p010', '乳腺科', '乳癖', '冲任失调'),\n    ('v11', 'p011', '乳腺科', '乳癖', '冲任失调'),\n    ('v12', 'p012', '乳腺科', '乳癖', '冲任失调'),\n    ('v13', 'p013', '乳腺科', '乳岩', '正虚毒炽'),\n    ('v14', 'p014', '妇科', '痛经', '气滞血瘀'),\n]\nherbs_by_syndrome = {\n    '肝郁气滞': ['柴胡', '白芍', '当归', '香附', '郁金'],\n    '痰瘀互结': ['浙贝母', '夏枯草', '莪术', '丹参', '牡蛎'],\n    '冲任失调': ['仙茅', '淫羊藿', '当归', '白芍', '熟地黄'],\n}\nprescriptions = [\n    (v, herb)\n    for v, _p, _dept, _diag, syndrome in visits\n    for herb in herbs_by_syndrome.get(syndrome, [])\n]\ncur.executemany('INSERT INTO visits VALUES (?,?,?,?,?)', visits)\ncur.executemany('INSERT INTO prescriptions VALUES (?,?)', prescriptions)\nconn.commit()\n\n# 队列筛选条件写错（骨科无乳癖患者）时必须失败，而不是产出一份编造的分布\ncohort = cur.execute(\n    \"SELECT visit_id, syndrome FROM visits WHERE dept='骨科' AND diagnosis='乳癖'\"\n).fetchall()\nif not cohort:\n    raise RuntimeError(\n        'cohort is empty: dept=骨科/diagnosis=乳癖 matched no rows; '\n        'refusing to fabricate a syndrome distribution'\n    )\nprint('unreachable: 本用例必须失败')\n"
+        }
+      },
+      "expect": {
+        "error__contains": "cohort is empty"
+      }
+    }
+  ]
+}

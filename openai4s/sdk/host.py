@@ -474,6 +474,58 @@ class _Science:
         )
 
 
+def _rows_as_frame(res: Any) -> Any:
+    """{columns, rows, ...} -> pandas DataFrame when pandas is importable.
+
+    The kernel inherits the active venv, where pandas is normally available;
+    without it the caller keeps the plain dict rather than losing the result.
+    """
+    if not isinstance(res, dict) or "columns" not in res or "rows" not in res:
+        return res
+    try:
+        import pandas as pd
+    except ImportError:
+        return res
+    return pd.DataFrame(res["rows"], columns=res["columns"])
+
+
+class _His:
+    """host.his — read-only SQL over the hospital HIS relational database.
+
+    PostgreSQL is the primary source with an automatic read-only SQLite
+    fallback; queries are SELECT/WITH-only over whitelisted clinical tables,
+    bounded by `limit`, and `raw_json` payload columns are never returned.
+    """
+
+    def __init__(self, host_call: Callable[[str, list], Any]):
+        self._call = host_call
+
+    def query(self, sql: str, limit: int = 1000) -> Any:
+        """Run one read-only SELECT/WITH; returns a DataFrame when pandas is available."""
+        res = self._call("his_query", [{"sql": sql, "limit": int(limit)}])
+        return _rows_as_frame(res)
+
+    def schema(self) -> dict:
+        """{source, tables: {table: [{name, type}, ...]}} for whitelisted tables."""
+        return self._call("his_schema", [])
+
+
+class _Tcm:
+    """host.tcm — read-only Cypher over the Neo4j TCM knowledge graph."""
+
+    def __init__(self, host_call: Callable[[str, list], Any]):
+        self._call = host_call
+
+    def schema(self) -> dict:
+        """{labels, relationship_types, properties} sampled from the graph."""
+        return self._call("tcm_schema", [])
+
+    def cypher(self, cypher: str, limit: int = 1000) -> Any:
+        """Run one read-only Cypher statement; returns a DataFrame when pandas is available."""
+        res = self._call("tcm_cypher", [{"cypher": cypher, "limit": int(limit)}])
+        return _rows_as_frame(res)
+
+
 # --- remote compute (host.compute) -----------------------------------
 #
 # Gated on the host advertising a remote-compute provider. Installs
@@ -529,6 +581,8 @@ class _Host:
         self.app = _App(self._call)
         self.env = _Env(self._call)
         self.science = _Science(self._call)
+        self.his = _His(self._call)
+        self.tcm = _Tcm(self._call)
 
     def __getattribute__(self, name: str) -> Any:
         # Enforce the splice gate: a denied control-plane symbol is absent,

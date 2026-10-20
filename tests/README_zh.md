@@ -245,6 +245,7 @@ OpenAI4S 的离线正确性门禁。`uv run pytest` 用确定性 fake 跑完这�
 | [`test_host_mcp_service.py`](test_host_mcp_service.py) | Host 上的 MCP：先按 ID 再按精确名字查 connector、Tool 发现与调用路由、资源与 prompt 读取，以及它们各自使用的软错误契约。被停用的 connector 在每一个入口都会被拒，而不只是在列表里不出现。 |
 | [`test_host_progress_service.py`](test_host_progress_service.py) | 会话 todo，以及针对已批准 plan 的进度推进。plan 的改动先提交，事件 sink 才跑；sink 失败是尽力而为，它撤不回一个已经推进过的步骤。 |
 | [`test_host_remote_capability_service.py`](test_host_remote_capability_service.py) | 远程 capability 探针。校验在 SSH 启动之前就软失败；传输失败绝不写注册表；只有探测真的成功了，注册表才会更新。 |
+| [`test_his_connectors.py`](test_his_connectors.py) | HIS/中医图谱只读连接器：用 tmp 目录的 SQLite 文件、伪造的 `psycopg` 接缝和伪造的 `neo4j` 驱动模块做全离线测试。覆盖：SELECT/CTE 放行；写语句、多语句、白名单外表、`raw_json` 被拒；limit 封顶并报告截断；PG 失败回退 SQLite 并用 `source` 标明；Cypher 写关键字在触及驱动之前被拒；所有失败都遵守单键 `{"error"}` 软失败契约。同时锁定 tool 注册元数据、`host.his`/`host.tcm` SDK 连线方法名和 dispatcher 路由。 |
 | [`test_host_remote_science_service.py`](test_host_remote_science_service.py) | 远程折叠与突变打分，禁止编造结果的策略就是这里的全部要点。远端结果不完整或解析不了时，给出的是精确的诊断信息，绝不是一个看起来像模像样的数字。溯源信息按尽力而为解析，并按身份逐条排空。 |
 | [`test_host_skill_service.py`](test_host_skill_service.py) | Host 的 Skill 服务：路径约束、只读的内置根目录、sidecar 闸门，以及 publish 或 delete 之后会刷新的目录。用户 Skill 抢不走内置 Skill 声明的名字。 |
 | [`test_host_workspace_service.py`](test_host_workspace_service.py) | 限定在工作区内的 Host 文件访问。父目录、绝对路径、密钥目录和符号链接逃逸都会被拒绝；外部硬链接和最终分量替换不能穿过边界；read、glob、grep、list、write、edit 都使用固定描述符，父目录并发替换不能重定向后续 I/O。 |
