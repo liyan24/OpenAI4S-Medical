@@ -3265,6 +3265,15 @@ class HostDispatcher:
     def _m_his_query(self, spec: dict) -> Any:
         return self._his_service.query(spec)
 
+    def _m_his_query_kernel(self, spec: dict) -> Any:
+        # Kernel RPC entry for host.his.query: rows stay in kernel memory as a
+        # DataFrame, so the record-level mining ceiling applies instead of the
+        # context-protecting tool cap. No control tool registers this host
+        # method — it exists only on the kernel wire.
+        from openai4s.host.his import KERNEL_MAX_LIMIT
+
+        return self._his_service.query(spec, cap=KERNEL_MAX_LIMIT)
+
     def _m_his_schema(self, *_a: Any) -> dict:
         return self._his_service.schema()
 

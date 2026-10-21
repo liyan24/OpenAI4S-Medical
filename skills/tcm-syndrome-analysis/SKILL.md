@@ -19,8 +19,10 @@ capabilities:
 围绕"证"的三类标准分析：分布、共现结构、时序演变。证候是医生判断的归一
 结果（`syndrome.name_std`），不是金标准——结论措辞用"在本书写/归一口径下"。
 
-**铁律：一次性把明细拉进内核，用 sidecar 算；禁止逐证型/逐药对往返
-`his_query`（实测中这种写法在大 cohort 上会耗尽轮次）。**
+**铁律：一次性把明细拉进内核（`host.his.query` 内核通道上限 30 万行，
+结果留内核不进上下文），用 sidecar 算；禁止逐证型/逐药对往返
+`his_query`（实测中这种写法在大 cohort 上会耗尽轮次），也不要用对话面
+`his_query` 工具拉记录级明细（硬顶 1 万行且灌入上下文）。**
 
 ## 何时使用
 
@@ -64,15 +66,29 @@ host.save_artifact("syndrome_distribution.csv")
 ```python
 import pandas as pd
 
+# 证候/症状明细按科室过滤后可直接拉（约 5 万 / 10.8 万行，内核上限 30 万）；
+# 药明细 88 万行超上限——先 string_agg 聚成每就诊一行再过线，到内核再展开
 sy = host.his.query(
-    "SELECT visit_key, name_std FROM syndrome WHERE is_stage = false", limit=10000
+    "SELECT s.visit_key, s.name_std FROM syndrome s "
+    "JOIN visit v ON v.visit_key = s.visit_key "
+    "WHERE s.is_stage = false AND v.dept_id = '013'",
+    limit=60000,
 )
 sym = host.his.query(
-    "SELECT visit_key, name_std FROM symptom WHERE category = '症状'", limit=10000
+    "SELECT s.visit_key, s.name_std FROM symptom s "
+    "JOIN visit v ON v.visit_key = s.visit_key "
+    "WHERE s.category = '症状' AND v.dept_id = '013'",
+    limit=150000,
 )
-herb = host.his.query(
-    "SELECT visit_key, herb_name_std FROM prescription_herb", limit=10000
+herb_sets = host.his.query(
+    "SELECT v.visit_key, string_agg(DISTINCT h.herb_name_std, ',') AS items "
+    "FROM visit v JOIN prescription p ON p.visit_key = v.visit_key "
+    "JOIN prescription_herb h ON h.rx_key = p.rx_key "
+    "WHERE v.dept_id = '013' GROUP BY v.visit_key",
+    limit=60000,  # 聚合后约 4.9 万行；SQLite 快照改用 group_concat(DISTINCT ...)
 )
+herb = herb_sets.assign(name=herb_sets["items"].str.split(",")).explode("name")
+herb = herb[["visit_key", "name"]]
 
 frames = []
 for df, kind in ((sy, "证"), (sym, "症"), (herb, "药")):
@@ -107,7 +123,7 @@ detail = host.his.query(
     "SELECT v.patient_key, v.visit_seq, s.name_std "
     "FROM syndrome s JOIN visit v ON v.visit_key = s.visit_key "
     "WHERE s.is_stage = false AND v.dept_id = '013'",
-    limit=10000,
+    limit=60000,  # 乳腺科证候明细约 5 万行；全库 12.9 万行可用 limit=150000
 )
 result = syn.syndrome_transitions(detail)
 print("多次就诊患者:", result["patients_multi"], "证型有变化:", result["patients_changed"])

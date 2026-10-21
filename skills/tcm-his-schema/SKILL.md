@@ -37,6 +37,12 @@ visits = host.his.query(
 `limit` 默认 1000、上限 10000，返回 `{columns, rows, rowcount, truncated,
 source}`，`source` 标明当前命中 PostgreSQL 还是 SQLite 快照）。
 
+**明细走内核，聚合走工具**：`his_query` 工具的结果会进入模型上下文（硬顶
+1 万行且会被截断），只适合聚合后的**小结果**。记录级明细（聚类、网络、
+时序需要的就诊/药名集合）一律在内核 cell 里用 `host.his.query` 拉取——
+内核通道上限 30 万行，结果留在内核内存不进上下文。实测教训：用工具拉
+明细会灌爆上下文并让后续推理退化。
+
 ## 表概览与规模
 
 | 表 | 行数（约） | 一行是什么 |
@@ -79,6 +85,9 @@ source}`，`source` 标明当前命中 PostgreSQL 还是 SQLite 快照）。
 - 布尔列统一写 `= false` / `= true`：PostgreSQL 拒绝 `is_stage = 0`（整数字面量
   不能隐式转布尔），SQLite 3.23+ 接受 `true`/`false` 字面量，因此这一写法两库
   兼容；不要写 `= 0`（PG 报错）或 `IS FALSE`（口语化但非必需）。
+- 集合聚合两库不兼容：PG 用 `string_agg(DISTINCT x, ',')`，SQLite 快照用
+  `group_concat(DISTINCT x)`——这是"每就诊一行药名集合"模式的唯一方言分歧点，
+  主库在线时按 PG 写即可（结果 `source` 字段会标明实际命中的库）。
 - `EXCEPT`、`LIMIT`、子查询、`WITH` 语法两库一致可放心用；但避免 PG 专有函数
   （`date_trunc` 等在 SQLite 不可用）——日期过滤一律字符串比较（`visit_time`
   为文本/时间戳混合，`visit_time >= '2021-01-01'` 两库行为一致）。

@@ -8,7 +8,9 @@ the ``source`` that actually answered. Both paths share the same guardrails:
 - only single ``SELECT``/``WITH`` statements;
 - only the whitelisted clinical tables;
 - ``raw_json`` columns are never selected or returned (privacy);
-- rows are bounded (default 1000, hard ceiling 10000) and queries time out.
+- rows are bounded (default 1000; hard ceiling 10000 on the tool path, where
+  rows enter the model context, and ``KERNEL_MAX_LIMIT`` on the kernel RPC
+  path, where they stay in kernel memory) and queries time out.
 
 The soft-fail contract applies throughout: any failure returns the single-key
 ``{"error": message}`` dict instead of raising. The module itself is
@@ -50,6 +52,12 @@ BLOCKED_COLUMNS = frozenset({"raw_json"})
 
 DEFAULT_LIMIT = 1000
 MAX_LIMIT = 10000
+# Kernel-side ceiling for `host.his.query`: rows returned over the host-RPC
+# channel stay in kernel memory as a DataFrame and never enter the model
+# context, so the tool-path ceiling would only block legitimate record-level
+# mining (clustering, networks). Bounded by the kernel wire frame: 300k
+# short rows of text stay well under protocol.MAX_FRAME_BYTES (~20 MB).
+KERNEL_MAX_LIMIT = 300_000
 QUERY_TIMEOUT_S = 30.0
 CONNECT_TIMEOUT_S = 5
 
@@ -101,14 +109,14 @@ def validate_sql(sql: str) -> tuple[str | None, str | None]:
     return text, None
 
 
-def _bounded_limit(value: Any) -> int:
+def _bounded_limit(value: Any, cap: int = MAX_LIMIT) -> int:
     if value in (None, ""):
         return DEFAULT_LIMIT
     try:
         limit = int(value)
     except (TypeError, ValueError):
         return DEFAULT_LIMIT
-    return max(1, min(limit, MAX_LIMIT))
+    return max(1, min(limit, cap))
 
 
 def _apply_limit(sql: str, limit: int) -> str:
@@ -146,9 +154,9 @@ class HisService:
         self._secret = secret or (lambda _scope, _name: "")
 
     # --- public surface --------------------------------------------------
-    def query(self, spec: dict) -> dict:
+    def query(self, spec: dict, cap: int = MAX_LIMIT) -> dict:
         sql = str((spec or {}).get("sql") or "")
-        limit = _bounded_limit((spec or {}).get("limit"))
+        limit = _bounded_limit((spec or {}).get("limit"), cap)
         statement, error = validate_sql(sql)
         if error is not None or statement is None:
             return {"error": error or "his_query: invalid SQL statement"}
@@ -302,6 +310,7 @@ __all__ = [
     "ALLOWED_TABLES",
     "BLOCKED_COLUMNS",
     "DEFAULT_LIMIT",
+    "KERNEL_MAX_LIMIT",
     "MAX_LIMIT",
     "HisService",
     "validate_sql",

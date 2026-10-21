@@ -501,8 +501,13 @@ class _His:
         self._call = host_call
 
     def query(self, sql: str, limit: int = 1000) -> Any:
-        """Run one read-only SELECT/WITH; returns a DataFrame when pandas is available."""
-        res = self._call("his_query", [{"sql": sql, "limit": int(limit)}])
+        """Run one read-only SELECT/WITH; returns a DataFrame when pandas is available.
+
+        Rows stay in kernel memory, so the ceiling is 300000 here (the
+        `his_query` *tool* path, whose rows enter the model context, caps at
+        10000). Pull record-level detail with this, not with the tool.
+        """
+        res = self._call("his_query_kernel", [{"sql": sql, "limit": int(limit)}])
         return _rows_as_frame(res)
 
     def schema(self) -> dict:

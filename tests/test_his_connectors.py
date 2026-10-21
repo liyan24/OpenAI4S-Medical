@@ -123,6 +123,26 @@ def test_limit_is_capped_at_the_hard_ceiling(his_db):
     assert result["truncated"] is False
 
 
+def test_kernel_channel_raises_the_ceiling(his_db):
+    from openai4s.host.his import KERNEL_MAX_LIMIT
+
+    service = _service(his_db)
+    # Kernel RPC (host.his.query) keeps rows in kernel memory, so limits past
+    # the tool cap are honoured up to KERNEL_MAX_LIMIT instead of clamping.
+    result = service.query(
+        {"sql": "SELECT dept_id FROM dept", "limit": MAX_LIMIT + 1},
+        cap=KERNEL_MAX_LIMIT,
+    )
+    assert result["rowcount"] == 2
+    assert result["truncated"] is False
+    over = service.query(
+        {"sql": "SELECT dept_id FROM dept", "limit": KERNEL_MAX_LIMIT + 1},
+        cap=KERNEL_MAX_LIMIT,
+    )
+    assert over["rowcount"] == 2
+    assert over["truncated"] is False
+
+
 def test_explicit_limit_clause_is_respected(his_db):
     service = _service(his_db)
     result = service.query({"sql": "SELECT dept_id FROM dept LIMIT 1"})
@@ -470,7 +490,7 @@ def test_host_sdk_namespaces_route_and_shape_results():
     assert host.tcm.schema()["method"] == "tcm_schema"
     frame = host.his.query("SELECT 1", limit=7)
     graph = host.tcm.cypher("MATCH (n) RETURN n", limit=9)
-    assert calls[-2] == ("his_query", [{"sql": "SELECT 1", "limit": 7}])
+    assert calls[-2] == ("his_query_kernel", [{"sql": "SELECT 1", "limit": 7}])
     assert calls[-1] == ("tcm_cypher", [{"cypher": "MATCH (n) RETURN n", "limit": 9}])
     if importlib.util.find_spec("pandas") is not None:
         assert list(frame.columns) == ["a"] and len(frame) == 2
@@ -500,3 +520,26 @@ def test_dispatcher_routes_his_and_tcm_methods(his_db, monkeypatch):
     assert "dept" in schema["tables"]
     tcm = dispatcher("tcm_cypher", [{"cypher": "MATCH (n) CREATE (x)"}])
     assert "error" in tcm
+
+
+def test_dispatcher_kernel_channel_uses_kernel_cap(his_db, monkeypatch):
+    from openai4s.config import Config
+    from openai4s.host.his import KERNEL_MAX_LIMIT, MAX_LIMIT
+    from openai4s.host_dispatch import HostDispatcher
+
+    monkeypatch.setenv("OPENAI4S_HIS_SQLITE_PATH", str(his_db))
+    monkeypatch.setattr(
+        HisService,
+        "_pg_connect",
+        lambda self: (_ for _ in ()).throw(RuntimeError("pg down")),
+    )
+    dispatcher = HostDispatcher(Config())
+    # The kernel-only method exists beside the tool path and honours limits
+    # past the tool ceiling (clamped at KERNEL_MAX_LIMIT instead).
+    result = dispatcher(
+        "his_query_kernel",
+        [{"sql": "SELECT name FROM dept", "limit": MAX_LIMIT + 1}],
+    )
+    assert result["rowcount"] == 2
+    assert result["source"] == "sqlite"
+    assert MAX_LIMIT < KERNEL_MAX_LIMIT

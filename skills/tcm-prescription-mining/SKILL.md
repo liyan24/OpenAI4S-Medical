@@ -46,32 +46,47 @@ freq = host.his.query(
     limit=200,
 )
 
-# 2) 药-药关联规则：拉队列的处方明细进内核（可按队列过滤），在内核里挖
-herbs = host.his.query(
-    "SELECT visit_key, herb_name_std FROM prescription_herb "
-    "WHERE visit_key IN (SELECT visit_key FROM visit WHERE dept_id = '013')",
-    limit=10000,
+# 2) 药-药关联规则：按队列规模分两档——
+#    明细 ≤30 万行（内核通道上限）：直拉进内核用 sidecar；
+#    更大（乳腺科全量药明细 88 万行）：SQL 自连接预聚合共现对，再算指标。
+pair_counts = host.his.query(
+    "SELECT a.herb_name_std AS herb_a, b.herb_name_std AS herb_b, "
+    "COUNT(DISTINCT a.visit_key) AS count "
+    "FROM prescription_herb a "
+    "JOIN prescription_herb b "
+    "ON a.visit_key = b.visit_key AND a.herb_name_std < b.herb_name_std "
+    "WHERE a.visit_key IN (SELECT visit_key FROM visit WHERE dept_id = '013') "
+    "GROUP BY 1, 2 ORDER BY count DESC",
+    limit=300000,
 )
-rules = mining.association_rules(
-    herbs, group_col="visit_key", item_col="herb_name_std",
-    min_support=0.05, min_confidence=0.4,
+total = host.his.query(
+    "SELECT COUNT(*) AS n FROM visit WHERE dept_id = '013'"
+)["n"][0]  # 队列就诊数（=处方数，两者一对一）
+freq_map = dict(zip(freq["herb_name_std"], freq["visits"]))
+pair_counts["support"] = pair_counts["count"] / total
+pair_counts["confidence"] = pair_counts["count"] / pair_counts["herb_a"].map(freq_map)
+pair_counts["lift"] = pair_counts["confidence"] / (
+    pair_counts["herb_b"].map(freq_map) / total
 )
+rules = pair_counts[pair_counts["support"] >= 0.05]
 rules.head(20)
 
-# 3) 证-药关联：左证右药，同一就诊内共现
-syndromes = host.his.query(
-    "SELECT visit_key, name_std FROM syndrome WHERE is_stage = false",
-    limit=10000,
-)
-syndrome_herb = mining.cross_association_rules(
-    syndromes, herbs, left_col="name_std", right_col="herb_name_std",
-    min_support=0.05, min_confidence=0.4,
+# 3) 证-药关联：左证右药，同一就诊内共现。证候明细小（全库 12.9 万行），
+#    大队列同样在 SQL 里配对聚合：
+syndrome_herb = host.his.query(
+    "SELECT s.name_std AS syndrome, h.herb_name_std AS herb, "
+    "COUNT(DISTINCT s.visit_key) AS count "
+    "FROM syndrome s JOIN prescription_herb h ON h.visit_key = s.visit_key "
+    "WHERE s.is_stage = false "
+    "AND s.visit_key IN (SELECT visit_key FROM visit WHERE dept_id = '013') "
+    "GROUP BY 1, 2 ORDER BY count DESC",
+    limit=300000,
 )
 
-# 4) 经典方匹配概况
+# 4) 经典方匹配概况（prescription 全表 12.9 万行，可直拉）
 rx = host.his.query(
     "SELECT rx_key, matched_formula, match_score FROM prescription",
-    limit=10000,
+    limit=150000,
 )
 formula_summary = mining.formula_match_summary(rx)
 formula_summary.to_csv("formula_match_summary.csv", index=False)
@@ -91,12 +106,23 @@ k-medoids 风格聚类（纯 numpy/pandas、定 seed 可复现）：处方按药
 import importlib
 
 mining = importlib.import_module("tcm-prescription-mining.kernel")
-herbs = host.his.query(
-    "SELECT visit_key, herb_name_std FROM prescription_herb "
-    "WHERE visit_key IN (SELECT visit_key FROM visit WHERE dept_id = '013')",
-    limit=10000,
+# 明细 88 万行超内核上限，先在 SQL 里聚合成"每就诊一行、药名逗号连接"
+# （PG 用 string_agg；SQLite 快照没有 string_agg，用 group_concat(DISTINCT ...)）
+sets = host.his.query(
+    "SELECT v.visit_key, string_agg(DISTINCT h.herb_name_std, ',') AS herbs "
+    "FROM visit v "
+    "JOIN prescription p ON p.visit_key = v.visit_key "
+    "JOIN prescription_herb h ON h.rx_key = p.rx_key "
+    "WHERE v.dept_id = '013' GROUP BY v.visit_key",
+    limit=60000,  # 聚合后约 4.9 万行
 )
-clusters = mining.jaccard_kmedoids(herbs, features=100, k=5, seed=42)
+records = [set(s.split(",")) for s in sets["herbs"]]
+# O(n²) 距离矩阵：全量 4.9 万张处方需约 19GB 内存，先定种子抽样再聚类
+import random
+
+rng = random.Random(42)
+records = rng.sample(records, 5000)
+clusters = mining.jaccard_kmedoids(records, features=100, k=5, seed=42)
 clusters.to_csv("prescription_clusters.csv", index=False)
 host.save_artifact("prescription_clusters.csv")
 ```
@@ -132,7 +158,8 @@ host.save_artifact("prescription_clusters.csv")
 - **禁止逐药对/逐证型往返 `his_query`**：一次性把队列明细或 SQL 聚合表拉进
   内核，再调 sidecar 计算。逐对往返会在大 cohort 上耗尽轮次（实测教训）。
 - `prescription_herb` 有 280 万行：不加队列过滤时务必用 SQL 聚合（频次），
-  明细只拉队列子集；`limit=10000` 是硬顶，队列更大时在 SQL 里先聚合或在
-  摘要层面迭代。
+  明细只拉队列子集。明细用内核通道 `host.his.query(..., limit=...)`（上限
+  30 万行，留内核内存）；对话面 `his_query` 工具硬顶 1 万行且入上下文，
+  只用于聚合小结果。队列明细超过 30 万行时在 SQL 里先聚合。
 - 规则解读时报告支持度计数（`count`），样本量小的规则（count 个位数）不做
   临床推断，也避免可识别风险。
