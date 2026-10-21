@@ -53,6 +53,13 @@ export {
 export type { HistoryItem, StoredMessage } from "./list";
 export { openConversation } from "./open";
 export {
+  RESEARCH_EXAMPLES,
+  RESEARCH_GROUP_ORDER,
+  renderResearchExamples,
+  researchExampleCopy,
+} from "./research-examples";
+export type { ResearchExample, ResearchGroupId } from "./research-examples";
+export {
   bindMessageScroll,
   down,
   flushScrollNow,

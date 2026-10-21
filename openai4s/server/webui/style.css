@@ -2251,6 +2251,17 @@ html[data-theme="dark"] .nb-card:focus-within{border-color:var(--line2)}
 .es-chip-p{font-size:14px;line-height:1.55;color:var(--text-300)}
 @media (max-width:900px){.es-title{font-size:36px}}
 
+/* ---- research-scenario examples: grouped TCM starter cards under the
+   generic starters; a click sends the question as the first message ---- */
+.es-research{margin-top:32px}
+.es-research-title{margin-bottom:4px;font-size:15px;font-weight:600;color:var(--text-000)}
+.es-research-hint{margin-bottom:18px;font-size:12.5px;line-height:1.5;color:var(--text-400)}
+.es-research-group{margin-bottom:20px}
+.es-research-group-t{margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text-300)}
+.es-research-scene{margin-bottom:6px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-400)}
+.es-research-desc{font-size:13px;line-height:1.5;color:var(--text-300)}
+.es-research-prompt{margin-top:10px;padding-top:10px;border-top:.5px solid var(--border);font-size:12px;line-height:1.6;color:var(--text-400)}
+
 /* ---- right dock: canvas panel, 56px head, surface-card for the open tab ---- */
 .rightdock{border-left:1px solid var(--border);background:var(--bg)}
 .dock-head{height:56px;flex:none;padding:0 12px 0 16px}

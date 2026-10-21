@@ -38,6 +38,7 @@ import { failureMeta } from "./failure";
 import { rememberCandidateIdentity, setMessageReviewBadge } from "./identity";
 import { cancelFrame, scheduleFrame } from "./raf";
 import { planModeRequestText, planSeed, planSeedMarker } from "./planPrompt";
+import { renderResearchExamples } from "./research-examples";
 import { cancelledIdentity, stoppedMarker } from "./stopped";
 
 export const INITIAL_RENDER_BATCH = 40;
@@ -540,7 +541,9 @@ export function cancelFramedRender(): void {
   if (onCancel) onCancel();
 }
 
-/** app.js:7226-7232. Starter chips use existing i18n keys (no new keys). */
+/** app.js:7226-7232. Starter chips use existing i18n keys; the grouped
+ * research-scenario cards below them carry a feature-local copy table
+ * (research-examples.ts) and send their question on click. */
 export function renderEmptySession(host: ParentNode | null = messagesHost()): void {
   if (!host) return;
   const wrap = el("div", "empty-session");
@@ -570,6 +573,7 @@ export function renderEmptySession(host: ParentNode | null = messagesHost()): vo
     chips.appendChild(chip);
   }
   wrap.appendChild(chips);
+  renderResearchExamples(wrap);
   host.appendChild(wrap);
 }
 
