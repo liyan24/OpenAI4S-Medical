@@ -529,6 +529,7 @@ class Agent:
             from openai4s import prompts as _prompts
 
             extra.append(_prompts.HIS_PRIVACY)
+            extra.append(_prompts.LANGUAGE_MATCH)
         if extra:
             prompt = prompt + "\n\n" + "\n\n".join(extra)
         if self._skill_loader is not None:

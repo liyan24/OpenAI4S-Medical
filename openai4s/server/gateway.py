@@ -6007,6 +6007,7 @@ class SessionRunner:
             # The privacy fragment rides the same switch as the data-source
             # note: an HIS-less deployment should not carry clinical rules.
             ctx += "\n\n" + _prompts.HIS_PRIVACY
+            ctx += "\n\n" + _prompts.LANGUAGE_MATCH
         # Connectors (MCP tools) the agent can call
         try:
             conns = [c for c in self.store.list_connectors() if c.get("enabled")]

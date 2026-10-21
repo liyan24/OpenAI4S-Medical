@@ -165,6 +165,21 @@ HIS_PRIVACY = """\
   服务；科研产出以聚合统计与 Artifact 形式保存。"""
 
 
+# --- language consistency (OpenHisAI4S) ------------------------------------
+# Contract: a system-prompt fragment (spliced in alongside HIS_PRIVACY under
+# the same OPENAI4S_HIS_CONTEXT switch) pinning reply AND chart language to
+# the user's latest message, plus the container's CJK font recipe so Chinese
+# charts do not render as tofu boxes.
+LANGUAGE_MATCH = """\
+## 语言一致性
+- 始终用用户最近一次输入的语言生成所有面向用户的内容：回复正文、
+  finalize_response / host.submit_output 的 summary、findings、
+  completion_bullets，以及图表的标题、坐标轴与图例。
+- 中文提问时图表内文字也用中文。容器已安装 Noto Sans CJK SC，绘图 cell
+  开头设置：plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC",
+  "DejaVu Sans"] 和 plt.rcParams["axes.unicode_minus"] = False。"""
+
+
 # --- task modes ----------------------------------------------------------
 # Contract: per-turn fragments appended to the USER message (never to the
 # seeded system prompt, which is composed once per session). Each one is
@@ -336,6 +351,7 @@ _REGISTRY: dict[str, str] = {
     "document_editor": DOCUMENT_EDITOR,
     "security_general": SECURITY_GENERAL,
     "his_privacy": HIS_PRIVACY,
+    "language_match": LANGUAGE_MATCH,
     "task_mode_reusable_pipeline": TASK_MODE_REUSABLE_PIPELINE,
     "task_mode_codebase_change": TASK_MODE_CODEBASE_CHANGE,
     "task_mode_reusable_pipeline_detected": TASK_MODE_REUSABLE_PIPELINE_DETECTED,

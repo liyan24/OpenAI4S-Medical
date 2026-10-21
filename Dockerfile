@@ -80,10 +80,18 @@ ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 #   it never waited on, and it is not an init.
 # ca-certificates: every LLM call is urllib over HTTPS against the system trust
 #   store — there is no vendored certifi anywhere in the tree.
-RUN apt-get update \
+# fonts-noto-cjk: OpenHisAI4S serves Chinese-language research sessions, so
+#   kernel matplotlib charts must render CJK labels instead of tofu boxes.
+# The sed switches apt to a mainland-China mirror first: deb.debian.org
+# throughput from this network stalls the fonts-noto-cjk download past any
+# reasonable build timeout. Restore the default by removing the sed line.
+RUN sed -i 's|http://deb.debian.org|https://mirrors.tuna.tsinghua.edu.cn|g' \
+        /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install --no-install-recommends --yes \
         bubblewrap \
         ca-certificates \
+        fonts-noto-cjk \
         tini \
     && rm -rf /var/lib/apt/lists/*
 

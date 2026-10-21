@@ -87,6 +87,9 @@ services:
       OPENAI4S_LLM_PROVIDER: "${OPENAI4S_LLM_PROVIDER:-}"
       OPENAI4S_LLM_BASE_URL: "${OPENAI4S_LLM_BASE_URL:-}"
       OPENAI4S_LLM_MODEL: "${OPENAI4S_LLM_MODEL:-}"
+      # Kimi Code (k3-*) rejects any temperature other than 1: HTTP 400
+      # "invalid temperature: only 1 is allowed for this model".
+      OPENAI4S_LLM_TEMPERATURE: "${OPENAI4S_LLM_TEMPERATURE:-1}"
 
       # --- HIS data sources (OpenHisAI4S) --------------------------------------
       # Ordinary connection settings; passwords go through the secret-injection
