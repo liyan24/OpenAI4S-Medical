@@ -60,7 +60,7 @@ rules.head(20)
 
 # 3) 证-药关联：左证右药，同一就诊内共现
 syndromes = host.his.query(
-    "SELECT visit_key, name_std FROM syndrome WHERE is_stage = 0",
+    "SELECT visit_key, name_std FROM syndrome WHERE is_stage = false",
     limit=10000,
 )
 syndrome_herb = mining.cross_association_rules(
@@ -78,6 +78,32 @@ formula_summary.to_csv("formula_match_summary.csv", index=False)
 host.save_artifact("formula_match_summary.csv")
 ```
 
+## 处方聚类（jaccard_kmedoids）
+
+`jaccard_kmedoids(records, features, k, seed)` 是通用的 Jaccard 距离
+k-medoids 风格聚类（纯 numpy/pandas、定 seed 可复现）：处方按药味集合聚类，
+也适用于就诊症状集合（见 tcm-syndrome-analysis）。`records` 可以是集合列表，
+也可以是（记录 ID, 项目）两列的 DataFrame；`features` 限制词表（整数 = 按
+频次取 Top-N）。返回每类一行：规模、medoid（代表处方行号）、`top_items`
+（类内比例，如 `柴胡(0.82)`）；逐记录归属在 `summary.attrs["assignments"]`。
+
+```python
+import importlib
+
+mining = importlib.import_module("tcm-prescription-mining.kernel")
+herbs = host.his.query(
+    "SELECT visit_key, herb_name_std FROM prescription_herb "
+    "WHERE visit_key IN (SELECT visit_key FROM visit WHERE dept_id = '013')",
+    limit=10000,
+)
+clusters = mining.jaccard_kmedoids(herbs, features=100, k=5, seed=42)
+clusters.to_csv("prescription_clusters.csv", index=False)
+host.save_artifact("prescription_clusters.csv")
+```
+
+距离矩阵是 O(n²) 内存：队列超过几千条时先抽样再聚类，并在回复里注明抽样
+口径。聚类是数据结构探索，类标签需结合临床知识命名。
+
 ## Sidecar 函数
 
 - `herb_frequencies(frame, herb_col, top_n)`：每味药的就诊覆盖数/占比/平均
@@ -87,6 +113,8 @@ host.save_artifact("formula_match_summary.csv")
   antecedent/consequent/count/support/confidence/lift 的 DataFrame。
 - `cross_association_rules(left, right, ...)`：两个项目空间之间的有向规则
   （证→药、症→证），左框与右框按 `group_col` 对齐同一就诊。
+- `jaccard_kmedoids(records, features, k, seed)`：Jaccard 距离 k-medoids
+  风格聚类，处方/症状集合通用。
 - `formula_match_summary(frame, top_n)`：经典方匹配分布与未匹配占比
   （`match_score` 越高越接近原方）。
 
@@ -95,11 +123,14 @@ host.save_artifact("formula_match_summary.csv")
 - `association_rules.csv` / `syndrome_herb_rules.csv`：规则表（含 support/
   confidence/lift 三列，缺一不可）。
 - `herb_frequencies.csv`、`formula_match_summary.csv`：频次与经方概况。
+- `prescription_clusters.csv`：聚类概况（规模 + 代表药及类内比例）。
 - 回复中给出 top 规则的临床可读解读，并注明"关联规则反映共现关系，不代表
   疗效或因果关系"。
 
 ## 注意
 
+- **禁止逐药对/逐证型往返 `his_query`**：一次性把队列明细或 SQL 聚合表拉进
+  内核，再调 sidecar 计算。逐对往返会在大 cohort 上耗尽轮次（实测教训）。
 - `prescription_herb` 有 280 万行：不加队列过滤时务必用 SQL 聚合（频次），
   明细只拉队列子集；`limit=10000` 是硬顶，队列更大时在 SQL 里先聚合或在
   摘要层面迭代。

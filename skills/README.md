@@ -108,10 +108,10 @@ refuses to do:
 | [`text-features/`](text-features/) | Experimental text feature engineering: the main model proposes Noul/Score questions, TypeSafe Jev turns each selected row into calibrated numeric columns, and the sidecar reuses `audit-dataset` / `plan-ml-experiment` / `evaluate-model` so the test split is judged once after freeze. Features keep their source question and are not a human gold standard. |
 | [`tcm-his-schema/`](tcm-his-schema/) | 中医 HIS 数据字典：12 张临床表白名单的字段语义、行数规模、关键编码与 PostgreSQL/SQLite 双方言注意；写任何 HIS SQL 之前先读它，逐表详解按需从 `references/` 加载。 |
 | [`tcm-cohort-builder/`](tcm-cohort-builder/) | 真实世界研究队列构建：按科室/诊断/证型/日期筛选就诊与患者，逐步记录 CONSORT 式纳排流程数字，产出队列清单与流程数据两个 Artifact，是下游分析 Skill 的公共第一步。 |
-| [`tcm-prescription-mining/`](tcm-prescription-mining/) | 处方用药规律挖掘：用药频次、药-药与证-药关联规则（support/confidence/lift，纯 pandas sidecar）、经典方匹配分析；大表在 SQL 聚合，规则在内核计算。 |
-| [`tcm-syndrome-analysis/`](tcm-syndrome-analysis/) | 证候分析：证型分布、证-症-药共现网络（networkx Louvain，缺依赖退化为 pandas 共现矩阵并明说）、基于 visit_seq 的证候时序转移。 |
+| [`tcm-prescription-mining/`](tcm-prescription-mining/) | 处方用药规律挖掘：用药频次、药-药与证-药关联规则（support/confidence/lift，纯 pandas sidecar）、Jaccard k-medoids 处方聚类、经典方匹配分析；大表在 SQL 聚合，计算在内核 sidecar 完成。 |
+| [`tcm-syndrome-analysis/`](tcm-syndrome-analysis/) | 证候分析：证型分布、证-症-药共现网络（sidecar pandas 构边表 + networkx Louvain，缺依赖退化为共现度数表并明说）、基于 visit_seq 的证候时序转移（同诊多证型合并为组合）。 |
 | [`tcm-graph-queries/`](tcm-graph-queries/) | Neo4j 图谱参数化 Cypher 模板集：证→方→药传导链、疾病-证型-症状共现子图、患者就诊轨迹、医生处方风格画像；路径类走图库，统计类走 SQL。 |
-| [`tcm-rws-stats/`](tcm-rws-stats/) | 真实世界研究统计：描述统计、组间比较（scipy 缺失时用 pandas 近似并声明局限）、缺失与检验异常报告；只做观察性描述与差异检验，不做疗效或因果结论。 |
+| [`tcm-rws-stats/`](tcm-rws-stats/) | 真实世界研究统计：描述统计、两组构成对比（sidecar `group_compare`）与组间检验（scipy 缺失时用 pandas 近似并声明局限）、缺失与检验异常报告；只做观察性描述与差异检验，不做疗效或因果结论。 |
 | [`tcm-paper-writer/`](tcm-paper-writer/) | 中医 RWS 论文写作：IMRaD 章节草稿、图表 Artifact（容器无中文字体时图题用英文）、文献综述走既有 science_search 连接器，引用只来自真实检索记录。 |
 
 ## Where this fits

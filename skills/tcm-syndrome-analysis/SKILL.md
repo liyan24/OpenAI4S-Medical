@@ -1,10 +1,10 @@
 ---
 name: tcm-syndrome-analysis
 description: >
-  证候分析：证型分布统计、证-症-药共现网络（networkx Louvain 社区发现，
-  缺 networkx 时退化为 pandas 共现矩阵并明说）、基于 visit_seq 与"下一次
-  就诊"关系的证候时序演变。回答"证型分布/证候与症状药物的关系/证候怎么
-  变"类问题。
+  证候分析：证型分布统计、证-症-药共现网络（sidecar pandas 构边表 +
+  networkx Louvain 社区发现，networkx 不可用时退化为度数表并明说）、基于
+  visit_seq 的证候时序转移（同诊多证型按字典序合并为组合）。回答"证型
+  分布/证候与症状药物的关系/证候怎么变"类问题。
 origin: openai4s
 category: workflow
 capabilities:
@@ -19,6 +19,9 @@ capabilities:
 围绕"证"的三类标准分析：分布、共现结构、时序演变。证候是医生判断的归一
 结果（`syndrome.name_std`），不是金标准——结论措辞用"在本书写/归一口径下"。
 
+**铁律：一次性把明细拉进内核，用 sidecar 算；禁止逐证型/逐药对往返
+`his_query`（实测中这种写法在大 cohort 上会耗尽轮次）。**
+
 ## 何时使用
 
 - "某病的证型分布""证候和症状/用药的关系""证候随病程怎么变化"类问题；
@@ -27,29 +30,42 @@ capabilities:
 ## 输入
 
 队列范围（同 tcm-cohort-builder 的口径）；分析对象：证型本体
-（`is_stage = 0`）还是分期证候，需与用户确认。
+（`is_stage = false`）还是分期证候，需与用户确认。
+
+目录名带连字符，用 `importlib` 导入 sidecar：
+
+```python
+import importlib
+
+syn = importlib.import_module("tcm-syndrome-analysis.kernel")
+```
 
 ## 1) 证型分布（SQL 聚合）
 
 ```python
 dist = host.his.query(
     "SELECT s.name_std, COUNT(*) AS records, COUNT(DISTINCT s.visit_key) AS visits "
-    "FROM syndrome s WHERE s.is_stage = 0 "
+    "FROM syndrome s WHERE s.is_stage = false "
     "AND EXISTS (SELECT 1 FROM visit v WHERE v.visit_key = s.visit_key AND v.dept_id = '013') "
     "GROUP BY s.name_std ORDER BY visits DESC",
     limit=200,
 )
+dist.to_csv("syndrome_distribution.csv", index=False)
+host.save_artifact("syndrome_distribution.csv")
 ```
 
-## 2) 证-症-药共现网络（Louvain 社区发现）
+## 2) 证-症-药共现网络（sidecar：cooccurrence_edges + network_communities）
 
-先拉队列内三类实体明细进内核，构图后用 Louvain；**networkx 不在当前内核
-环境时，退化为 pandas 共现矩阵**（只算 Top 共现对），并在回复里明说
-"未做社区发现，以下为共现频次表"。
+一个 cell 完成：拉三类明细 → 堆叠成统一格式 → sidecar 构边表 → 社区发现。
+`network_communities` 在 networkx 不可用时返回度数排序表
+（`result.attrs["method"] == "degree_fallback"`），此时回复里必须明说
+"未做社区发现，以下为共现度数表"。
 
 ```python
+import pandas as pd
+
 sy = host.his.query(
-    "SELECT visit_key, name_std FROM syndrome WHERE is_stage = 0", limit=10000
+    "SELECT visit_key, name_std FROM syndrome WHERE is_stage = false", limit=10000
 )
 sym = host.his.query(
     "SELECT visit_key, name_std FROM symptom WHERE category = '症状'", limit=10000
@@ -57,15 +73,6 @@ sym = host.his.query(
 herb = host.his.query(
     "SELECT visit_key, herb_name_std FROM prescription_herb", limit=10000
 )
-
-try:
-    import networkx as nx
-
-    have_nx = True
-except ImportError:
-    have_nx = False
-
-import pandas as pd
 
 frames = []
 for df, kind in ((sy, "证"), (sym, "症"), (herb, "药")):
@@ -75,78 +82,57 @@ for df, kind in ((sy, "证"), (sym, "症"), (herb, "药")):
     frames.append(part)
 items = pd.concat(frames, ignore_index=True).drop_duplicates()
 
-if have_nx:
-    import itertools
+edges = syn.cooccurrence_edges(items, min_count=5)
+edges.to_csv("cooccurrence_edges.csv", index=False)
+host.save_artifact("cooccurrence_edges.csv")
 
-    graph = nx.Graph()
-    for visit_key, group in items.groupby("visit_key"):
-        names = sorted(set(group["name"]))
-        for a, b in itertools.combinations(names, 2):
-            if graph.has_edge(a, b):
-                graph[a][b]["weight"] += 1
-            else:
-                graph.add_edge(a, b, weight=1)
-    core = [e for e in graph.edges(data=True) if e[2]["weight"] >= 5]
-    core_graph = nx.Graph()
-    core_graph.add_edges_from(core)
-    communities = nx.community.louvain_communities(core_graph, weight="weight", seed=42)
-    membership = {
-        node: index
-        for index, community in enumerate(communities)
-        for node in community
-    }
-    summary = pd.Series(membership).rename("community").to_frame()
-    summary.to_csv("syndrome_network_communities.csv")
-    host.save_artifact("syndrome_network_communities.csv")
-else:
-    # 退化路径：Top 共现对频次表，不做社区发现
-    pairs = (
-        items.merge(items, on="visit_key")
-        .query("name_x < name_y")
-        .groupby(["name_x", "name_y"])
-        .size()
-        .rename("cooccurrence")
-        .sort_values(ascending=False)
-        .head(100)
-        .reset_index()
-    )
-    pairs.to_csv("cooccurrence_pairs.csv", index=False)
-    host.save_artifact("cooccurrence_pairs.csv")
+communities = syn.network_communities(edges)
+print("method:", communities.attrs["method"])  # "louvain" 或 "degree_fallback"
+communities.to_csv("syndrome_network_communities.csv", index=False)
+host.save_artifact("syndrome_network_communities.csv")
 ```
 
-## 3) 证候时序（visit_seq / 下一次就诊）
+症状聚类（就诊按症状集合分组）复用 tcm-prescription-mining 的
+`jaccard_kmedoids`：`records` 传症状明细 DataFrame（visit_key, name_std 两列）
+即可，与该 Skill 的"处方聚类"一节同法。
 
-按患者与就诊序号排布证型，统计转移频次；SQL 自连接一次完成：
+## 3) 证候时序（sidecar：syndrome_transitions）
+
+拉 visit 级明细（patient_key/visit_seq/证型）进内核，一次调用拿到全部时序
+统计。同一就诊有多个证型时按字典序合并为组合（如"肝郁气滞+脾虚"）——这是
+实测采用的口径，已由 sidecar 固化：
 
 ```python
-transitions = host.his.query(
-    "SELECT a.name_std AS from_syndrome, b.name_std AS to_syndrome, COUNT(*) AS n "
-    "FROM syndrome a "
-    "JOIN visit va ON va.visit_key = a.visit_key "
-    "JOIN visit vb ON vb.patient_key = va.patient_key AND vb.visit_seq = va.visit_seq + 1 "
-    "JOIN syndrome b ON b.visit_key = vb.visit_key "
-    "WHERE a.is_stage = 0 AND b.is_stage = 0 "
-    "GROUP BY a.name_std, b.name_std ORDER BY n DESC",
-    limit=200,
+detail = host.his.query(
+    "SELECT v.patient_key, v.visit_seq, s.name_std "
+    "FROM syndrome s JOIN visit v ON v.visit_key = s.visit_key "
+    "WHERE s.is_stage = false AND v.dept_id = '013'",
+    limit=10000,
 )
-transitions.to_csv("syndrome_transitions.csv", index=False)
+result = syn.syndrome_transitions(detail)
+print("多次就诊患者:", result["patients_multi"], "证型有变化:", result["patients_changed"])
+result["transitions"].to_csv("syndrome_transitions.csv", index=False)
+result["paths3"].to_csv("syndrome_paths3.csv", index=False)
 host.save_artifact("syndrome_transitions.csv")
+host.save_artifact("syndrome_paths3.csv")
 ```
 
-图库里的 `(Visit)-[:下一次就诊]->(Visit)` 链可表达更长轨迹，需要时用
+`transitions` 是相邻（两步）转移计数；`paths3` 是三步路径计数。图库里的
+`(Visit)-[:下一次就诊]->(Visit)` 链可表达更长轨迹，需要时用
 tcm-graph-queries 的就诊轨迹模板。
 
 ## 输出 Artifact 约定
 
 - `syndrome_distribution.csv`：证型分布（records/visits 两列分开，一次就诊
   可有多个证候记录）。
-- `syndrome_network_communities.csv` 或 `cooccurrence_pairs.csv`：网络社区
-  归属或共现对表（用哪个取决于 networkx 是否可用，回复里注明）。
-- `syndrome_transitions.csv`：证型转移频次表。
+- `cooccurrence_edges.csv` + `syndrome_network_communities.csv`：边表与社区/
+  度数表（回复里注明 `method` 是 louvain 还是 degree_fallback）。
+- `syndrome_transitions.csv` + `syndrome_paths3.csv`：相邻转移与三步路径
+  计数，附多次就诊患者数与变化患者数两个总量。
 
 ## 注意
 
-- 统计口径默认 `is_stage = 0`；分期证候单列，不与证型本体混排。
+- 统计口径默认 `is_stage = false`；分期证候单列，不与证型本体混排。
 - 社区发现结果是**数据共现结构**，需结合临床知识审核，不直接命名"证候
   分型方案"。
 - 时序转移是观察性共现序列，不构成疗效或因果推断。

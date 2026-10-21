@@ -49,3 +49,4 @@ installer refuses to do:
 | Path | Responsibility |
 | --- | --- |
 | [`SKILL.md`](SKILL.md) | Agent 入口：描述统计/组间比较/数据质量三段代码模板、scipy 退化声明规则、合规边界。 |
+| [`kernel.py`](kernel.py) | `group_compare`（两组构成对比：去重就诊数/组内占比/率差）的惰性 pandas 实现。 |

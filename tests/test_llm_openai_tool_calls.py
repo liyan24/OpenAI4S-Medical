@@ -259,7 +259,10 @@ def test_openai_canonical_tool_result_history_round_trips(monkeypatch):
     assert messages == original
     assert cap.payload["messages"] == [
         {"role": "user", "content": "Find a fact."},
-        {"role": "assistant", "content": "", "tool_calls": [raw_tool]},
+        # Empty-string assistant content is normalised to null on the wire:
+        # Kimi Code's /coding gateway rejects "" ("must not be empty") while
+        # the OpenAI spec accepts null alongside tool_calls.
+        {"role": "assistant", "content": None, "tool_calls": [raw_tool]},
         {
             "role": "tool",
             "tool_call_id": "wire-call-1",

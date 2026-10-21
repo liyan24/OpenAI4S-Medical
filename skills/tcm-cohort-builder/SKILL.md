@@ -97,6 +97,7 @@ host.save_artifact("cohort_flow.json")
 
 - `visit_seq` / `first_visit_flag_derived` 是 ETL 重算值，"仅首诊"用
   `first_visit_flag_derived = 1`，不要自己排序推断。
-- 证型筛选默认加 `is_stage = 0`（排除分期标签），除非用户明确要分期证候。
+- 证型筛选默认加 `is_stage = false`（排除分期标签；布尔字面量写法 PG/SQLite
+  两库兼容，PG 会拒绝 `= 0`），除非用户明确要分期证候。
 - 队列例数小（如 n<30）时提醒用户统计功效问题；任何分组 n<5 时提醒可识别
   风险（见系统提示的 HIS 隐私条款）。

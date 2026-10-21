@@ -2294,7 +2294,8 @@ cell 里用 `host.his.schema()` / `host.his.query(sql, limit)` / `host.tcm.schem
 相关领域 Skills：tcm-his-schema（数据字典）、tcm-cohort-builder（队列构建）、
 tcm-prescription-mining（处方挖掘）、tcm-syndrome-analysis（证候分析）、
 tcm-graph-queries（图谱模板）、tcm-rws-stats（RWS 统计）、tcm-paper-writer
-（论文写作）——涉及 HIS 数据的任务先检索加载对应 Skill。"""
+（论文写作）——涉及 HIS 队列/关联规则/证候/图谱/统计/论文写作的任务，先用
+`load_skill` 加载对应 tcm-* Skill 再按其配方动手；不要用裸 SQL 逐项往返硬算。"""
 
 
 def _his_context_enabled() -> bool:

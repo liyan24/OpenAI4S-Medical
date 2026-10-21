@@ -1,10 +1,11 @@
 ---
 name: tcm-rws-stats
 description: >
-  真实世界研究（RWS）统计：队列描述统计、组间比较（卡方/t 检验/
-  Mann-Whitney，scipy 缺失时用 pandas 近似并声明局限）、缺失与检验异常
-  报告（lab_report.abnormal_flag、数据质量视角）。只做观察性描述与组间
-  差异检验，不做疗效或因果结论。
+  真实世界研究（RWS）统计：队列描述统计、组间比较（sidecar group_compare
+  两组构成对比：去重就诊数/组内占比/率差；卡方/t 检验/Mann-Whitney，
+  scipy 缺失时用 pandas 近似并声明局限）、缺失与检验异常报告
+  （lab_report.abnormal_flag、数据质量视角）。只做观察性描述与组间差异
+  检验，不做疗效或因果结论。
 origin: openai4s
 category: workflow
 capabilities:
@@ -61,6 +62,29 @@ host.save_artifact("table1_baseline.csv")
 ```
 
 ## 2) 组间比较
+
+两科室（或任意两组）的构成对比用 sidecar `group_compare`：去重就诊数、
+组内占比、率差，一个 cell 完成。目录名带连字符，用 `importlib` 导入：
+
+```python
+import importlib
+
+rws = importlib.import_module("tcm-rws-stats.kernel")
+
+diag = host.his.query(
+    "SELECT v.dept_id, d.visit_key, d.name_std "
+    "FROM diagnosis d JOIN visit v ON v.visit_key = d.visit_key "
+    "WHERE d.diag_type = 'tcm'",
+    limit=10000,
+)
+compare = rws.group_compare(diag, group_col="dept_id", item_col="name_std",
+                            groups=("013", "014"))
+print("组总量:", compare.attrs["group_totals"])
+compare.to_csv("group_comparison.csv", index=False)
+host.save_artifact("group_comparison.csv")
+```
+
+`share_diff` 是组 A 减组 B 的占比差，仅为描述性对比，不是显著性检验。
 
 连续变量用 t 检验（近似正态）或 Mann-Whitney（偏态）；分类变量用卡方。
 **scipy 在当前内核可用时优先**；不可用时用 pandas 给出描述性差异（均值差、

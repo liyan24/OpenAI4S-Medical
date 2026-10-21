@@ -88,6 +88,12 @@ def _openai_messages(messages: list[dict]) -> list[dict]:
             "role": role,
             "content": _to_openai_content(message.get("content")),
         }
+        # Some gateways (Kimi Code's /coding endpoint) reject an assistant
+        # message whose content is an empty string ("must not be empty"),
+        # while the OpenAI wire accepts null — the shape the streaming path
+        # already produces for tool-call-only turns (providers/openai.py).
+        if role == "assistant" and item["content"] == "":
+            item["content"] = None
         if role == "assistant" and message.get("tool_calls"):
             wire_calls: list[dict] = []
             for original_call in message["tool_calls"]:

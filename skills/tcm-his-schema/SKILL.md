@@ -61,8 +61,8 @@ source}`，`source` 标明当前命中 PostgreSQL 还是 SQLite 快照）。
 - `symptom.category`：`'舌质'` / `'舌苔'` / `'舌形'` / `'脉象'` / `'症状'`；
   做症状挖掘时通常要按 category 过滤。
 - `syndrome.is_stage`：是否"分期证候"（阶段标签而非证型本体）；`confirmed`
-  为医生确认标记。统计证型分布时一般取 `is_stage = 0`（注意 SQLite/PG 布尔
-  表示差异，见方言注意）。
+  为医生确认标记。统计证型分布时一般取 `is_stage = false`（布尔字面量写法
+  见方言注意）。
 - `prescription.matched_formula` / `match_score`：ETL 阶段用规则匹配到的经典
   方剂名与匹配得分，得分越高越接近原方；为空表示未匹配到经典方。
 - `visit.visit_seq` / `visit.first_visit_flag_derived`：ETL 按患者就诊时间**重算**
@@ -76,7 +76,12 @@ source}`，`source` 标明当前命中 PostgreSQL 还是 SQLite 快照）。
 - 主库 PostgreSQL 16，失败时自动回退 SQLite 快照：**写两者兼容的 SQL**——
   避免 PG 专有函数（`date_trunc`、`ILIKE`、`::`  casts 等）；`visit_time` 可能是
   文本也可能是时间戳，日期筛选用字符串比较（`visit_time >= '2021-01-01'`）。
-- 布尔列在 SQLite 快照里是 0/1 整数：写 `is_stage = 0` 而不是 `is_stage IS FALSE`。
+- 布尔列统一写 `= false` / `= true`：PostgreSQL 拒绝 `is_stage = 0`（整数字面量
+  不能隐式转布尔），SQLite 3.23+ 接受 `true`/`false` 字面量，因此这一写法两库
+  兼容；不要写 `= 0`（PG 报错）或 `IS FALSE`（口语化但非必需）。
+- `EXCEPT`、`LIMIT`、子查询、`WITH` 语法两库一致可放心用；但避免 PG 专有函数
+  （`date_trunc` 等在 SQLite 不可用）——日期过滤一律字符串比较（`visit_time`
+  为文本/时间戳混合，`visit_time >= '2021-01-01'` 两库行为一致）。
 - 大表（`prescription_herb` 280 万行）务必聚合后取回：`GROUP BY` 在 SQL 里做，
   只把摘要拉进内核；`limit` 只是上限保险，不是分页工具。
 - `visit.raw_json` 是原始病历快照，**默认不出库、不可查**（隐私红线）；主诉、

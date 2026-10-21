@@ -128,7 +128,7 @@ def cross_association_rules(
     ``left`` and ``right`` are DataFrames keyed by the same ``group_col``
     (e.g. syndrome rows and prescription_herb rows of one visit); only
     left -> right directions are emitted. Both frames should be pre-filtered
-    in SQL (e.g. ``is_stage = 0``) to the cohort under study.
+    in SQL (e.g. ``is_stage = false``) to the cohort under study.
     """
     pd = _pd()
     left_by_group = dict(zip(left[group_col], left[left_col].astype(str)))
@@ -207,4 +207,130 @@ def formula_match_summary(frame, top_n=30):
     summary.attrs["unmatched_share"] = (
         round(1 - len(matched) / total, 4) if total else None
     )
+    return summary
+
+
+def _as_item_sets(records, features=None):
+    """Normalize ``records`` to a list of frozensets plus a shared vocabulary.
+
+    ``records`` is either a list of item sets (one per prescription/visit) or a
+    two-column DataFrame of (record id, item) pairs. ``features`` restricts the
+    vocabulary: an int keeps the top-N items by frequency, a sequence keeps
+    exactly those items. Records left empty after filtering are dropped.
+    """
+    if hasattr(records, "columns"):
+        frame = records.dropna()
+        record_col, item_col = frame.columns[0], frame.columns[1]
+        grouped = {}
+        for record_id, item in zip(frame[record_col], frame[item_col]):
+            grouped.setdefault(record_id, set()).add(str(item))
+        sets = [items for items in grouped.values() if items]
+    else:
+        sets = [frozenset(str(item) for item in items) for items in records]
+        sets = [items for items in sets if items]
+    if features is None:
+        return sets
+    if isinstance(features, int):
+        counts: Counter = Counter()
+        for items in sets:
+            counts.update(items)
+        keep = {item for item, _ in counts.most_common(features)}
+    else:
+        keep = {str(item) for item in features}
+    return [items & keep for items in sets if items & keep]
+
+
+def jaccard_kmedoids(records, features=None, k=5, seed=42, max_iter=100):
+    """K-medoids-style clustering over Jaccard distance, numpy/pandas only.
+
+    Works for prescription herb sets and visit symptom sets alike: ``records``
+    is a list of item sets or a two-column (record id, item) DataFrame;
+    ``features`` limits the vocabulary (int = top-N by frequency, or an
+    explicit item list). Deterministic for a fixed ``seed`` — k-medoids++
+    style seeding on the distance matrix, then assign/update sweeps until the
+    medoids stop moving.
+
+    Returns a summary DataFrame with one row per cluster: ``cluster``,
+    ``size``, ``medoid`` (row index into the normalized records), and
+    ``top_items`` ("item(share)" strings, share = in-cluster proportion). The
+    per-record assignment list rides on ``summary.attrs["assignments"]``.
+
+    The pairwise distance matrix is O(n^2) memory: sample or cap records
+    (a few thousand) before calling on a full cohort.
+    """
+    pd = _pd()
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise RuntimeError(
+            "numpy is required in the active kernel environment "
+            "(the OpenAI4S science extra provides it)."
+        ) from exc
+    sets = _as_item_sets(records, features)
+    n = len(sets)
+    columns = ["cluster", "size", "medoid", "top_items"]
+    if n < 2:
+        return pd.DataFrame(columns=columns)
+    k = max(1, min(int(k), n))
+    intersections = np.zeros((n, n), dtype=float)
+    sizes = np.array([len(items) for items in sets], dtype=float)
+    for i in range(n):
+        for j in range(i + 1, n):
+            shared = len(sets[i] & sets[j])
+            intersections[i, j] = intersections[j, i] = shared
+    unions = sizes[:, None] + sizes[None, :] - intersections
+    with np.errstate(divide="ignore", invalid="ignore"):
+        similarity = np.where(unions > 0, intersections / unions, 0.0)
+    distance = 1.0 - similarity
+
+    rng = np.random.default_rng(seed)
+    medoids = [int(rng.integers(n))]
+    while len(medoids) < k:
+        nearest = distance[:, medoids].min(axis=1)
+        total = float(nearest.sum())
+        if total <= 0:
+            candidates = [i for i in range(n) if i not in medoids]
+            medoids.append(int(candidates[int(rng.integers(len(candidates)))]))
+            continue
+        medoids.append(int(rng.choice(n, p=nearest / total)))
+    medoids = np.array(medoids)
+
+    assignments = distance[:, medoids].argmin(axis=1)
+    for _ in range(int(max_iter)):
+        new_medoids = medoids.copy()
+        for cluster in range(k):
+            members = np.flatnonzero(assignments == cluster)
+            if not len(members):
+                continue
+            subtotal = distance[np.ix_(members, members)].sum(axis=1)
+            new_medoids[cluster] = members[int(subtotal.argmin())]
+        if np.array_equal(new_medoids, medoids):
+            break
+        medoids = new_medoids
+        assignments = distance[:, medoids].argmin(axis=1)
+
+    rows = []
+    for cluster in range(k):
+        members = np.flatnonzero(assignments == cluster)
+        if not len(members):
+            continue
+        counts: Counter = Counter()
+        for index in members:
+            counts.update(sets[int(index)])
+        top_items = ", ".join(
+            f"{item}({round(count / len(members), 4)})"
+            for item, count in counts.most_common(10)
+        )
+        rows.append(
+            {
+                "cluster": cluster,
+                "size": int(len(members)),
+                "medoid": int(medoids[cluster]),
+                "top_items": top_items,
+            }
+        )
+    summary = pd.DataFrame(rows, columns=columns)
+    if not summary.empty:
+        summary = summary.sort_values("size", ascending=False).reset_index(drop=True)
+    summary.attrs["assignments"] = [int(value) for value in assignments]
     return summary

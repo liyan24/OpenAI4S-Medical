@@ -65,7 +65,7 @@ prescription.rx_key 1───n prescription_herb.rx_key（herb 行同时冗余 
 | --- | --- |
 | `visit_key` | 就诊外键 |
 | `name_raw` / `name_std` | 原文 / 归一证候名 |
-| `is_stage` | 是否分期证候（阶段标签）；统计证型分布通常过滤 `is_stage = 0` |
+| `is_stage` | 是否分期证候（阶段标签）；统计证型分布通常过滤 `is_stage = false`（布尔字面量两库兼容，勿写 `= 0`） |
 | `confirmed` | 医生确认标记 |
 
 ## symptom — 症状与舌脉象（约 814,682 行）
