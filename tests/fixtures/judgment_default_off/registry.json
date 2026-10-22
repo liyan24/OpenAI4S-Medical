@@ -140,6 +140,25 @@
     }
   },
   {
+    "description": "Execute Python in this session's persistent kernel — the SAME kernel a fenced ```python code cell runs in, sharing its namespace, the injected host.* API (including host.submit_output), safety screening, timeouts and artifact capture. Provide exactly one of `code` (inline source) or `path` (a workspace .py file, read and executed). Long output is truncated to this tool's result limit. If your reply also contains a fenced code cell, only the tool calls run — the fenced cell is NOT executed.",
+    "name": "run_python",
+    "parameters": {
+      "properties": {
+        "code": {
+          "description": "Inline Python source to execute.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "description": "Workspace .py file to read and execute.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": []
+    }
+  },
+  {
     "description": "List one directory inside this session's attached local project folder. Paths are project-relative; source files are read-only.",
     "name": "project_list_dir",
     "parameters": {

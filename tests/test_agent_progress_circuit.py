@@ -793,8 +793,8 @@ def test_an_accepted_finalize_never_moves_the_circuit_live_or_rebuilt(tmp_path):
 
 def test_same_action_on_file_tools_adds_the_code_cell_channel_hint():
     """The observed k3 failure mode: the model announces "now I run the
-    analysis" but re-reads the script it just wrote, because it looks for a
-    run-file tool that does not exist. The recovery note names the channel."""
+    analysis" but re-reads the script it just wrote. The recovery note names
+    both execution channels: the run_python tool and the fenced cell."""
     engine, model, executor = _engine(
         _native_replies(5, name="read_text_file", arguments={"path": "cell1.py"}),
         max_turns=10,
@@ -808,7 +808,7 @@ def test_same_action_on_file_tools_adds_the_code_cell_channel_hint():
     assert notes, "a stopped turn must leave its recovery note in history"
     content = notes[-1]["content"]
     assert "fenced ```python code cell" in content
-    assert "no run-file tool" in content
+    assert "run_python" in content
 
 
 def test_same_action_on_other_tools_omits_the_file_channel_hint():
@@ -879,7 +879,7 @@ def test_file_loop_nudge_requires_an_all_file_tool_batch():
     note = file_loop_nudge(FILE_LOOP_NUDGE_STREAK, ["read_text_file"])
     assert note is not None
     assert note["role"] == "system"
-    assert "no run-file tool" in note["content"]
+    assert "run_python" in note["content"]
 
 
 def test_no_nudge_for_non_file_same_action_streaks():

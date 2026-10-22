@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from contextlib import nullcontext
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -36,6 +36,7 @@ from openai4s.tools import (
     run_tool_calls,
     tool_validation_error,
 )
+from openai4s.tools.run_python import RUN_PYTHON_TOOL_NAME, resolve_run_python_code
 
 from .actions import (
     INCOMPLETE_CELL_NUDGE,
@@ -46,6 +47,7 @@ from .actions import (
     CodeCell,
     FinalizeAction,
     NativeToolBatch,
+    NativeToolCall,
     count_code_blocks,
     has_incomplete_code_block,
 )
@@ -1303,8 +1305,22 @@ class LocalActionExecutor:
             ):
                 return execute_with_capture()
 
+        # A run_python call never reaches ``dispatch``: it is a Python cell in
+        # a tool-call envelope, routed through the same cell channel a fenced
+        # ```python block takes. ``boundary`` collects a kernel-boundary
+        # refusal so the batch can still close every call before the run
+        # stops the way a refused fenced cell stops it.
+        boundary: list[BaseException] = []
+
         def invoke(call):
-            result = dispatch(call)
+            if (
+                call.name == RUN_PYTHON_TOOL_NAME
+                and call.parse_error is None
+                and call.arguments is not None
+            ):
+                result = self._invoke_run_python(call, state, boundary)
+            else:
+                result = dispatch(call)
             if result[1] is True and call_reaches_dispatcher(
                 call.name, self.tool_catalog, call.arguments
             ):
@@ -1342,6 +1358,17 @@ class LocalActionExecutor:
             )
         if executed:
             note_execution_evidence(state.metadata, tool_calls=len(executed))
+        if boundary:
+            from openai4s.egress import EGRESS_BOUNDARY_UNAVAILABLE
+
+            print(f"error: {boundary[0]}", file=sys.stderr)
+            outcome = replace(outcome, stop_reason=EGRESS_BOUNDARY_UNAVAILABLE)
+        if any(call.name == RUN_PYTHON_TOOL_NAME for call in batch.calls):
+            # A run_python cell can submit from inside the kernel; surface the
+            # completion exactly like the fenced-cell path does.
+            completion = getattr(self.dispatcher, "last_output", None)
+            if completion is not None:
+                outcome = replace(outcome, completion=completion)
         return outcome
 
     def _execute_code(
@@ -1353,6 +1380,43 @@ class LocalActionExecutor:
         if refusal is not None:
             self.log(f"[safety] cell not executed: {refusal}")
             return self._user_observation(refusal)
+        try:
+            result, cell_id = self._execute_cell_kernel(action, state)
+        except BaseException as exc:
+            from openai4s.egress import is_boundary_refusal
+
+            if is_boundary_refusal(exc):
+                return self._egress_boundary_outcome(exc)
+            raise
+        observation = format_observation(
+            result,
+            cell_id=evidence_cell_id(self.dispatcher, cell_id),
+        )
+        if count_code_blocks(reply.content) > 1 or has_incomplete_code_block(
+            reply.content
+        ):
+            observation += MULTI_CELL_NOTE
+        revalidate = getattr(self.dispatcher, "revalidate_pending_completion", None)
+        post_capture_error = revalidate() if callable(revalidate) else None
+        if post_capture_error:
+            observation += (
+                "\n\n[Completion evidence rejected after cell capture]\n"
+                + str(post_capture_error)
+            )
+        completion = getattr(self.dispatcher, "last_output", None)
+        return self._user_observation(observation, completion=completion)
+
+    def _execute_cell_kernel(
+        self, action: CodeCell, state: RunState
+    ) -> tuple[dict, str | None]:
+        """Run one admitted, gate-cleared cell; return ``(result, cell_id)``.
+
+        This is the whole kernel transaction of ``_execute_code`` — attempt
+        ledger, capture hooks, artifact-receipt scope, evidence — shared with
+        the ``run_python`` tool envelope so a native call and a fenced cell
+        execute identically. A kernel-boundary refusal is re-raised after the
+        attempt and hooks are settled; each caller decides how the run stops.
+        """
         attempt = self._allocate_code_attempt()
         hooks = self.cell_hooks
         try:
@@ -1412,23 +1476,16 @@ class LocalActionExecutor:
         except BaseException as exc:
             from openai4s.egress import is_boundary_refusal
 
-            if is_boundary_refusal(exc):
-                try:
-                    if hooks is not None:
-                        failed_result = (
-                            {"id": attempt[2], "error": str(exc)}
-                            if attempt is not None
-                            else None
-                        )
-                        hooks.after(action, token, failed_result)
-                finally:
-                    if attempt is not None:
-                        self._finish_code_attempt(attempt, "egress_boundary_refused")
-                return self._egress_boundary_outcome(exc)
+            boundary = is_boundary_refusal(exc)
             try:
                 if hooks is not None:
                     failed_result = (
-                        {"id": attempt[2], "error": "host-side execution failure"}
+                        {
+                            "id": attempt[2],
+                            "error": (
+                                str(exc) if boundary else "host-side execution failure"
+                            ),
+                        }
                         if attempt is not None
                         else None
                     )
@@ -1436,7 +1493,12 @@ class LocalActionExecutor:
             finally:
                 if attempt is not None:
                     self._finish_code_attempt(
-                        attempt, attempt_state_for_exception(exc, otherwise="failed")
+                        attempt,
+                        (
+                            "egress_boundary_refused"
+                            if boundary
+                            else attempt_state_for_exception(exc, otherwise="failed")
+                        ),
                     )
             raise
         try:
@@ -1454,32 +1516,81 @@ class LocalActionExecutor:
         # projection. A headless CLI has no Artifact capture and discards it;
         # the private receipt must never enter the model transcript.
         result.pop("_openai4s_artifact_receipts", None)
-        # Recorded here, after the kernel ran — a safety-gate refusal above
-        # returned already and must never count as finalize-time evidence.
-        # The same goes for the R runner's spawn-failure / pre-execution
-        # soft errors: a kernel-produced result always carries "stdout",
-        # while those synthesized dicts carry only "error".
+        # Recorded here, after the kernel ran — a safety-gate refusal in the
+        # caller returned already and must never count as finalize-time
+        # evidence. The same goes for the R runner's spawn-failure /
+        # pre-execution soft errors: a kernel-produced result always carries
+        # "stdout", while those synthesized dicts carry only "error".
         if isinstance(result, dict) and "stdout" in result:
             note_execution_evidence(state.metadata, cells=1)
-        observation = format_observation(
-            result,
-            cell_id=evidence_cell_id(
-                self.dispatcher, attempt[2] if attempt is not None else None
-            ),
+        return result, (attempt[2] if attempt is not None else None)
+
+    def _invoke_run_python(
+        self,
+        call: NativeToolCall,
+        state: RunState,
+        boundary: list[BaseException],
+    ) -> tuple[str, bool]:
+        """Execute one native ``run_python`` call through the Cell channel.
+
+        Tool-call-trained models look for a run-code tool; this routes their
+        call through exactly the fenced-cell path — admission, pending-env
+        switch, pre-exec safety gate, then ``_execute_cell_kernel`` — so the
+        call shares the persistent kernel, its ``host.*`` API (including
+        ``host.submit_output``) and every safeguard. Only the packaging
+        differs: the cell observation goes back as the tool result bound to
+        this call's id, which every provider wire requires.
+        """
+        resolver = (
+            get_tool
+            if self.tool_catalog is None
+            else getattr(self.tool_catalog, "get", None)
         )
-        if count_code_blocks(reply.content) > 1 or has_incomplete_code_block(
-            reply.content
-        ):
-            observation += MULTI_CELL_NOTE
-        revalidate = getattr(self.dispatcher, "revalidate_pending_completion", None)
-        post_capture_error = revalidate() if callable(revalidate) else None
-        if post_capture_error:
-            observation += (
-                "\n\n[Completion evidence rejected after cell capture]\n"
-                + str(post_capture_error)
+        tool = resolver(call.name) if callable(resolver) else None
+        if tool is None:
+            return f"[Tool error] unknown tool: {call.name!r}", False
+        limit = int(tool.output_limit)
+
+        def failed(detail: str) -> tuple[str, bool]:
+            return (
+                _bounded_tool_text(f"[Tool error] {tool.name}: {detail}", limit),
+                False,
             )
-        completion = getattr(self.dispatcher, "last_output", None)
-        return self._user_observation(observation, completion=completion)
+
+        detail = tool.validation_error(call.arguments)
+        if detail is not None:
+            return failed(detail)
+        code, read_error = resolve_run_python_code(
+            dict(call.arguments or {}),
+            lambda path: self.dispatcher("read_file", [{"path": path}]),
+        )
+        if read_error is not None:
+            return failed(read_error)
+        assert code is not None
+        from openai4s.egress import is_boundary_refusal
+
+        cell = CodeCell("python", code)
+        try:
+            self.admit_cell(cell)
+            if self.apply_pending_env is not None:
+                self.apply_pending_env()
+            refusal = self.pre_exec_gate(cell.code, state.messages)
+            if refusal is None:
+                result, cell_id = self._execute_cell_kernel(cell, state)
+        except BaseException as exc:
+            if is_boundary_refusal(exc):
+                boundary.append(exc)
+                return failed(str(exc))
+            raise
+        if refusal is not None:
+            self.log(f"[safety] run_python cell not executed: {refusal}")
+            return failed(f"cell refused by the pre-exec safety gate\n{refusal}")
+        return (
+            format_run_python_result(
+                self.dispatcher, result, cell_id=cell_id, limit=limit
+            ),
+            isinstance(result, dict) and "stdout" in result,
+        )
 
     def _allocate_code_attempt(self) -> tuple[Any, str, str] | None:
         """Allocate a durable CLI Cell attempt before its worker can run."""
@@ -1720,6 +1831,40 @@ def _budgeted(text: str, kind: str, workspace: str | None) -> str:
     return text[:_PREVIEW_HEAD] + marker + text[-_PREVIEW_TAIL:]
 
 
+def _bounded_tool_text(text: str, limit: int) -> str:
+    """Truncate like ``format_tool_result`` does, marker included."""
+    if len(text) <= limit:
+        return text
+    marker = "\n… [truncated]"
+    return text[: max(0, limit - len(marker))] + marker
+
+
+def format_run_python_result(
+    dispatcher: Any,
+    result: dict,
+    *,
+    cell_id: str | None = None,
+    limit: int = 30_000,
+) -> str:
+    """Pack one executed ``run_python`` cell as its tool-result text.
+
+    The body is the ordinary cell Observation — same stdout/stderr/error
+    protocol and section budgets a fenced cell produces — plus the
+    post-capture completion revalidation, wrapped as a tool result and
+    bounded to the tool's output limit.
+    """
+    observation = format_observation(
+        result, cell_id=evidence_cell_id(dispatcher, cell_id)
+    )
+    revalidate = getattr(dispatcher, "revalidate_pending_completion", None)
+    post_capture_error = revalidate() if callable(revalidate) else None
+    if post_capture_error:
+        observation += "\n\n[Completion evidence rejected after cell capture]\n" + str(
+            post_capture_error
+        )
+    return _bounded_tool_text(f"[Tool: {RUN_PYTHON_TOOL_NAME}]\n{observation}", limit)
+
+
 def evidence_cell_id(dispatcher: Any, cell_id: Any) -> str | None:
     """The durable cell id to show the model, or ``None`` to show nothing.
 
@@ -1796,4 +1941,5 @@ __all__ = [
     "TranscriptTurn",
     "evidence_cell_id",
     "format_observation",
+    "format_run_python_result",
 ]

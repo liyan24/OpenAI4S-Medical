@@ -115,6 +115,7 @@ from openai4s.tools.remote_compute import (
     RemoteComputeStatusTool,
     SubmitRemoteComputeJobTool,
 )
+from openai4s.tools.run_python import RUN_PYTHON_TOOL_NAME, RunPythonTool
 from openai4s.tools.schema import (
     SchemaDefinitionError,
     ValidationIssue,
@@ -161,6 +162,8 @@ __all__ = [
     "InterruptBackgroundExecTool",
     "ListDirectoryTool",
     "ReadTextFileTool",
+    "RunPythonTool",
+    "RUN_PYTHON_TOOL_NAME",
     "WriteFileTool",
     "GlobFilesTool",
     "HisQueryTool",

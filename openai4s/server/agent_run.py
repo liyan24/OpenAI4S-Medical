@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from openai4s.agent.actions import (
@@ -38,18 +38,24 @@ from openai4s.agent.finalize import (
     note_execution_evidence,
 )
 from openai4s.agent.models import ExecutionOutcome, ModelReply, RunState
-from openai4s.agent.runtime import evidence_cell_id, format_observation
+from openai4s.agent.runtime import (
+    evidence_cell_id,
+    format_observation,
+    format_run_python_result,
+)
 from openai4s.server.completions import action_narration, outcome_narration
 from openai4s.tools import (
     MAX_TOOL_CALLS_PER_TURN,
     execute_tool_call,
     finalize_tool_batch,
+    get_tool,
     parse_fence_delimiter,
     parse_tool_calls,
     scan_fenced_blocks,
     strip_fenced_blocks,
     tool_validation_error,
 )
+from openai4s.tools.run_python import RUN_PYTHON_TOOL_NAME, resolve_run_python_code
 
 
 def _never_cancelled() -> bool:
@@ -545,7 +551,16 @@ class WebActionExecutor:
             executed: list[Any] = []
 
             def _counted_invoke(call):
-                result = self._invoke_native(call, apply_pending=False)
+                if (
+                    call.name == RUN_PYTHON_TOOL_NAME
+                    and call.parse_error is None
+                    and call.arguments is not None
+                ):
+                    # A cell in a tool-call envelope: route it through the
+                    # session's cell channel, never the tool dispatcher.
+                    result = self._invoke_run_python(call, state)
+                else:
+                    result = self._invoke_native(call, apply_pending=False)
                 if result[1] is True and call_reaches_dispatcher(
                     call.name, self.tool_catalog, call.arguments
                 ):
@@ -557,7 +572,14 @@ class WebActionExecutor:
                 note_execution_evidence(state.metadata, tool_calls=len(executed))
             if self.cancelled():
                 return outcome
-            return self._apply_trailing_pending(outcome)
+            outcome = self._apply_trailing_pending(outcome)
+            if any(call.name == RUN_PYTHON_TOOL_NAME for call in action.calls):
+                # A run_python cell can submit from inside the kernel; surface
+                # the completion exactly like the fenced-cell path does.
+                completion = getattr(self.dispatcher(), "last_output", None)
+                if completion is not None:
+                    outcome = replace(outcome, completion=completion)
+            return outcome
         if isinstance(action, CodeCell):
             self.admit_cell(action)
             self.apply_pending()
@@ -657,6 +679,62 @@ class WebActionExecutor:
             return execute_tool_call(self.dispatcher(), payload, self.tool_catalog)
 
         return self.native_wrapper(call, invoke) if self.native_wrapper else invoke()
+
+    def _invoke_run_python(self, call, state: RunState) -> tuple[str, bool]:
+        """Run one native ``run_python`` call through the session Cell channel.
+
+        Identical route to the CodeCell branch — admission, the pending
+        environment switch, then the gateway's full cell pipeline (auto-budget
+        admission, safety gate, kernel, artifact capture, streaming) — so the
+        call shares the persistent kernel, its ``host.*`` API and every
+        safeguard. Only the packaging differs: the cell observation goes back
+        as the tool result bound to this call's id, which every provider wire
+        requires.
+        """
+        resolver = (
+            get_tool
+            if self.tool_catalog is None
+            else getattr(self.tool_catalog, "get", None)
+        )
+        tool = resolver(call.name) if callable(resolver) else None
+        if tool is None:
+            return f"[Tool error] unknown tool: {call.name!r}", False
+        detail = tool.validation_error(call.arguments)
+        if detail is not None:
+            return f"[Tool error] {tool.name}: {detail}", False
+        dispatcher = self.dispatcher()
+        code, read_error = resolve_run_python_code(
+            dict(call.arguments or {}),
+            lambda path: dispatcher("read_file", [{"path": path}]),
+        )
+        if read_error is not None:
+            return f"[Tool error] {tool.name}: {read_error}", False
+        assert code is not None
+        self.admit_cell(CodeCell("python", code))
+        self.apply_pending()
+        cell_outcome = self.execute_cell(CodeCell("python", code))
+        # Same unwrapping as the CodeCell branch: the gateway returns the full
+        # outcome dict; legacy fakes hand back the bare kernel result.
+        if isinstance(cell_outcome, dict) and "result" in cell_outcome:
+            result = cell_outcome["result"]
+            executed = bool(cell_outcome.get("executed", True))
+        else:
+            result, executed = cell_outcome, True
+        if not executed:
+            refused = (
+                str(cell_outcome.get("error"))
+                if isinstance(cell_outcome, dict) and cell_outcome.get("error")
+                else "cell was not executed"
+            )
+            return f"[Tool error] {tool.name}: {refused}", False
+        note_execution_evidence(state.metadata, cells=1)
+        cell_id = result.get("id") if isinstance(result, dict) else None
+        return (
+            format_run_python_result(
+                dispatcher, result, cell_id=cell_id, limit=int(tool.output_limit)
+            ),
+            isinstance(result, dict) and "stdout" in result,
+        )
 
     def _apply_trailing_pending(self, outcome: ExecutionOutcome) -> ExecutionOutcome:
         try:

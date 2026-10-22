@@ -4,7 +4,7 @@
 
 [`project_files.py`](./project_files.py) 复用受限文件访问边界，读取、列出和搜索当前项目绑定的本地目录。导入操作按字节预算复制稳定的源文件到会话工作区，记录 SHA-256 来源信息，不修改项目原文件。
 
-Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都声明在这里。控制 catalog 本身已经实现；每个工具指向的服务，各自保留 Implemented、Partial 或 Prototype 状态。shell 执行、科学计算和 `submit_output` 有意留在本包之外，它们都不是原生工具。
+Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都声明在这里。控制 catalog 本身已经实现；每个工具指向的服务，各自保留 Implemented、Partial 或 Prototype 状态。shell 执行和 `submit_output` 有意留在本包之外，都不是原生工具。本 fork 有一个刻意的例外：`run_python` 是原生工具，但它只是一层封装——agent 执行器会在 dispatch 之前把这次调用路由进普通的 Python Cell 通道，准入、pre-exec 安全门、持久内核和 Artifact 捕获全部照旧生效。
 
 ## 在架构中的位置
 
@@ -56,6 +56,7 @@ Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都�
 | [`registry.py`](./registry.py) | 内置工具唯一的实例化处，按固定顺序创建。把一次调用解析到具体工具，做校验，按每轮上限有序执行一个批次，格式化结果，最后收束成一条有界的 observation。旧版的 fenced 工具 block 也在这里解析。 |
 | [`remote_capabilities.py`](./remote_capabilities.py) | 查看远程 GPU capability 的状态。注册一个 capability 必须先通过结构化 probe，再经人工审批。另一半由 `accelerator_status` 单独汇报：本机 GPU、已配置的 SSH GPU 主机和模型后端就绪度是三种互相独立的状态，候选路由按固定的探测顺序列出但不替用户选定，而已注册的 SSH 主机只是持久化配置，不代表一次实时可达性探测。 |
 | [`remote_compute.py`](./remote_compute.py) | 供应商中立的远程任务生命周期控制：submit/status/result/cancel/close。原生控制面已经实现，但通用远程计算仍是 Prototype 子系统。 |
+| [`run_python.py`](./run_python.py) | 声明 `run_python`：把一次 Python Cell 装进工具调用信封，面向习惯工具调用的模型。模块只持有 schema、`code`/`path` 二选一校验和源码解析 helper：CLI/Web 的 action 执行器在 dispatch 之前拦截这次调用，走普通 Cell 通道执行（准入、pre-exec 安全门、持久内核、Artifact 捕获），再把 Cell 观察结果打包成挂在该调用 id 下的规范工具结果。面向 dispatcher 的 `execute()` 软失败，因此内核之外不存在第二条执行路径。 |
 | [`schema.py`](./schema.py) | 零依赖的 JSON Schema 子集，用于 definition 校验、参数强制、object schema 标准化和 provider-strict 检查。 |
 | [`science.py`](./science.py) | 对受支持的公共科学数据库做标准化的 catalog 与 search 访问。开启 Stage 10 连接器之后，同一次 `science_search` 还会把结果写进工作区并打上标记，交给 Gateway 的可信原生捕获转成 Artifact；因此它只在这个开关下才把自己声明成工作区写入——走 `base.py` 里那套运行时感知的声明，因为一次会生成 Artifact 的检索，不能按只读来调度和审计。 |
 | [`search.py`](./search.py) | glob 和内容搜索工具类、实例的兼容 facade。 |

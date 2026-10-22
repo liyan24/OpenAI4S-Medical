@@ -101,6 +101,7 @@ from openai4s.tools.remote_compute import (
     RemoteComputeStatusTool,
     SubmitRemoteComputeJobTool,
 )
+from openai4s.tools.run_python import RunPythonTool
 from openai4s.tools.schema import SchemaDefinitionError
 from openai4s.tools.science import ScienceListDatabasesTool, ScienceSearchTool
 from openai4s.tools.session import (
@@ -136,6 +137,10 @@ TOOL_TYPES: tuple[type[Tool], ...] = (
     GlobFilesTool,
     ContentSearchTool,
     EditFileTool,
+    # Kept out of FILE_TOOL_TYPES (which is positionally TOOL_TYPES[:6]).
+    # run_python is a cell in a tool-call envelope: the executors route it
+    # through the ordinary Python-cell channel before any dispatch.
+    RunPythonTool,
     ProjectListDirectoryTool,
     ProjectReadFileTool,
     ProjectGlobTool,

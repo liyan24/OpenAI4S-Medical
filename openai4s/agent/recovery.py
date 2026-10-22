@@ -13,9 +13,10 @@ _FILE_VERIFY_TOOL_NAMES = frozenset({"read_text_file", "write_file", "edit_file"
 #: Shared wording for the file-loop correction, used by both the post-trip
 #: recovery note and the mid-turn nudge (file_loop_nudge below).
 FILE_LOOP_HINT = (
-    " A file you wrote needs no re-read to confirm its contents, and there is "
-    "no run-file tool — to execute Python, emit a fenced ```python code cell "
-    "directly in your reply and the persistent kernel runs it."
+    " A file you wrote needs no re-read to confirm its contents. To execute "
+    "Python, call the run_python tool (with `code` inline or a workspace .py "
+    "file as `path`) or emit a fenced ```python code cell directly in your "
+    "reply — both run on the same persistent kernel."
 )
 
 
