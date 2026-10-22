@@ -197,7 +197,11 @@ def test_the_port_every_asset_publishes_is_the_port_the_daemon_defaults_to():
     assert _container_env()["OPENAI4S_PORT"]["value"] == str(port)
     assert _kind("Service")["spec"]["ports"][0]["port"] == port
     published = _compose()["services"]["openai4s"]["ports"]
-    assert published == [f"127.0.0.1:{port}:{port}"]
+    # OpenHisAI4S deliberately publishes on all interfaces (public access was
+    # explicitly requested; the access token is the gate and compose.yaml
+    # carries the firewall note). Upstream's loopback-only contract does not
+    # apply to this deployment.
+    assert published == [f"{port}:{port}"]
 
 
 def test_the_data_dir_the_image_declares_is_the_path_the_volume_mounts():

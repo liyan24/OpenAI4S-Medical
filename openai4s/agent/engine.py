@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Callable, Iterable, Mapping, cast
 
-from .actions import route_action, unexecuted_cell_note
+from .actions import NativeToolBatch, route_action, unexecuted_cell_note
 from .events import (
     ActionRouted,
     OutcomeProduced,
@@ -36,7 +36,7 @@ from .progress_circuit import (
     attach_progress_circuit,
     circuit_from_state,
 )
-from .recovery import recovery_message
+from .recovery import file_loop_nudge, recovery_message
 
 
 class AgentEngine:
@@ -131,6 +131,22 @@ class AgentEngine:
             )
             circuit.observe_execution(action, outcome)
             state.messages.extend(dict(message) for message in outcome.history_messages)
+            # Mid-turn correction for the file read-back loop: one repeat
+            # before the circuit trips, hand the model the code-cell channel
+            # instead of waiting for the stop and the user's click. The
+            # metadata flag is process-local by design (metadata is never
+            # durable authority); after a restart the nudge may simply fire
+            # again, which is harmless.
+            if isinstance(action, NativeToolBatch) and not state.metadata.get(
+                "file_loop_nudge_sent"
+            ):
+                nudge = file_loop_nudge(
+                    circuit.same_action_streak,
+                    (call.name for call in action.calls),
+                )
+                if nudge is not None:
+                    state.metadata["file_loop_nudge_sent"] = True
+                    state.messages.append(nudge)
             state.turn += 1
             self.event_sink.emit(OutcomeProduced(outcome, turn))
             if self.cancellation.cancelled():

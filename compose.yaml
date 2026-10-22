@@ -19,14 +19,11 @@ services:
     # engine — which matches what this file is: one machine, one workbench.
     container_name: openai4s
 
-    # LOOPBACK ON PURPOSE. `0.0.0.0:8760:8760` would publish a code-execution
-    # surface to every interface of the host, with a single bearer token
-    # between the internet and `kernel/execute`. The daemon's own posture is
-    # `127.0.0.1` (docs/security.md) and publishing to loopback is how that
-    # survives containerisation: reach it over an SSH tunnel, or put a TLS
-    # reverse proxy in front and publish only to the proxy's network.
+    # Public access was explicitly requested. This publishes a code-execution
+    # surface to every host interface, with the access token as its gate;
+    # restrict inbound TCP 8760 at the cloud/host firewall where possible.
     ports:
-      - "127.0.0.1:8760:8760"
+      - "8760:8760"
 
     # One volume, at the data dir. The SQLite store, artifacts, session
     # workspaces, user skills, the checkpoint CAS and the access token all live
@@ -90,6 +87,9 @@ services:
       # Kimi Code (k3-*) rejects any temperature other than 1: HTTP 400
       # "invalid temperature: only 1 is allowed for this model".
       OPENAI4S_LLM_TEMPERATURE: "${OPENAI4S_LLM_TEMPERATURE:-1}"
+      # Research mining runs burn more turns than the stock 64 (real sessions
+      # hit the cap mid-pipeline); give them the explore-mode budget.
+      OPENAI4S_MAX_TURNS: "${OPENAI4S_MAX_TURNS:-96}"
 
       # --- HIS data sources (OpenHisAI4S) --------------------------------------
       # Ordinary connection settings; passwords go through the secret-injection

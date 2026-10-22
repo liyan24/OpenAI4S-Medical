@@ -10,6 +10,14 @@ from typing import Iterable
 # executing. Names only — arguments stay out of the note by design.
 _FILE_VERIFY_TOOL_NAMES = frozenset({"read_text_file", "write_file", "edit_file"})
 
+#: Shared wording for the file-loop correction, used by both the post-trip
+#: recovery note and the mid-turn nudge (file_loop_nudge below).
+FILE_LOOP_HINT = (
+    " A file you wrote needs no re-read to confirm its contents, and there is "
+    "no run-file tool — to execute Python, emit a fenced ```python code cell "
+    "directly in your reply and the persistent kernel runs it."
+)
+
 
 def recovery_message(
     reason: str,
@@ -55,10 +63,7 @@ def recovery_message(
             # because it looks for a run-file tool that does not exist.
             detail += (
                 " If the repeated calls were reading back or rewriting a script "
-                "file, that read-back is the loop: a file you wrote needs no "
-                "re-read to confirm its contents, and there is no run-file tool "
-                "— to execute Python, emit a fenced ```python code cell directly "
-                "in your reply and the persistent kernel runs it."
+                "file, that read-back is the loop:" + FILE_LOOP_HINT
             )
     elif reason in {"llm_stream_timeout", "llm_stream_interrupted"}:
         detail = (
@@ -93,3 +98,32 @@ def recovery_message(
     else:
         return None
     return {"role": "system", "content": "[Stopped turn recovery]\n" + detail}
+
+
+#: The nudge fires one repeat before the circuit trips (streak 2 of 3): the
+#: model still has a turn to change course without a stop and a user click.
+FILE_LOOP_NUDGE_STREAK = 2
+
+
+def file_loop_nudge(
+    same_action_streak: int, call_names: Iterable[str]
+) -> dict[str, str] | None:
+    """Mid-turn correction for the file read-back loop, one stop before the trip.
+
+    Returns a guidance message for the next model call when the same-action
+    streak has reached :data:`FILE_LOOP_NUDGE_STREAK` on a batch made entirely
+    of file verify tools; otherwise None. Duck-typed inputs keep this free of
+    a progress_circuit import (which would be circular).
+    """
+    if same_action_streak < FILE_LOOP_NUDGE_STREAK:
+        return None
+    names = [name for name in call_names if isinstance(name, str)]
+    if not names or not all(name in _FILE_VERIFY_TOOL_NAMES for name in names):
+        return None
+    return {
+        "role": "system",
+        "content": (
+            "[Guidance] You repeated the same file call and the result did not "
+            "change." + FILE_LOOP_HINT
+        ),
+    }

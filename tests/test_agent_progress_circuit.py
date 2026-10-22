@@ -843,3 +843,53 @@ def test_file_tool_names_alone_do_not_add_the_hint_for_other_reasons():
     )
     assert note is not None
     assert "fenced ```python code cell" in note["content"]
+
+
+def test_file_loop_nudge_arrives_one_repeat_before_the_trip():
+    """Two identical file reads get a mid-turn [Guidance] note naming the
+    code-cell channel; the run keeps going, and a third identical call still
+    trips the circuit and adds the post-trip recovery note."""
+    engine, model, executor = _engine(
+        _native_replies(5, name="read_text_file", arguments={"path": "cell1.py"}),
+        max_turns=10,
+    )
+
+    result = engine.run([{"role": "user", "content": "run the analysis"}])
+
+    assert result.stop_reason == NO_PROGRESS_STOP_REASON
+    assert result.progress_reason == PROGRESS_REASON_SAME_ACTION
+    system_notes = [m["content"] for m in result.messages if m.get("role") == "system"]
+    guidance = [c for c in system_notes if c.startswith("[Guidance]")]
+    recovery = [c for c in system_notes if c.startswith("[Stopped turn recovery]")]
+    assert len(guidance) == 1, "the mid-turn nudge fires exactly once"
+    assert len(recovery) == 1
+    assert "fenced ```python code cell" in guidance[0]
+    # The nudge landed before the trip: the model was called once more after it
+    # (3 model calls: streak 1, streak 2 + nudge, streak 3 trips).
+    assert len(model.calls) == 3
+
+
+def test_file_loop_nudge_requires_an_all_file_tool_batch():
+    from openai4s.agent.recovery import FILE_LOOP_NUDGE_STREAK, file_loop_nudge
+
+    assert file_loop_nudge(FILE_LOOP_NUDGE_STREAK - 1, ["read_text_file"]) is None
+    assert (
+        file_loop_nudge(FILE_LOOP_NUDGE_STREAK, ["read_text_file", "his_query"]) is None
+    )
+    note = file_loop_nudge(FILE_LOOP_NUDGE_STREAK, ["read_text_file"])
+    assert note is not None
+    assert note["role"] == "system"
+    assert "no run-file tool" in note["content"]
+
+
+def test_no_nudge_for_non_file_same_action_streaks():
+    engine, model, executor = _engine(
+        _native_replies(5, name="his_query", arguments={"sql": "SELECT 1"}),
+        max_turns=10,
+    )
+
+    result = engine.run([{"role": "user", "content": "check the database"}])
+
+    assert result.progress_reason == PROGRESS_REASON_SAME_ACTION
+    system_notes = [m["content"] for m in result.messages if m.get("role") == "system"]
+    assert not any(c.startswith("[Guidance]") for c in system_notes)
