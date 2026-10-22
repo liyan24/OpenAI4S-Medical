@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
+# File tool names whose same-action trips are usually the read-back/verify
+# habit: the model writes a script, then re-reads or rewrites it instead of
+# executing. Names only — arguments stay out of the note by design.
+_FILE_VERIFY_TOOL_NAMES = frozenset({"read_text_file", "write_file", "edit_file"})
+
 
 def recovery_message(
     reason: str,
@@ -42,6 +47,19 @@ def recovery_message(
             "If the task is blocked, explain the missing prerequisite and ask for the "
             "specific user input needed instead of starting the loop again."
         )
+        if progress_reason == "same_action" and any(
+            name in _FILE_VERIFY_TOOL_NAMES for name in names
+        ):
+            # Observed failure mode: the model announces "now I run the
+            # analysis" but re-reads/rewrites the script file it just wrote,
+            # because it looks for a run-file tool that does not exist.
+            detail += (
+                " If the repeated calls were reading back or rewriting a script "
+                "file, that read-back is the loop: a file you wrote needs no "
+                "re-read to confirm its contents, and there is no run-file tool "
+                "— to execute Python, emit a fenced ```python code cell directly "
+                "in your reply and the persistent kernel runs it."
+            )
     elif reason in {"llm_stream_timeout", "llm_stream_interrupted"}:
         detail = (
             "The previous model response was interrupted before it completed. "

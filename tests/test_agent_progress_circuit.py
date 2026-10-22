@@ -789,3 +789,57 @@ def test_an_accepted_finalize_never_moves_the_circuit_live_or_rebuilt(tmp_path):
         tmp_path, ["valid"] * 4, name="accepted"
     )
     assert live == restored == ProgressCircuit()
+
+
+def test_same_action_on_file_tools_adds_the_code_cell_channel_hint():
+    """The observed k3 failure mode: the model announces "now I run the
+    analysis" but re-reads the script it just wrote, because it looks for a
+    run-file tool that does not exist. The recovery note names the channel."""
+    engine, model, executor = _engine(
+        _native_replies(5, name="read_text_file", arguments={"path": "cell1.py"}),
+        max_turns=10,
+    )
+
+    result = engine.run([{"role": "user", "content": "run the analysis"}])
+
+    assert result.stop_reason == NO_PROGRESS_STOP_REASON
+    assert result.progress_reason == PROGRESS_REASON_SAME_ACTION
+    notes = [m for m in result.messages if m.get("role") == "system"]
+    assert notes, "a stopped turn must leave its recovery note in history"
+    content = notes[-1]["content"]
+    assert "fenced ```python code cell" in content
+    assert "no run-file tool" in content
+
+
+def test_same_action_on_other_tools_omits_the_file_channel_hint():
+    engine, model, executor = _engine(
+        _native_replies(5, name="his_query", arguments={"sql": "SELECT 1"}),
+        max_turns=10,
+    )
+
+    result = engine.run([{"role": "user", "content": "check the database"}])
+
+    assert result.progress_reason == PROGRESS_REASON_SAME_ACTION
+    notes = [m for m in result.messages if m.get("role") == "system"]
+    assert notes
+    assert "code cell" not in notes[-1]["content"]
+
+
+def test_file_tool_names_alone_do_not_add_the_hint_for_other_reasons():
+    from openai4s.agent.recovery import recovery_message
+
+    note = recovery_message(
+        "no_progress",
+        progress_reason=PROGRESS_REASON_TOOL_ERROR,
+        tool_names=["read_text_file"],
+    )
+    assert note is not None
+    assert "code cell" not in note["content"]
+
+    note = recovery_message(
+        "no_progress",
+        progress_reason=PROGRESS_REASON_SAME_ACTION,
+        tool_names=["write_file"],
+    )
+    assert note is not None
+    assert "fenced ```python code cell" in note["content"]
