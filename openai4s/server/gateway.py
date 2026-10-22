@@ -2295,7 +2295,10 @@ cell 里用 `host.his.schema()` / `host.his.query(sql, limit)` / `host.tcm.schem
 tcm-prescription-mining（处方挖掘）、tcm-syndrome-analysis（证候分析）、
 tcm-graph-queries（图谱模板）、tcm-rws-stats（RWS 统计）、tcm-paper-writer
 （论文写作）——涉及 HIS 队列/关联规则/证候/图谱/统计/论文写作的任务，先用
-`load_skill` 加载对应 tcm-* Skill 再按其配方动手；不要用裸 SQL 逐项往返硬算。"""
+`load_skill` 加载对应 tcm-* Skill 再按其配方动手；不要用裸 SQL 逐项往返硬算。
+工作习惯：不要重复读取同一个文件"确认内容"或重复写入相同内容——已读到的
+结果直接使用；确需重来时改变参数或方法。连续 3 次完全相同的调用会被系统的
+无进展熔断器停止，需要人工点击继续。"""
 
 
 def _his_context_enabled() -> bool:
