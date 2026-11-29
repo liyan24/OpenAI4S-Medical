@@ -21,9 +21,7 @@ export type ScientificRenderersApi = {
   parseSequence: (text: string, filename?: string | null) => SequenceParse | null | undefined;
   parseAlignment: (text: string, filename?: string | null) => AlignmentParse | null | undefined;
   parseGenome: (text: string, filename?: string | null) => GenomeParse | null | undefined;
-  parseMolfile: (text: string) => MolfileModel | null | undefined;
   residueClass: (residue: string, alphabet: string) => string;
-  smilesLines: (text: string) => Array<{ smiles: string; name: string }>;
   latexPreview: (text: string) => LatexBlock[];
 };
 
@@ -58,11 +56,6 @@ export type GenomeParse = {
   features: GenomeFeature[];
   chromosomes: Array<{ chrom: string; start: number; end: number; count: number }>;
   invalid: number;
-};
-export type MolfileModel = {
-  title: string;
-  atoms: Array<{ x: number; y: number; element: string }>;
-  bonds: Array<{ a: number; b: number; order: number }>;
 };
 export type LatexBlock = { kind: string; text: string; level?: number };
 
@@ -110,8 +103,6 @@ export function compatibilityRendererDescriptor(a: ArtifactRow): RendererDescrip
   if (ct.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg)$/i.test(nm)) id = "image";
   else if (ct === "application/pdf" || nm.endsWith(".pdf")) id = "pdf";
   else if (ct === "text/html" || /\.html?$/i.test(nm)) id = "html-preview";
-  else if (/\.(pdb|cif|mmcif|ent|xyz)$/i.test(nm)) id = "molecule-3d";
-  else if (/\.(mol|mol2|sdf|smi|smiles)$/i.test(nm)) id = "chemistry-2d";
   else if (/\.(bed|bedgraph|gff3?|gtf|vcf)$/i.test(nm)) id = "genome-track";
   else if (/\.(aln|a2m|a3m|sto|stockholm)$/i.test(nm)) id = "msa";
   else if (/\.(fa|fasta|faa|fna|fastq|fq)$/i.test(nm)) id = "sequence";

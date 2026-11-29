@@ -135,8 +135,6 @@ export const S_FIELD_META: readonly SFieldMeta[] = [
   { name: "_artifactLoadReq", store: "artifacts", origin: "dynamic", originLine: 8381, identity: false },
   { name: "_thumbCache", store: "artifacts", origin: "dynamic", originLine: 8429, identity: true },
   { name: "_editorAC", store: "artifacts", origin: "dynamic", originLine: 9484, identity: true },
-  { name: "_molView", store: "artifacts", origin: "dynamic", originLine: 9615, identity: true },
-  { name: "_molViewer", store: "artifacts", origin: "dynamic", originLine: 9613, identity: true },
   { name: "dock", store: "ui", origin: "declared", originLine: 120, identity: true },
   { name: "openTabs", store: "ui", origin: "declared", originLine: 120, identity: true },
   { name: "activeTab", store: "ui", origin: "declared", originLine: 120, identity: false },

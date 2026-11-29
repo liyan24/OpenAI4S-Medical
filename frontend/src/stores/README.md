@@ -9,7 +9,7 @@ F-05 signal modules for the old `S` singleton. Later F-series lanes import these
 | File | Responsibility |
 | --- | --- |
 | [`MIGRATION.md`](MIGRATION.md) | One row per `S.<name>` field: original name → store path, origin line, identity. |
-| [`artifacts.ts`](artifacts.ts) | Artifact list, Files scope, renderer catalog, bust/version/table caches, 3Dmol handles. |
+| [`artifacts.ts`](artifacts.ts) | Artifact list, Files scope, renderer catalog, bust/version/table caches. |
 | [`customize.ts`](customize.ts) | Models, default model, skills catalog, environment status. |
 | [`index.ts`](index.ts) | Re-exports the seven stores, `S_FIELD_META`, `createSProxy`, `resetStoreFields`. |
 | [`migration.test.ts`](migration.test.ts) | Diffs `MIGRATION.md` + `S_FIELD_META` against `tests/webui-contract.md`. |

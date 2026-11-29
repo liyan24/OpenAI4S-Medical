@@ -14,7 +14,6 @@ service 可以返回单键的 `{"error": message}` 表示软失败。Python work
 
 | 文件 | 职责 |
 | --- | --- |
-| [`datasets.py`](datasets.py) | 精确 Zenodo 记录/文件选择与来源声明刷新；仅读取元数据。 |
 | [`download.py`](download.py) | 共享有界下载与固定工作区目录发布，支持来源完整性检查和执行取消。 |
 | [`__init__.py`](__init__.py) | 重新导出组合代码要用的大部分 service class。`BashAuthorizationService` 和 `ScienceConnectorService` 不在 `__all__` 里，调用方需要各自从它们所在的模块导入。 |
 | [`bash.py`](bash.py) | 授权内核本地的 `host.bash`，但从不执行它；本模块不导入 `subprocess`。受信任的 Host 会把 worker 已经做过的安全与 egress 检查再做一遍，对 proposal 脱敏，然后签发一个短时 token，绑定命令摘要、cwd、worker generation 和 challenge。这张 token 只能兑换一次。worker 上报回来的结果，先限制长度并脱敏，再记录。 |
@@ -35,13 +34,12 @@ service 可以返回单键的 `{"error": message}` 表示软失败。Python work
 | [`remote_capabilities.py`](remote_capabilities.py) | 注册要拿证据换。窄范围的结构化 probe spec 会被规范成一条安全的远程命令并真的跑一遍，确认远程 capability 确实存在；验证通过之后，service 元数据才进入 remote-compute 注册表。 |
 | [`remote_science.py`](remote_science.py) | 通过 SSH 运行已注册的 folding 与 mutation-scoring wrapper，解析它们显式的结果标记，并为产出该结果的 cell 缓存远程溯源。服务缺失或作业失败时返回错误。它不伪造科学结果。 |
 | [`connector_manifest.py`](connector_manifest.py) | 每个科学 connector 依赖上游 API 的哪些字段，声明化。分两级：**required**（数组容器与记录 id，缺了 connector 就返回不了东西）与 **expected**（parser 会读、但缺了能降级的字段）。它不是解析逻辑的第二份拷贝——离线测试证明每条 required 路径都在该 connector 自己的 fixture 里存在且承重（删掉它 adapter 就返回不了记录），因此 manifest 无法虚标。它支撑夜间 canary。 |
-| [`science.py`](science.py) | 七个公共数据库，同一个信封：UniProt、PDB、Ensembl、ChEMBL、PubChem、arXiv 和 OpenAlex。请求按允许名单构造，走共享的 fetch 路径发出，每一份响应都规范成同一种记录结构。每次检索还会返回一个溯源信封——来源、请求 URL、查询与过滤条件、检索时间、规范化版本，以及每一次上游响应各自的 SHA-256——没有它，一条取回来的记录就回答不了决定它算不算证据的那两个问题：这在什么时候成立，以及看到的是不是同一批字节。摘要取的是**收到时**的响应字节，且落在七个 adapter 都必经的那一处；对解码后的字符串取哈希回答的是「它们规范化后是否相同」，因为 fetch 路径会替换非法字节、还会把 JSON 反复序列化一遍。当传输层描述不了原始字节时，记录用 `hashed` 直说，而不是把内容哈希冒充成响应哈希；一次检索若发了多个请求，全部按顺序保留，因为由两份响应拼出的结果，只有两份都被指名才可复现。 |
-| [`stage10_science.py`](stage10_science.py) | Stage 10 的 ClinVar、PubMed、ClinicalTrials.gov 适配器。默认目录里没有它们；打开 flag 后进入同一套 search 信封，带分页、短缓存、诚实的空结果/429/schema 错误，以及带 provenance 的版本化 Artifact。 |
-| [`zenodo.py`](zenodo.py) | 只读取元数据的 Zenodo 数据集检索，走同一个 search 信封。记录 DOI 与 concept DOI 分开保存，保留精确的文件 key、声明的大小与校验和，文件 URL 由记录 ID 和 key 构造，从不跟随上游给的链接。未知的许可、大小、校验和与文件清单保持未知（受限或禁运记录的空文件列表不等于空数据集），它从不下载数据集文件。 |
+| [`science.py`](science.py) | 两个文献数据库，同一个信封：arXiv 和 OpenAlex（垂直科学连接器已随 OpenHisAI4S 清理移除）。请求按允许名单构造，走共享的 fetch 路径发出，每一份响应都规范成同一种记录结构。每次检索还会返回一个溯源信封——来源、请求 URL、查询与过滤条件、检索时间、规范化版本，以及每一次上游响应各自的 SHA-256——没有它，一条取回来的记录就回答不了决定它算不算证据的那两个问题：这在什么时候成立，以及看到的是不是同一批字节。摘要取的是**收到时**的响应字节，且落在所有 adapter 都必经的那一处；对解码后的字符串取哈希回答的是「它们规范化后是否相同」，因为 fetch 路径会替换非法字节、还会把 JSON 反复序列化一遍。当传输层描述不了原始字节时，记录用 `hashed` 直说，而不是把内容哈希冒充成响应哈希；一次检索若发了多个请求，全部按顺序保留，因为由两份响应拼出的结果，只有两份都被指名才可复现。 |
+| [`stage10_science.py`](stage10_science.py) | Stage 10 的 PubMed、ClinicalTrials.gov 适配器。默认目录里没有它们；打开 flag 后进入同一套 search 信封，带分页、短缓存、诚实的空结果/429/schema 错误，以及带 provenance 的版本化 Artifact。 |
 | [`session.py`](session.py) | 把控制操作钉死在 dispatcher 当前的 root session 上，任何调用都伸不进另一个会话。checkpoint 和待处理的权限申请始终从 Store 读。branch 与 recovery 状态则来自已挂接的 Web session-domain service，这也是 Web 运行时的常规路径；没有挂接 domain 时，状态投影退回到从 Store 读一份只读的 branch 列表，并把 recovery 报成不可用。涉及文件系统的 checkpoint、fork、revert、recovery 操作，同样委托给这个 domain service。 |
 | [`skills.py`](skills.py) | Skill 的完整生命周期：搜索、读取、编辑、发布、版本化、回滚、删除。作用域决定磁盘上哪个目录拥有这个 Skill；内置 Skill 始终优先于用户 Skill，写入也被限制在 Skill 目录内。团队模式下，所有由 Host 发起的变更都只允许管理员：project 成员资格只授权另一条面向真人的 HTTP 控制边界，不能授权模型为同事植入 `SKILL.md` 指令或 `kernel.py` sidecar。Skill 的三态允许名单也由这里持有并强制，而且读路径和写路径都管：一个被限制在 `["a"]` 的子 Agent，如果还能覆盖、发布或删除 skill `b`，那它改写的就是**父 Agent**接下来会照着执行的那份 recipe。因为允许名单在这个对象上、语料在旁边的 loader 上，有两个视图是从这里渲染而不是从 loader 渲染的：系统 prompt 的那一段，以及内核内的 sidecar 闸门。拿着 [`HostDispatcher.skill_loader`](../host_dispatch.py) 的调用方得到的是未过滤的语料——一个受限子 Agent 的 prompt 里曾因此点名了全部 34 个 Skill。 |
 | [`judgment.py`](judgment.py) | 实验性 `JudgmentService`：模板查找、开关/披露闸门、进程内 LRU 缓存、state 截断、预算准入、后端求值、usage 计量、策略 `ok`/`uncertain`，以及 `probe()` 连接测试。四种状态都是正常返回值；后端失败时不编造答案。 |
-| [`his.py`](his.py) | 医院 HIS 关系库的只读连接器。主源是 PostgreSQL（延迟 import science extra 里的 `psycopg`），连接失败自动回退到只读 SQLite，并在每个结果里用 `source` 标明实际来源。两条路径共用同一套护栏：只允许单条 SELECT/WITH 语句；十二张临床表白名单；`raw_json` 原始载荷列绝不返回（包括 `SELECT *` 的情形）；行数受限并有查询超时。密码经 Store 的 secret broker 解析，不进 Config。 |
+| [`his.py`](his.py) | 医院 HIS 关系库的只读连接器。主源是 PostgreSQL（延迟 import science extra 里的 `psycopg`），连接失败可回退到只读 SQLite，并在每个结果里用 `source` 标明实际来源；可信固定模板调用方可提供后端独立的 `sqlite_sql` 游标语句，或用 `allow_sqlite_fallback:false` 禁止回退。两条路径共用同一套护栏：只允许单条 SELECT/WITH 语句；十二张临床表白名单；`raw_json` 原始载荷列绝不返回（包括 `SELECT *` 的情形）；行数受限并有查询超时。密码经 Store 的 secret broker 解析，不进 Config。 |
 | [`tcm_graph.py`](tcm_graph.py) | Neo4j 中医知识图谱的只读连接器。Cypher 先做整词写操作/管理关键字拦截（CREATE/MERGE/DELETE/SET/DROP/DETACH/dbms/apoc 等），再在 `execute_read` 只读事务里执行；缺 LIMIT 时自动追加。`schema()` 抽样返回 labels、关系类型和各 label 的属性。调用失败会关闭并丢弃缓存的 driver，下一次调用重新连接。 |
 
 ## 控制、安全与失败边界

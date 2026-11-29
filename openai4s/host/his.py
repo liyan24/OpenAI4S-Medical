@@ -155,19 +155,32 @@ class HisService:
 
     # --- public surface --------------------------------------------------
     def query(self, spec: dict, cap: int = MAX_LIMIT) -> dict:
-        sql = str((spec or {}).get("sql") or "")
-        limit = _bounded_limit((spec or {}).get("limit"), cap)
+        spec = spec or {}
+        sql = str(spec.get("sql") or "")
+        sqlite_sql = str(spec.get("sqlite_sql") or sql)
+        limit = _bounded_limit(spec.get("limit"), cap)
         statement, error = validate_sql(sql)
         if error is not None or statement is None:
             return {"error": error or "his_query: invalid SQL statement"}
+        sqlite_statement, sqlite_error = validate_sql(sqlite_sql)
+        if sqlite_error is not None or sqlite_statement is None:
+            return {"error": sqlite_error or "his_query: invalid SQLite statement"}
         statement = _apply_limit(statement, limit)
+        sqlite_statement = _apply_limit(sqlite_statement, limit)
         pg_error: Exception | None = None
         try:
             return self._run_postgres(statement, limit)
         except Exception as exc:  # noqa: BLE001 - fall back, then report both
             pg_error = exc
+        if spec.get("allow_sqlite_fallback", True) is False:
+            return {
+                "error": (
+                    "his_query failed on postgres: "
+                    f"{type(pg_error).__name__}: {pg_error}"
+                )
+            }
         try:
-            return self._run_sqlite(statement, limit)
+            return self._run_sqlite(sqlite_statement, limit)
         except Exception as exc:  # noqa: BLE001 - normalize to the soft failure
             return {
                 "error": (

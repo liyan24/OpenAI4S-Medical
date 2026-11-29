@@ -1,11 +1,8 @@
 /**
- * The first message of a fresh session shares the first-session creation with
- * Attach. That creation publishes the id as soon as POST /frames answers and
- * then opens the conversation (loadSessions + openConversation). send() used
- * to dispatch on the id alone, so openConversation's reset -- closeTurnTicket,
- * running=false, an unlocked composer, a wiped #messages, a bumped _openGen --
- * landed in the middle of the turn it had just started. It now waits for the
- * opening before it captures its generation and posts.
+ * The first message of a fresh session publishes the id as soon as POST
+ * /frames answers and then opens the conversation (loadSessions +
+ * openConversation). send() waits for that opening before it captures its
+ * generation and posts, so the open cannot reset the turn it just started.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +15,6 @@ vi.mock("../sessions/load", () => loadMock);
 import { _openGen, currentId, historyUnconfirmed, project } from "../../stores/session";
 import { resetStoreFields } from "../../stores/signal-field";
 import { pendingRequestId, running } from "../../stores/stream";
-import { UPLOAD_STATE } from "../chrome/upload";
 import { SUBMISSION_GRACE_MS, send } from "./send";
 import { sessionModelPin } from "../customize/models";
 import { closeTurnTicket } from "./ticket";
@@ -62,9 +58,6 @@ describe("send(): first message of a fresh session", () => {
 
   beforeEach(() => {
     resetStoreFields();
-    UPLOAD_STATE.pending.clear();
-    UPLOAD_STATE.failures.clear();
-    UPLOAD_STATE.creations.clear();
     order.length = 0;
     for (const id of ["composer", "messages", "composer-hint", "cancel-btn", "send-btn", "workspace"]) {
       nodes[id] = fakeEl();

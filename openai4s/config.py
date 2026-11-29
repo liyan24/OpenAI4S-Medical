@@ -11,6 +11,7 @@ Data-dir layout (~/.openai4s):
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import sys
@@ -1187,6 +1188,189 @@ class HisConfig:
     )
 
 
+def _proactive_authorized_doctors() -> tuple[str, ...]:
+    raw = os.environ.get("OPENAI4S_PROACTIVE_AUTHORIZED_DOCTORS", "")
+    return tuple(dict.fromkeys(item.strip() for item in raw.split(",") if item.strip()))
+
+
+def _proactive_source_config() -> str:
+    return os.environ.get("OPENAI4S_PROACTIVE_SOURCES_JSON", "{}")
+
+
+@dataclass(frozen=True)
+class ProactiveConfig:
+    enabled: bool = field(
+        default_factory=lambda: _strict_env_flag("OPENAI4S_PROACTIVE_ENABLED")
+    )
+    mode: str = field(
+        default_factory=lambda: _strict_env_choice(
+            "OPENAI4S_PROACTIVE_MODE", "shadow", frozenset(("shadow", "manual", "auto"))
+        )
+    )
+    doctor_request_enabled: bool = field(
+        default_factory=lambda: _strict_env_flag("OPENAI4S_PROACTIVE_DOCTOR_REQUEST")
+    )
+    his_increment_enabled: bool = field(
+        default_factory=lambda: _strict_env_flag("OPENAI4S_PROACTIVE_HIS_INCREMENT")
+    )
+    literature_watch_enabled: bool = field(
+        default_factory=lambda: _strict_env_flag("OPENAI4S_PROACTIVE_LITERATURE")
+    )
+    data_quality_enabled: bool = field(
+        default_factory=lambda: _strict_env_flag("OPENAI4S_PROACTIVE_DATA_QUALITY")
+    )
+    worker_slots: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_WORKER_SLOTS", 2, minimum=1, maximum=8
+        )
+    )
+    human_reserved_slots: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_HUMAN_SLOTS", 1, minimum=1, maximum=1
+        )
+    )
+    eval_slots: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_EVAL_SLOTS", 1, minimum=1, maximum=4
+        )
+    )
+    effect_slots: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_EFFECT_SLOTS", 2, minimum=1, maximum=8
+        )
+    )
+    his_increment_interval_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_HIS_INTERVAL_S", 300, minimum=60, maximum=3600
+        )
+    )
+    literature_interval_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_LITERATURE_INTERVAL_S",
+            21600,
+            minimum=3600,
+            maximum=604800,
+        )
+    )
+    data_quality_interval_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_DATA_QUALITY_INTERVAL_S",
+            3600,
+            minimum=300,
+            maximum=86400,
+        )
+    )
+    assessment_model: str = field(
+        default_factory=lambda: os.environ.get(
+            "OPENAI4S_PROACTIVE_ASSESSMENT_MODEL", ""
+        ).strip()
+    )
+    assessment_max_tokens: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_ASSESSMENT_MAX_TOKENS", 512, minimum=128, maximum=2048
+        )
+    )
+    assessment_timeout_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_ASSESSMENT_TIMEOUT_S", 30, minimum=1, maximum=120
+        )
+    )
+    max_assignment_turns: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_MAX_TURNS", 32, minimum=1, maximum=64
+        )
+    )
+    max_assignment_wall_time_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_MAX_WALL_TIME_S", 1800, minimum=60, maximum=86400
+        )
+    )
+    max_effect_attempts: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_EFFECT_MAX_ATTEMPTS", 8, minimum=1, maximum=20
+        )
+    )
+    effect_base_backoff_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_EFFECT_BASE_BACKOFF_S", 1, minimum=1, maximum=60
+        )
+    )
+    effect_max_backoff_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_EFFECT_MAX_BACKOFF_S", 300, minimum=1, maximum=3600
+        )
+    )
+    effect_lease_s: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_EFFECT_LEASE_S", 60, minimum=10, maximum=600
+        )
+    )
+    max_recovery_attempts: int = field(
+        default_factory=lambda: _strict_env_int(
+            "OPENAI4S_PROACTIVE_MAX_RECOVERY_ATTEMPTS", 2, minimum=0, maximum=5
+        )
+    )
+    authorized_doctors: tuple[str, ...] = field(
+        default_factory=_proactive_authorized_doctors
+    )
+    source_config_json: str = field(default_factory=_proactive_source_config)
+    paused: bool = field(
+        default_factory=lambda: _strict_env_flag("OPENAI4S_PROACTIVE_PAUSED")
+    )
+
+    def __post_init__(self) -> None:
+        for name in (
+            "enabled",
+            "doctor_request_enabled",
+            "his_increment_enabled",
+            "literature_watch_enabled",
+            "data_quality_enabled",
+            "paused",
+        ):
+            if type(getattr(self, name)) is not bool:
+                raise ValueError(f"{name} must be a bool")
+        if self.mode not in ("shadow", "manual", "auto"):
+            raise ValueError("mode must be shadow, manual, or auto")
+        for name, low, high in (
+            ("worker_slots", 1, 8),
+            ("human_reserved_slots", 1, 1),
+            ("eval_slots", 1, 4),
+            ("effect_slots", 1, 8),
+            ("his_increment_interval_s", 60, 3600),
+            ("literature_interval_s", 3600, 604800),
+            ("data_quality_interval_s", 300, 86400),
+            ("assessment_max_tokens", 128, 2048),
+            ("assessment_timeout_s", 1, 120),
+            ("max_assignment_turns", 1, 64),
+            ("max_assignment_wall_time_s", 60, 86400),
+            ("max_effect_attempts", 1, 20),
+            ("effect_base_backoff_s", 1, 60),
+            ("effect_max_backoff_s", 1, 3600),
+            ("effect_lease_s", 10, 600),
+            ("max_recovery_attempts", 0, 5),
+        ):
+            value = getattr(self, name)
+            if type(value) is not int or not low <= value <= high:
+                raise ValueError(f"{name} must be an integer in [{low}, {high}]")
+        if self.effect_max_backoff_s < self.effect_base_backoff_s:
+            raise ValueError("effect_max_backoff_s must be >= effect_base_backoff_s")
+        if not isinstance(self.assessment_model, str):
+            raise ValueError("assessment_model must be a string")
+        if not isinstance(self.authorized_doctors, tuple) or any(
+            not isinstance(item, str) or not item.strip()
+            for item in self.authorized_doctors
+        ):
+            raise ValueError("authorized_doctors must be a tuple of non-empty strings")
+        if not isinstance(self.source_config_json, str):
+            raise ValueError("source_config_json must be a JSON object string")
+        try:
+            source_config = json.loads(self.source_config_json)
+        except json.JSONDecodeError as error:
+            raise ValueError("source_config_json must be valid JSON") from error
+        if not isinstance(source_config, dict):
+            raise ValueError("source_config_json must contain a JSON object")
+
+
 @dataclass
 class Config:
     data_dir: Path = field(default_factory=_default_data_dir)
@@ -1219,15 +1403,14 @@ class Config:
     compaction_trigger_ratio: float = float(
         os.environ.get("OPENAI4S_COMPACTION_TRIGGER_RATIO", "0.75")
     )
-    # replay: when true, the root agent records every host_call into a tape
-    # so an exported notebook can be replayed offline.
-    record_tape: bool = os.environ.get("OPENAI4S_RECORD_TAPE", "") not in ("", "0")
+    # Retained for positional constructor compatibility; tape recording is removed.
+    record_tape: bool = False
     # read-only Notebook by default; set OPENAI4S_NOTEBOOK_REPL=1 to re-enable the
     # in-Notebook developer REPL.
     notebook_repl: bool = field(
         default_factory=lambda: _env_flag("OPENAI4S_NOTEBOOK_REPL", False)
     )
-    # Team Server mode (docs/team-server-plan.md): ON forces web login and
+    # Team Server mode: ON forces web login and
     # ownership filtering; OFF (default) keeps single-user behavior unchanged
     # (INV-1). Read at instance time so tests/UI toggles see a fresh value.
     # Declared LAST (with data_roots): the constructor's positional prefix is
@@ -1256,6 +1439,7 @@ class Config:
     # graph). Appended LAST: Config's positional prefix is a pinned public
     # contract (test_public_api_contract), so new fields only ever append.
     his: HisConfig = field(default_factory=HisConfig)
+    proactive: ProactiveConfig = field(default_factory=ProactiveConfig)
 
     def ensure_dirs(self) -> None:
         from openai4s.security.permissions import harden_dir
@@ -1289,10 +1473,6 @@ class Config:
     @property
     def db_path(self) -> Path:
         return self.data_dir / "openai4s.db"
-
-    @property
-    def tape_path(self) -> Path:
-        return self.data_dir / "openai4s_tape.json"
 
     @property
     def pidfile(self) -> Path:

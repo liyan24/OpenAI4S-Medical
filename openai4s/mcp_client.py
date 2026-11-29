@@ -49,7 +49,7 @@ DEFAULT_TIMEOUT_S = 60.0
 #: not be able to make the daemon unbootable.
 MIN_TIMEOUT_S = 1.0
 MAX_TIMEOUT_S = 600.0
-#: Published by `docs/v03-decisions.md` D6 as the single override for the MCP
+#: The single override for the MCP
 #: request deadline. It named a variable nothing read: the name existed in that
 #: table and nowhere else in the tree, so the decision record described a knob
 #: that was not there. A documented control that does not exist is worse than an

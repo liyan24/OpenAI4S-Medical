@@ -148,7 +148,8 @@ scripts.
 - **Customize and research UX** — model profiles, Skills/Specialists,
   connectors (catalog, enable/disable, probe, and a secret-preserving launch
   configuration editor), compute, network, memory, permission rules, plan/explore modes,
-  voice dictation, uploads/paste/drag-drop, annotations, and bilingual 中文/EN. The
+  voice dictation, annotations, and bilingual 中文/EN. User file upload,
+  paste/drag-drop input is disabled in this deployment. The
   connector list keeps launch commands in the editor instead of mixing local
   filesystem paths into descriptions. In-tree Python connectors persist a
   portable runtime token that resolves against the current installation when
@@ -244,8 +245,8 @@ SHA-256 objects for both files and conversation records, so each revision
 stores only what changed and the archive grows linearly with the conversation;
 omissions are shown when a file cannot be retained. A revision is created only
 when archived content changes. Autosave runs when an execution (an agent turn
-or a cell) ends, after a file upload or edit, a rename or a branch switch, not
-after every cell or file capture.
+or a cell) ends, after a file edit, a rename or a branch switch, not after
+every cell or file capture.
 Each snapshot covers the active branch's conversation, cells and workspace.
 Previously saved branch revisions remain available; branches never activated
 or saved are not guaranteed to appear in local history.
@@ -266,24 +267,14 @@ the live database and may lag an abrupt process exit; startup retries from
 the retained database. A failed final save blocks deletion while keeping the
 original session available for retry.
 
-The agent uses `project_list_dir`, `project_glob`, `project_grep`, and
-`project_read_file` with paths relative to the current session's project.
-`project_import_file` copies a chosen file into the managed workspace before
-analysis. For example, a Python Cell can run:
-
-```python
-import pandas as pd
-
-item = host.project_import_file("data/measurements.csv")
-table = pd.read_csv(item["path"])
-print(table.describe())
-```
-
-R analysis can read the imported workspace file after the agent imports it
-through the native tool. A new import reads the source again; an existing
-import is a snapshot, not a live filesystem mount. Choosing a project in the
-project menu opens that project's conversation, so its source folder matches
-the conversation used for analysis.
+Project-folder agent tools are removed in this deployment:
+`project_list_dir`, `project_glob`, `project_grep`, `project_read_file`, and
+`project_import_file` are no longer registered. Direct Host calls to
+`project_import_file` return a disabled error rather than copying a source
+file. `science_import_dataset` is likewise unregistered and disabled. User
+upload/paste/drag-drop input and `POST /files/upload` are closed; analysis is
+driven by the HIS database, TCM knowledge graph, and trusted generated
+Artifacts instead.
 
 ## Notebook lifecycle and truthfulness
 
@@ -310,7 +301,6 @@ product affordances remain intentionally partial:
 | Checkpoint / branch / revert preview | Content-addressed snapshots and public checkpoint/fork/activate/preview/apply/undo routes are implemented. Durable Cells and user messages best-effort capture exact cursor checkpoints; only records with a proven mapping advertise Fork, while old history returns 409. The UI exposes Cell Fork and, on a stored user message that carries an exact cursor checkpoint, a branch-from-this-question control while `fork_from_message` is enabled. That control posts once with `from_message_id`, leaves the new branch view-only, and does not activate it. Internal checkpoints stay collapsed. Activation restores workspace, Artifact heads, environment, capability/permission state and the checkpoint's full plan/review/memory snapshot, then rebuilds a branch-bound runtime. Legacy checkpoints without that sidecar report `Partial` and preserve live structured state. Revert/Undo project provider history, chat and Notebook from the same append-only cursors. |
 | Recovery Journal and verified recovery pipeline | Status/actions and `restore`/`retry`/`restart_fresh` mutations are implemented for the active branch. Candidate workers publish only after bootstrap, CAS/Artifact validation, replay-safety and state validation. Bootstrap v2 captures the actual worker's complete package set, locale, interpreter prefix and SDK/provenance/Host protocol versions. Skill-load diagnostics never leak into ordinary Cell output, but they share the untrusted Cell interpreter and therefore cannot authorize durable sidecar replay; observing one marks that generation unrecoverable. Arbitrary historical namespaces without a verified recipe still end Partial. |
 | Python/R `.ipynb` export | Deterministic language export/ZIP route and a stable bundle ZIP download in the Notebook header and provenance execution view are implemented. Separate Python/R single-notebook selectors remain API-only. |
-| Standalone Jupyter adapter | Optional `openai4s-python` / `openai4s-r` KernelSpecs and a lazy `ipykernel` wire bridge are available outside the daemon. They use independent namespaces and do not attach to Web-session Host RPC, artifacts, ledger, queue, or recovery. |
 | Scientific renderer registry | Safe catalog and version-bound descriptor routes are implemented and drive dedicated 2D chemistry, genome, sequence/MSA, and LaTeX UI components. Descriptors stay bound to immutable Artifact versions and provenance. |
 | Variable Inspector | Manual Python/R namespace refresh is implemented through a dedicated idle-only protocol request. It never starts a worker, never runs a Cell, avoids custom repr/active bindings/promises, and fails closed while Busy/Restoring/Ended. Fingerprints are bounded samples, not namespace snapshots. |
 | Local model discovery | Customize → Models scans a fixed literal-loopback catalogue with proxies and redirects disabled. Results are suggestions only; a user must explicitly add a profile. Unknown local model capabilities stay conservative until explicitly configured. |

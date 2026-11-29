@@ -61,6 +61,9 @@ def test_specs_are_frozen_fresh_copies_of_the_existing_registry():
         # `tcm_graph_query` carry optional `limit` arguments and stay out,
         # for the same reason `list_skills` does.
         "his_schema",
+        # Both proactive mutations require every declared argument.
+        "proactive_accept",
+        "proactive_stop",
     }
 
     by_name = {tool.name: tool for tool in REGISTRY}

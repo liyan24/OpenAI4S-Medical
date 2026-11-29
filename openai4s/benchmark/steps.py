@@ -1023,18 +1023,16 @@ class _ComputeCfg:
 # retrieval
 # --------------------------------------------------------------------------
 
-_UNIPROT_BODY = json.dumps(
+_OPENALEX_BODY = json.dumps(
     {
+        "meta": {"next_cursor": None},
         "results": [
             {
-                "primaryAccession": "P01308",
-                "proteinDescription": {
-                    "recommendedName": {"fullName": {"value": "Insulin"}}
-                },
-                "organism": {"scientificName": "Homo sapiens", "taxonId": 9606},
-                "sequence": {"length": 110},
+                "id": "https://openalex.org/W123",
+                "display_name": "CRISPR research",
+                "authorships": [{"author": {"display_name": "Ada Researcher"}}],
             }
-        ]
+        ],
     }
 )
 
@@ -1048,11 +1046,11 @@ def science_query(ctx: Context, inputs: dict) -> dict:
     """
     from openai4s.host.science import ScienceConnectorService
 
-    body = inputs.get("body", _UNIPROT_BODY)
+    body = inputs.get("body", _OPENALEX_BODY)
     if inputs.get("drop_required"):
         record = json.loads(body)
         for item in record.get("results", []):
-            item["primaryAccession"] = None
+            item["id"] = None
         body = json.dumps(record)
     raw = body.encode("utf-8")
 
@@ -1064,7 +1062,7 @@ def science_query(ctx: Context, inputs: dict) -> dict:
         }
 
     result = ScienceConnectorService(fetch=fetch).search(
-        inputs.get("database", "uniprot"), inputs.get("query", "insulin"), limit=5
+        inputs.get("database", "openalex"), inputs.get("query", "CRISPR"), limit=5
     )
     provenance = result["provenance"]
     return {
@@ -1080,11 +1078,11 @@ def connector_drift_check(ctx: Context, inputs: dict) -> dict:
     """Run the manifest check the nightly canary runs."""
     from openai4s.host.connector_manifest import MANIFEST_BY_ID
 
-    manifest = MANIFEST_BY_ID[inputs.get("database", "uniprot")]
-    document = json.loads(inputs.get("body", _UNIPROT_BODY))
+    manifest = MANIFEST_BY_ID[inputs.get("database", "openalex")]
+    document = json.loads(inputs.get("body", _OPENALEX_BODY))
     if inputs.get("drop_required"):
         for item in document.get("results", []):
-            item["primaryAccession"] = None
+            item["id"] = None
     drift = manifest.check(document)
     return {
         "missing_required": drift["required"],

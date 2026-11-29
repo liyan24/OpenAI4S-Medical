@@ -463,6 +463,7 @@ def test_landed_stages_consume_only_their_roadmap_flags_without_changing_legacy_
     assert sorted(consumers.pop("stage10_scientific_connectors")) == [
         "openai4s/host/stage10_science.py",
         "openai4s/host_dispatch.py",
+        "openai4s/server/proactive_runtime.py",
     ]
     assert sorted(consumers.pop("stage11_durable_remote_compute")) == [
         "openai4s/compute/stage11.py",

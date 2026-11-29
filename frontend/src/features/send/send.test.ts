@@ -13,7 +13,6 @@ vi.mock("../sessions/load", () => loadMock);
 import { setLang, t } from "../../i18n/runtime";
 import { currentId, project } from "../../stores/session";
 import { resetStoreFields } from "../../stores/signal-field";
-import { UPLOAD_STATE } from "../chrome/upload";
 import { send } from "./send";
 import { closeTurnTicket } from "./ticket";
 
@@ -57,9 +56,6 @@ describe("send()", () => {
     await setLang("en");
     resetStoreFields();
     closeTurnTicket();
-    UPLOAD_STATE.pending.clear();
-    UPLOAD_STATE.failures.clear();
-    UPLOAD_STATE.creations.clear();
     for (const id of ["composer", "messages", "composer-hint", "cancel-btn", "send-btn", "workspace"]) {
       nodes[id] = fakeEl();
     }

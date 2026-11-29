@@ -24,4 +24,3 @@ New provider or host code may import the public worker-runtime symbols from `ope
 
 - [Primary worker runtime](../openai4s_compute_provider/README.md)
 - [Compute backend](../openai4s/compute/README.md)
-- [Package boundaries](../docs/package-architecture.md)

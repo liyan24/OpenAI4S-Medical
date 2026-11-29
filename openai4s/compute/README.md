@@ -53,5 +53,4 @@ For `byoc:*`, the manager looks for provider shims under `skills/remote-compute-
 
 - [Remote compute](../../docs/compute.md)
 - [Security model](../../docs/security.md)
-- [Package boundaries](../../docs/package-architecture.md)
 - [Worker runtime](../../openai4s_compute_provider/README.md)

@@ -25,8 +25,6 @@ from openai4s.server.security_headers import (
     artifact_content_security_policy,
     artifact_security_headers,
     content_security_policy,
-    embeddable_security_headers,
-    ketcher_editor_security_headers,
     sandboxed_artifact_content_security_policy,
     sandboxed_artifact_security_headers,
     security_headers,
@@ -94,7 +92,7 @@ def test_policy_never_parses_html_to_authorize_scripts():
         for name, p in parameters.items()
         if p.kind is not inspect.Parameter.KEYWORD_ONLY
     ] == []
-    assert set(parameters) == {"frame_ancestors", "frame_src", "allow_eval"}
+    assert set(parameters) == {"frame_ancestors", "frame_src"}
 
 
 def test_untrusted_artifact_policy_cannot_execute_or_reach_same_origin():
@@ -143,54 +141,12 @@ def test_untrusted_artifact_headers_remain_embeddable_same_origin():
     assert headers["X-Content-Type-Options"] == "nosniff"
 
 
-def test_a_first_party_framed_document_keeps_the_shell_script_policy():
-    """`/ketcher` is UI code, not Artifact bytes.
-
-    It needs one thing the shell profile refuses -- being framed by the
-    workbench -- and nothing else. Relaxing `script-src` or `connect-src` here
-    would widen the policy for a first-party origin to solve a framing problem.
-    """
-    headers = embeddable_security_headers()
-    policy = headers["Content-Security-Policy"]
-
-    assert _directive(policy, "frame-ancestors") == "frame-ancestors 'self'"
-    assert headers["X-Frame-Options"] == "SAMEORIGIN"
-    assert _directive(policy, "script-src") == "script-src 'self' 'wasm-unsafe-eval'"
-    assert "'unsafe-inline'" not in _directive(policy, "script-src")
-    assert _directive(policy, "connect-src") == "connect-src 'self'"
-    assert "sandbox" not in policy, "a first-party document keeps its own origin"
-
-
 def test_the_shell_itself_is_still_unframeable():
     """The relaxation must be per-document, not a default that drifted."""
     assert _directive(content_security_policy(), "frame-ancestors") == (
         "frame-ancestors 'none'"
     )
     assert security_headers()["X-Frame-Options"] == "DENY"
-
-
-def test_only_the_pinned_ketcher_editor_can_compile_javascript_strings():
-    editor = ketcher_editor_security_headers()
-    wrapper = embeddable_security_headers()
-    policy = editor["Content-Security-Policy"]
-    # 'unsafe-eval' subsumes WebAssembly compilation, so the narrower keyword
-    # is not repeated beside it: the editor's directive is exactly this.
-    assert _directive(policy, "script-src") == "script-src 'self' 'unsafe-eval'"
-    assert "'unsafe-inline'" not in _directive(policy, "script-src")
-    assert editor == {
-        **wrapper,
-        "Content-Security-Policy": wrapper["Content-Security-Policy"].replace(
-            "script-src 'self' 'wasm-unsafe-eval'",
-            "script-src 'self' 'unsafe-eval'",
-        ),
-    }
-    for profile in (
-        security_headers(),
-        wrapper,
-        artifact_security_headers(),
-        sandboxed_artifact_security_headers("http://127.0.0.1:8760"),
-    ):
-        assert "'unsafe-eval'" not in profile["Content-Security-Policy"]
 
 
 def _html_preview_renderer(app_js: str) -> str:
@@ -264,12 +220,12 @@ def test_connect_src_is_same_origin_only():
     )
 
 
-def test_wasm_is_permitted_without_reopening_eval(index_html):
-    """3Dmol compiles WebAssembly for molecular surfaces. 'wasm-unsafe-eval'
-    covers that alone; 'unsafe-eval' would also hand eval() back to injected
-    script."""
+def test_no_eval_or_wasm_escape_hatches(index_html):
+    """The chemistry/molecule bundles that needed eval or WebAssembly are
+    gone, so the shell policy is a plain `script-src 'self'` with no escape
+    hatch of either kind."""
     script_src = _directive(content_security_policy(), "script-src")
-    assert "'wasm-unsafe-eval'" in script_src
+    assert script_src == "script-src 'self'"
 
 
 def test_dangerous_sinks_are_closed(index_html):

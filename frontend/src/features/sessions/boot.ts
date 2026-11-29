@@ -7,7 +7,6 @@ import { renderDockTabs } from "../artifacts/ui";
 import { cycleTheme, refreshThemeToggle } from "../theme/theme";
 import { setLoadSessionsImpl } from "../ws/handlers";
 import {
-  addToMessageMenu,
   cancelTurn,
   chooseSessionPackage,
   commitTitle,
@@ -259,8 +258,6 @@ export function bindWorkbench(): Promise<void> {
       if (currentId.value) sessionMenu(e.currentTarget as Element, currentId.value);
     };
   }
-  const attach = $("#attach-btn");
-  if (attach) attach.onclick = (e) => addToMessageMenu(e.currentTarget as Element);
   const sessionOpts = $("#session-options-btn");
   if (sessionOpts) {
     sessionOpts.onclick = (e) => {

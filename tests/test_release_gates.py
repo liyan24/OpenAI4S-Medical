@@ -189,8 +189,18 @@ def _release_payloads(
     verifier, *, collection_directories: list[str] | None = None
 ) -> dict[str, bytes]:
     payloads = {name: b"resource" for name in verifier._WHEEL_REQUIRED}
-    root = "skills/bioskills"
-    contract = verifier.REQUIRED_COLLECTIONS[root]
+    root = "skills/bundle"
+    for boundary in ("LICENSE", "README.md", "README_zh.md"):
+        payloads[f"{root}/{boundary}"] = b"fixture boundary\n"
+    contract = verifier.REQUIRED_COLLECTIONS.setdefault(
+        root,
+        {
+            "id": "bundle",
+            "skill_count": 3,
+            "upstream_commit": "test-commit",
+            "manifest_sha256": "",
+        },
+    )
     if collection_directories is None:
         collection_directories = [
             "bio-structural-biology-structure-validation",
@@ -224,7 +234,7 @@ def _release_payloads(
         ],
     }
     payloads[f"{root}/COLLECTION.json"] = json.dumps(
-        {"id": contract["id"], "prompt_line": "bioSkills: {count} recipes"}
+        {"id": contract["id"], "prompt_line": "bundle: {count} recipes"}
     ).encode()
     manifest_payload = json.dumps(manifest).encode()
     payloads[f"{root}/MANIFEST.json"] = manifest_payload
@@ -347,7 +357,7 @@ def test_release_artifact_verifier_rejects_missing_runtime_resource(tmp_path):
 
 def test_release_artifact_verifier_requires_collection_marker(tmp_path):
     verifier = _load_script("verify_release_artifacts")
-    marker = "skills/bioskills/COLLECTION.json"
+    marker = "skills/bundle/COLLECTION.json"
     wheel = tmp_path / "openai4s-0.1.0-py3-none-any.whl"
     _write_wheel(wheel, verifier, omit=marker)
 
@@ -357,7 +367,7 @@ def test_release_artifact_verifier_requires_collection_marker(tmp_path):
 
 def test_release_artifact_verifier_locks_collection_identity(tmp_path):
     verifier = _load_script("verify_release_artifacts")
-    marker = "skills/bioskills/COLLECTION.json"
+    marker = "skills/bundle/COLLECTION.json"
     wheel = tmp_path / "openai4s-0.1.0-py3-none-any.whl"
     _write_wheel(
         wheel,
@@ -365,15 +375,13 @@ def test_release_artifact_verifier_locks_collection_identity(tmp_path):
         replacements={marker: json.dumps({"id": "lookalike"}).encode()},
     )
 
-    with pytest.raises(
-        verifier.ReleaseCheckError, match="marker id must be 'bioskills'"
-    ):
+    with pytest.raises(verifier.ReleaseCheckError, match="marker id must be 'bundle'"):
         verifier.verify_wheel(wheel)
 
 
 def test_release_artifact_verifier_locks_collection_upstream_commit(tmp_path):
     verifier = _load_script("verify_release_artifacts")
-    manifest_path = "skills/bioskills/MANIFEST.json"
+    manifest_path = "skills/bundle/MANIFEST.json"
     manifest = json.loads(_release_payloads(verifier)[manifest_path])
     manifest["upstream"]["commit"] = "0" * 40
     sdist = tmp_path / "openai4s-0.1.0.tar.gz"
@@ -390,7 +398,7 @@ def test_release_artifact_verifier_locks_collection_upstream_commit(tmp_path):
 @pytest.mark.parametrize("kind", ["wheel", "sdist"])
 def test_release_artifact_verifier_rehashes_collection_payloads(tmp_path, kind):
     verifier = _load_script("verify_release_artifacts")
-    victim = "skills/bioskills/bio-structural-biology-structure-validation/SKILL.md"
+    victim = "skills/bundle/bio-structural-biology-structure-validation/SKILL.md"
     if kind == "wheel":
         artifact = tmp_path / "openai4s-0.1.0-py3-none-any.whl"
         _write_wheel(artifact, verifier, replacements={victim: b"corrupted\n"})
@@ -410,11 +418,11 @@ def test_release_artifact_verifier_rejects_coordinated_manifest_tampering(
 ):
     verifier = _load_script("verify_release_artifacts")
     payloads = _release_payloads(verifier)
-    victim = "skills/bioskills/bio-structural-biology-structure-validation/SKILL.md"
-    manifest_path = "skills/bioskills/MANIFEST.json"
+    victim = "skills/bundle/bio-structural-biology-structure-validation/SKILL.md"
+    manifest_path = "skills/bundle/MANIFEST.json"
     corrupted = b"---\nname: fixture skill 000\n---\ncorrupted\n"
     manifest = json.loads(payloads[manifest_path])
-    relative = victim.removeprefix("skills/bioskills/")
+    relative = victim.removeprefix("skills/bundle/")
     row = next(item for item in manifest["files"] if item["path"] == relative)
     row["sha256"] = hashlib.sha256(corrupted).hexdigest()
     row["size"] = len(corrupted)
@@ -437,7 +445,7 @@ def test_release_artifact_verifier_rejects_coordinated_manifest_tampering(
 
 def test_release_artifact_verifier_rejects_duplicate_declared_identities(tmp_path):
     verifier = _load_script("verify_release_artifacts")
-    manifest_path = "skills/bioskills/MANIFEST.json"
+    manifest_path = "skills/bundle/MANIFEST.json"
     payloads = _release_payloads(verifier)
     manifest = json.loads(payloads[manifest_path])
     manifest["skills"][1]["name"] = "  FIXTURE SKILL 000  "
@@ -448,9 +456,9 @@ def test_release_artifact_verifier_rejects_duplicate_declared_identities(tmp_pat
         verifier,
         replacements={manifest_path: manifest_payload},
     )
-    verifier.REQUIRED_COLLECTIONS["skills/bioskills"]["manifest_sha256"] = (
-        hashlib.sha256(manifest_payload).hexdigest()
-    )
+    verifier.REQUIRED_COLLECTIONS["skills/bundle"]["manifest_sha256"] = hashlib.sha256(
+        manifest_payload
+    ).hexdigest()
 
     with pytest.raises(
         verifier.ReleaseCheckError, match="duplicate declared skill name identity"
@@ -460,16 +468,16 @@ def test_release_artifact_verifier_rejects_duplicate_declared_identities(tmp_pat
 
 def test_release_artifact_verifier_rejects_name_directory_cross_identity(tmp_path):
     verifier = _load_script("verify_release_artifacts")
-    manifest_path = "skills/bioskills/MANIFEST.json"
+    manifest_path = "skills/bundle/MANIFEST.json"
     payloads = _release_payloads(verifier)
     manifest = json.loads(payloads[manifest_path])
     manifest["skills"][1]["name"] = manifest["skills"][0]["directory"]
     manifest_payload = json.dumps(manifest).encode()
     wheel = tmp_path / "openai4s-0.1.0-py3-none-any.whl"
     _write_wheel(wheel, verifier, replacements={manifest_path: manifest_payload})
-    verifier.REQUIRED_COLLECTIONS["skills/bioskills"]["manifest_sha256"] = (
-        hashlib.sha256(manifest_payload).hexdigest()
-    )
+    verifier.REQUIRED_COLLECTIONS["skills/bundle"]["manifest_sha256"] = hashlib.sha256(
+        manifest_payload
+    ).hexdigest()
 
     with pytest.raises(verifier.ReleaseCheckError, match="catalog identity"):
         verifier.verify_wheel(wheel)
@@ -546,7 +554,7 @@ def test_release_artifact_verifier_rejects_catalog_wide_skill_identity_collision
 def test_release_artifact_verifier_matches_manifest_names_to_documents(tmp_path):
     verifier = _load_script("verify_release_artifacts")
     payloads = _release_payloads(verifier)
-    root = "skills/bioskills"
+    root = "skills/bundle"
     manifest_path = f"{root}/MANIFEST.json"
     victim = f"{root}/bio-structural-biology-structure-validation/SKILL.md"
     replacement = b"---\nname: another identity\n---\n"
@@ -583,8 +591,8 @@ def test_release_artifact_verifier_reads_folded_skill_names():
 @pytest.mark.parametrize(
     "alias",
     [
-        "skills/bioskills/bio-fixture-000/./SKILL.md",
-        "skills/bioskills/license",
+        "skills/bundle/bio-fixture-000/./SKILL.md",
+        "skills/bundle/license",
         "skills/EXAMPLE_STATS/evil.py",
     ],
 )
@@ -737,7 +745,7 @@ def test_release_artifact_verifier_rejects_unmanifested_collection_files(
     tmp_path, kind
 ):
     verifier = _load_script("verify_release_artifacts")
-    extra = {"skills/bioskills/stowaway.txt": b"not in the pin\n"}
+    extra = {"skills/bundle/stowaway.txt": b"not in the pin\n"}
     if kind == "wheel":
         artifact = tmp_path / "openai4s-0.1.0-py3-none-any.whl"
         _write_wheel(artifact, verifier, extras=extra)
@@ -766,7 +774,7 @@ def test_release_artifact_verifier_rejects_self_consistent_shrunken_collection(
         _write_sdist(artifact, verifier, collection_directories=directories)
         verify = verifier.verify_sdist
 
-    with pytest.raises(verifier.ReleaseCheckError, match="must contain 561 skills"):
+    with pytest.raises(verifier.ReleaseCheckError, match="must contain 3 skills"):
         verify(artifact)
 
 
@@ -786,23 +794,17 @@ def test_release_artifact_verifier_requires_publishable_metadata():
         verifier._verify_metadata(_metadata(summary=""))
 
 
-def test_installed_release_smoke_requires_the_bioskills_collection(tmp_path):
+def test_installed_release_smoke_requires_the_curated_skill_floor(tmp_path):
     smoke = _load_script("release_import_smoke")
     smoke.MIN_CURATED_SKILLS = 1
-    smoke.MIN_COLLECTION_SKILLS = 1
+
+    with pytest.raises(RuntimeError, match="0 curated"):
+        smoke._check_skill_catalog(tmp_path)
+
     skill = tmp_path / "curated" / "SKILL.md"
     skill.parent.mkdir()
     skill.write_text("recipe\n", encoding="utf-8")
-
-    with pytest.raises(RuntimeError, match="bioSkills marker"):
-        smoke._check_skill_catalog(tmp_path)
-
-    boundary = tmp_path / "bioskills"
-    boundary.mkdir()
-    for name in ("COLLECTION.json", "LICENSE", "MANIFEST.json"):
-        (boundary / name).write_text("resource\n", encoding="utf-8")
-    with pytest.raises(RuntimeError, match="bioSkills collection is incomplete"):
-        smoke._check_skill_catalog(tmp_path)
+    assert smoke._check_skill_catalog(tmp_path) == 1
 
 
 def test_installed_release_smoke_exercises_real_skill_discovery(tmp_path):
@@ -810,11 +812,11 @@ def test_installed_release_smoke_exercises_real_skill_discovery(tmp_path):
 
     smoke = _load_script("release_import_smoke")
     skills = tmp_path / "skills"
-    collection = skills / "bioskills"
+    collection = skills / "bundle"
     (collection / "first").mkdir(parents=True)
     (collection / "second").mkdir()
     (collection / "COLLECTION.json").write_text(
-        '{"id":"bioskills","prompt_line":"bioSkills: {count}"}\n', "utf-8"
+        '{"id":"bundle","prompt_line":"bundle: {count}"}\n', "utf-8"
     )
     for directory, declared_name in (
         ("first", "Duplicate"),
@@ -916,18 +918,12 @@ def test_release_workflow_keeps_source_build_and_offline_install_gates():
         assert contract in workflow
 
 
-def test_release_quality_installs_every_collection_dependency():
-    """The release-SHA gates must collect the same suite as the 3.12 matrix.
-
-    ``tests/test_admet_genetic.py`` imports pandas at module scope.  Installing
-    only the dev group therefore makes the quality job fail during collection,
-    before it can produce the receipt that staging requires.
-    """
+def test_release_quality_installs_the_science_dependencies():
     workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text("utf-8")
     quality = workflow[
         workflow.index("  quality:") : workflow.index("  platform-checks:")
     ]
-    install = "uv sync --locked --extra science --extra chemistry"
+    install = "uv sync --locked --extra science"
 
     assert install in quality
     assert quality.index(install) < quality.index("scripts/run_quality_gates.py")
@@ -1438,17 +1434,10 @@ def test_every_desktop_bundle_pre_bakes_the_same_science_stack():
     contract = _load_script("bundle_contract")
     packages = contract.manifest_packages()
     assert len(packages) >= 30
-    assert ("rdkit", "rdkit") in packages
     assert ("scikit-learn", "sklearn") in packages
 
-    # A `skip_arch=` annotation excludes the package for that architecture
-    # only: the builder drops it and the verifier must not demand it there.
-    assert ("scikit-misc==0.5.2", "skmisc") in packages
     aarch64 = contract.manifest_packages("aarch64")
-    assert ("scikit-misc==0.5.2", "skmisc") not in aarch64
-    assert ("rdkit", "rdkit") in aarch64
-    assert "skmisc" not in contract.bundled_imports("aarch64")
-    assert "skmisc" in contract.bundled_imports()
+    assert ("numpy", "numpy") in aarch64
 
     for builder in ("build_macos_dmg.sh", "build_linux_bundle.sh"):
         text = (ROOT / "scripts" / builder).read_text("utf-8")
@@ -1464,57 +1453,21 @@ def test_every_desktop_bundle_pre_bakes_the_same_science_stack():
         )
 
 
-def test_desktop_bundle_contract_requires_the_pinned_collection(tmp_path):
-    contract = _load_script("bundle_contract")
-    for relative in contract.REQUIRED_SOURCES:
-        path = tmp_path / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("resource\n", encoding="utf-8")
-    for index in range(contract.MIN_SKILLS):
-        skill = tmp_path / "skills" / f"curated-{index}" / "SKILL.md"
-        skill.parent.mkdir(parents=True)
-        skill.write_text("recipe\n", encoding="utf-8")
-
-    with pytest.raises(contract.BundleCheckError, match="0 bioSkills recipes"):
-        contract.check_sources(tmp_path)
-
-
-def test_desktop_bundle_contract_rehashes_all_collection_resources(tmp_path):
+def test_desktop_bundle_contract_checks_skill_tree(tmp_path):
     contract = _load_script("bundle_contract")
     contract.MIN_SKILLS = 1
-    contract.MIN_COLLECTION_SKILLS = 1
     for relative in contract.REQUIRED_SOURCES:
         path = tmp_path / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("resource\n", encoding="utf-8")
     curated = tmp_path / "skills" / "curated" / "SKILL.md"
+    helper = curated.parent / "scripts" / "helper.py"
     curated.parent.mkdir(parents=True)
-    curated.write_text("recipe\n", encoding="utf-8")
-    collection = tmp_path / "skills" / "bioskills"
-    recipe = collection / "bio-fixture" / "SKILL.md"
-    helper = collection / "bio-fixture" / "scripts" / "helper.py"
-    recipe.parent.mkdir(parents=True)
     helper.parent.mkdir(parents=True)
-    recipe.write_text("---\nname: fixture\n---\nbody\n", encoding="utf-8")
+    curated.write_text("recipe\n", encoding="utf-8")
     helper.write_text("VALUE = 1\n", encoding="utf-8")
-    manifested = [collection / "LICENSE", recipe, helper]
-    manifest = {
-        "upstream": {"commit": contract.BIOSKILLS_COMMIT},
-        "skill_count": 1,
-        "files": [
-            {
-                "path": path.relative_to(collection).as_posix(),
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                "size": path.stat().st_size,
-            }
-            for path in manifested
-        ],
-    }
-    manifest_payload = json.dumps(manifest).encode()
-    (collection / "MANIFEST.json").write_bytes(manifest_payload)
-    contract.BIOSKILLS_MANIFEST_SHA256 = hashlib.sha256(manifest_payload).hexdigest()
 
-    assert contract.check_sources(tmp_path) == 2
+    assert contract.check_sources(tmp_path) == 1
 
     curated.rename(curated.with_name("skill.md"))
     with pytest.raises(contract.BundleCheckError, match="mis-cased runtime sentinel"):
@@ -1541,10 +1494,6 @@ def test_desktop_bundle_contract_rehashes_all_collection_resources(tmp_path):
     except OSError as error:
         pytest.skip(f"symlinks unavailable: {error}")
     with pytest.raises(contract.BundleCheckError, match="must not contain symlinks"):
-        contract.check_sources(tmp_path)
-
-    helper.unlink()
-    with pytest.raises(contract.BundleCheckError, match="inventory mismatch"):
         contract.check_sources(tmp_path)
 
 
@@ -1601,20 +1550,10 @@ def test_macos_bundle_layout_rejects_symlinked_resources_ancestor(tmp_path):
         verifier._check_layout(app)
 
 
-def test_desktop_bundle_contract_accepts_the_reviewed_repository_pin():
+def test_desktop_bundle_contract_accepts_the_repository_skill_catalog():
     contract = _load_script("bundle_contract")
 
-    assert contract.check_sources(ROOT) >= 602
-
-
-def test_pinned_collection_root_stays_in_the_directory_docs_gate():
-    checker = _load_script("check_directory_readmes")
-    root = PurePosixPath("skills/bioskills")
-
-    assert not checker._excluded(root)
-    assert not checker._excluded(root / "README.md")
-    assert not checker._excluded(root / "MANIFEST.json")
-    assert checker._excluded(root / "bio-example" / "SKILL.md")
+    assert contract.check_sources(ROOT) >= 20
 
 
 def test_the_linux_bundle_ships_the_resources_only_a_runtime_check_would_miss():
@@ -2082,10 +2021,7 @@ def test_the_wsl_bootstrap_never_acquires_carriage_returns():
     """A Windows checkout must not corrupt shell entry points before build."""
     attributes = (ROOT / ".gitattributes").read_text("utf-8")
     shell_rule = "*.sh text eol=lf"
-    pinned_rule = "skills/bioskills/** -text -whitespace"
     assert shell_rule in attributes
-    assert pinned_rule in attributes
-    assert attributes.index(shell_rule) < attributes.index(pinned_rule)
 
     assert b"\r" not in (ROOT / "scripts" / "windows" / "bootstrap.sh").read_bytes()
     build = (ROOT / "scripts" / "build_windows_zip.sh").read_text("utf-8")

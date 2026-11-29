@@ -413,8 +413,7 @@ OpenAI4S $VERSION — first launch on macOS
      openai4s setup
 
 5. $ARCH_NOTE The default Python science stack is bundled and works offline:
-   numpy/pandas/scipy/matplotlib/scikit-learn, plus rdkit (cheminformatics),
-   scanpy + the single-cell stack, umap, and numba. No API key is shipped.
+   numpy/pandas/scipy/matplotlib/scikit-learn. No API key is shipped.
 NOTE
 
 rm -f "$DMG"

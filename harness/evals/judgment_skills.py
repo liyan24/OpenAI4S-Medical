@@ -36,7 +36,6 @@ TOP_K = 3
 LANGS = ("zh", "en")
 CATEGORIES = (
     "curated",
-    "bioskills_member",
     "multi_skill",
     "no_skill",
     "ambiguous",

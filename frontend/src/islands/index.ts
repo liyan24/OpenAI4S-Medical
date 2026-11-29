@@ -21,19 +21,13 @@ import {
   renderPins,
   updateAnnotBadge,
 } from "./annot";
-import { openKetcher } from "./ketcher";
 import { renderLocatorComments } from "./locator";
-import { molTeardown, molecule } from "./mol";
 import { isTextEditable, openArtifact, renderViewer, showVersions } from "./viewer";
 
 export {
   ARTIFACT_IFRAME_SANDBOX,
-  KETCHER_ALLOW,
-  KETCHER_PATH,
   applyArtifactIframeSandbox,
-  applyKetcherFrame,
   htmlPreviewSrc,
-  ketcherFrameSrc,
 } from "./frames";
 export {
   annotationId,
@@ -48,9 +42,7 @@ export {
   renderPins,
   updateAnnotBadge,
 } from "./annot";
-export { openKetcher } from "./ketcher";
 export { renderLocatorComments } from "./locator";
-export { MOL_VENDOR_SRC, molTeardown, molecule } from "./mol";
 export { isTextEditable, openArtifact, renderViewer, showVersions } from "./viewer";
 
 type Target = Record<string, unknown>;
@@ -64,8 +56,6 @@ function hostTarget(target?: Target): Target | null {
 export function installIslands(target?: Target): void {
   const host = hostTarget(target);
   if (!host) return;
-  host.molecule = molecule;
-  host._molTeardown = molTeardown;
   host.renderAnnotatableImage = renderAnnotatableImage;
   host.renderPins = renderPins;
   host.openPinPop = openPinPop;
@@ -82,7 +72,6 @@ export function installIslands(target?: Target): void {
   host.closeAnnotDraft = closeAnnotDraft;
   host.closeAnnotPop = closeAnnotPop;
   host.refreshAllStages = refreshAllStages;
-  host.openKetcher = openKetcher;
   host.renderLocatorComments = renderLocatorComments;
   host.openArtifact = openArtifact;
   host.showVersions = showVersions;
@@ -98,5 +87,5 @@ export function bootIslands(target?: Target): void {
 export function islandsReady(target?: Target): boolean {
   const host = hostTarget(target);
   if (!host) return false;
-  return isReady(host.molecule) && isReady(host.renderAnnotatableImage) && isReady(host.openKetcher);
+  return isReady(host.renderAnnotatableImage);
 }

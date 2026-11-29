@@ -488,6 +488,10 @@ def test_the_upgrade_guide_says_doctor_does_not_migrate_and_fails_after_a_failed
     assert "`openai4s diagnostics` 也不会" in chinese
 
 
+@pytest.mark.skipif(
+    __import__("os").geteuid() == 0,
+    reason="root ignores POSIX mode bits, so a 0o500 directory is still writable",
+)
 def test_an_unwritable_data_directory_is_reported_as_fail(cfg, tmp_path):
     """The other half: the path is a directory, and nothing may write to it."""
     locked = tmp_path / "locked"

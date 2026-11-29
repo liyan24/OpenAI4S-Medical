@@ -28,7 +28,7 @@ OpenAI4S 有两个嵌套循环。[`agent/`](./agent/) 里的外层循环在每�
 | [`endpoint_identity.py`](./endpoint_identity.py) | LLM endpoint 的唯一写法，以及剥离其中 secret 的唯一位置。`base_url` 原本按用户输入原样存储、由 `GET /model-profiles` 发布、并冻结进不可变 revision——所以带 userinfo 或 query token 的 URL 会把凭据同时留在这三处，这是 7.2「secret 不进 snapshot」被 endpoint 字段而非 key 字段绕过。在存储处就归一，意味着后续任何界面都不必记得去脱敏。 |
 | [`execution_principal.py`](./execution_principal.py) | 一段工作*以谁的身份*在跑，随执行一起用 `ContextVar` 携带，方式与 correlation id 相同。团队模式在 HTTP 边界回答了「这个请求是谁」然后就把答案丢了，于是 `host.frames` 读到了所有租户的行。三条性质让它成为一道边界而不是一个便利：缺失即拒绝（团队模式下 `resolve()` 抛错）、`None` 永远不是管理员（单用户 daemon 与 loopback CLI 各带显式 principal）、并且它不存放在任何被复用的对象上——一个 `HostDispatcher` 服务该会话的每一个 turn，把身份挂在它上面就成了这一个 turn 去回答另一个 turn 的授权问题。 |
 | [`egress.py`](./egress.py) | Host 持有的出站域名允许名单。Web 与 shell 的策略边界会查它，但它要显式打开才生效：除非 `OPENAI4S_EGRESS` 被设成生效值（`allowlist`、`on`、`1`、`enforce` 等），模式就是 `off`，出站调用不做任何允许名单检查，一律放行。真正打开时，它是 OS 沙箱的补充，不是替代。 |
-| [`host_dispatch.py`](./host_dispatch.py) | 内核 `host_call` RPC 的兼容与组合 facade。一次调用要先过权限、审批、审计、回放、筛查和步骤事件策略，才会落到具体的 Host 服务上。 |
+| [`host_dispatch.py`](./host_dispatch.py) | 内核 `host_call` RPC 的兼容与组合 facade。一次调用要先过权限、审批、审计、回放、筛查和步骤事件策略，才会落到具体的 Host 服务上。主动工单薄适配器 late-bind `ProactiveService` 与 execution principal；绑定 proactive context 时还执行 Mandate 方法白名单和 HIS 行数上限，未绑定调用保持不变。 |
 | [`http_deadline.py`](./http_deadline.py) | 鉴权 HTTP exchange 共用的纯标准库绝对截止机制。定制 HTTP(S) connection 只把当前 live socket 交给短时 watchdog，使 TCP connect、proxy CONNECT、TLS、响应状态/Header 与 body 读取共用一份墙钟预算；每条退出路径都会取消并 join timer。系统 DNS 解析仍是明确记录的标准库不可取消边界。 |
 | [`jobs.py`](./jobs.py) | 在本进程内运行后台计算任务，限制同时活跃的任务数，并按字节、在二进制读取上限制输出缓冲——按字符设上限、又读的是文本管道，那道上限只在 `readline` 已经把任务在下一个换行符之前打印的全部内容分配出来*之后*才做裁剪。终态由唯一一处判定，且判定之后不再被覆盖；停止一个任务走的是与内核 shell 执行器同一套进程组逻辑，因为真正要紧的场景恰恰是 shell 退出了、它拉起的活儿没退。注册表在内存里，但每个任务还会在数据目录下留下一份原子写入的回执：以前重启一次，一个跑了四小时的任务就直接从 Jobs 面板上消失，所以现在未完成的任务会以终态 `abandoned` 被重新收编——不复活，也刻意既不叫 `failed`（那是在指责命令本身）也不叫 `cancelled`（那是在声称有人想停它）。 |
 | [`mcp_client.py`](./mcp_client.py) | 纯标准库 MCP 客户端 facade 与进程级 manager。stdio JSON-RPC 仍是默认 transport；显式的受管 connector 可以分派到 Streamable HTTP sibling。连接覆盖工具、资源与 prompt，带绝对截止时间并按 connector id 单飞构建。服务器发起的 sampling 仍不在范围内。 |
@@ -40,7 +40,6 @@ OpenAI4S 有两个嵌套循环。[`agent/`](./agent/) 里的外层循环在每�
 | [`platform_support.py`](./platform_support.py) | kernel 可以在哪些平台上启动，一处声明。Windows 在 spawn 路径上被**拒绝**，而不是在 onboarding 时被警告一句——警告后继续和拒绝是两种不同的承诺，而对一个以「结果可信」为立身之本的产品来说，半可用的 kernel 是更糟的结局。 |
 | [`process_instance.py`](./process_instance.py) | 这一次 daemon 进程的唯一身份。内核的后台收据和 server 的会话恢复归属导入的是同一个对象，同一次运行不会留下两个身份。 |
 | [`prompts.py`](./prompts.py) | 核心自己要发的那批小型单用途 prompt：压缩、审查 gate、溯源、Skill 检索、抽取、编辑和安全。 |
-| [`replay.py`](./replay.py) | 把成功的 `host.*` 结果记进离线回放 tape（溯源、凭据读取这类内部管道调用刻意不入 tape）；导出的 notebook 回放这盘 tape 时，它负责发现调用顺序的漂移。 |
 | [`review.py`](./review.py) | 对已完成回合的证据做一次有界、无工具的审查，并把 JSON verdict 标准化。审查者动不了工作区。 |
 | [`scientific_reviewer.py`](./scientific_reviewer.py) | Stage 3 Scientific Reviewer V2：只读冻结 Evidence Snapshot、严格 `pass`/`issues`/`incomplete` schema，以及冻结的 provider/base_url/model 指纹。省略 Artifact 不能判 pass。 |
 | [`specialists.py`](./specialists.py) | 内置 specialist 档案——gateway 提供的目录清单与委派解析器实际应用的 persona/capability 策略共用这一个事实来源。可从 host 层导入；绝不导入 server。同名的 agents 表存储行覆盖内置档案。 |
@@ -51,7 +50,6 @@ OpenAI4S 有两个嵌套循环。[`agent/`](./agent/) 里的外层循环在每�
 
 | 目录 | 职责 |
 | --- | --- |
-| [`adapters/`](./adapters/) | 位于标准库运行时核心之外的可选生态适配器。 |
 | [`agent/`](./agent/) | 供应商中立的外层循环。它路由动作并收尾，在超过 token 阈值时压缩上下文，把活儿分发给子 Agent，也负责组合本地运行时。 |
 | [`cli/`](./cli/) | 命令行生命周期与一次性任务入口，以及环境、支持面、benchmark 和分享相关的命令。 |
 | [`compute/`](./compute/) | Host 侧的 BYOC/远程计算注册表与任务编排；通用远程计算仍是 Prototype 能力面。 |
@@ -68,6 +66,8 @@ OpenAI4S 有两个嵌套循环。[`agent/`](./agent/) 里的外层循环在每�
 | [`skills_loader/`](./skills_loader/) | 发现 Skill，并渐进披露：先只给名称和摘要，正文要等到真正加载。它同时负责 sidecar 校验、版本化安装和回滚。 |
 | [`telemetry/`](./telemetry/) | 选择加入的匿名遥测，默认关闭。仅计数与枚举，零自由文本——而且强制是针对**值**的：`{"error_type": "ValueError"}` 和 `{"error_type": "FileNotFoundError: /home/y/unpublished/cohort.csv"}` 过的是同一个键检查。刻意没有可容纳自由文本的取值域，因此新增这类字段必须先新增一个域类。 |
 | [`storage/`](./storage/) | 通过 `Store` 使用的聚焦 SQLite 仓储，以及它们背后带版本的 migration runner。 |
+| [`proactive/`](./proactive/) | 借鉴 Super-Agent 领域模型的主动科研工单层：领域模型、Gate/Policy、intake/eval/ticket/assignment/effect 状态机，以及把工单绑定到普通 Web turn 的执行器。默认关闭（`OPENAI4S_PROACTIVE_ENABLED`）。 |
+| [`routing/`](./routing/) | 动态模型/专家目录、类别/专家/Skill 三层门控，以及带精确 Artifact version 引用的持久化节点/边执行图。 |
 | [`benchmark/`](./benchmark/) | 带版本的科学工作流基准的 runner，清单在 [`workflows/`](../workflows/README_zh.md)。每一步都驱动生产代码——真实的 Store、kernel manager、host dispatcher 与 compute manager——只有离线跑不了的才被注入：模型、网络、包管理器。声明的结果是契约的一部分，所以期望 `failure` 的用例在跑出干净成功时判失败。 |
 | [`tools/`](./tools/) | 基于类的供应商原生控制工具。每个工具自带 schema。围着它们的是注册表、动态工具生命周期，以及对 fenced 调用的兼容支持。 |
 | [`judgment/`](./judgment/) | 实验性、默认关闭的语义判断层：带类型的问题、已注册模板、TypeSafe 与显式选择的 LLM 后端、开关解析、披露、设置，以及只记录的影子判断。Host RPC 通过 `host/judgment.py` 接线。 |

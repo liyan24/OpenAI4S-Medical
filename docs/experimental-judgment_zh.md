@@ -3,9 +3,7 @@
 **实验性。默认关闭。Early access。** 第一个厂商：TypeSafe Jev（`jev-1.13.0`）。
 需要自备 TypeSafe API key。服务托管在美国。
 
-这是仓库内语义判断层的操作说明。维护者如果要删除这项实验，请按
-[experimental-judgment-removal.md](experimental-judgment-removal.md) 做。
-开关名和环境变量也写在 [configuration.md](configuration.md)。外发数据见
+这是仓库内语义判断层的操作说明。开关名和环境变量也写在 [configuration.md](configuration.md)。外发数据见
 [security.md](security.md)。
 
 英文正文：[experimental-judgment.md](experimental-judgment.md)。
@@ -449,7 +447,7 @@ import 本身都还在，所以模板照常注册、什么都没报错。现在�
 ### W5 — 2026-09-21
 
 合入 `w5-a-docs-release`（`3cdb34d9` → `3e8001c7`）：本文档成为操作说明，新增
-`docs/experimental-judgment-removal.md` 和 `docs/release-notes-judgment.md`，
+`docs/release-notes-judgment.md`，
 并在 `configuration.md`、`security.md`、`skills.md` 和两份根 README 里各加了一节。
 
 发布验证。本机能跑的独立 CI 门禁全部通过：冻结响应形状、路由契约、`uv build` 之后的

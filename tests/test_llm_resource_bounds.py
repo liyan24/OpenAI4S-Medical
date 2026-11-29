@@ -298,9 +298,9 @@ def test_one_deadline_bounds_slow_headers_body_error_and_heartbeat(kind):
         started = time.monotonic()
         with pytest.raises(LLMError) as caught:
             if kind == "heartbeat":
-                transport.post_sse(url, {}, {}, 0.15, lambda _e: None, call_state=state)
+                transport.post_sse(url, {}, {}, 0.6, lambda _e: None, call_state=state)
             else:
-                transport.post_json(url, {}, {}, 0.15, call_state=state)
+                transport.post_json(url, {}, {}, 0.6, call_state=state)
         assert llm_failure_code(caught.value) == "llm_deadline_exceeded"
         assert time.monotonic() - started < 0.9
         assert len(requests) == 1

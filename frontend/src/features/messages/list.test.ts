@@ -859,13 +859,4 @@ describe("stored rows, first page and older page alike", () => {
     expect(posts).toHaveLength(1);
   });
 
-  it("a starter chip fills the composer and grows it to fit", () => {
-    renderEmptySession();
-    const chip = doc.messages.querySelector(".es-chip")!;
-    chip.onclick!();
-    expect(doc.composer.value).toBe(doc.messages.querySelector(".es-chip-p")!.textContent);
-    expect(doc.composer.value).not.toBe("");
-    expect(doc.composer.style.height).toBe("64px");
-    expect(doc.composer.focused).toBe(1);
-  });
 });

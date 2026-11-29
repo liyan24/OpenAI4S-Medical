@@ -1,5 +1,5 @@
 /**
- * Team mode (docs/team-server-plan.md M1-9 + M2-7).
+ * Team mode.
  * Port of the two IIFEs at app.js:13450-13589 and 13592-13682.
  *
  * Combined into one `/auth/me` probe (both IIFEs fetched it). Team modals

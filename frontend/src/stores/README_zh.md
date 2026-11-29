@@ -9,7 +9,7 @@ F-05 把旧的 `S` 单例拆成的 signal 模块。后续 F 系列车道只 impo
 | 文件 | 职责 |
 | --- | --- |
 | [`MIGRATION.md`](MIGRATION.md) | 每个 `S.<name>` 字段一行：原名 → store 路径、来源行号、是否保引用同一性。 |
-| [`artifacts.ts`](artifacts.ts) | 产物列表、Files 范围、渲染器目录、bust/version/表格缓存、3Dmol 句柄。 |
+| [`artifacts.ts`](artifacts.ts) | 产物列表、Files 范围、渲染器目录、bust/version/表格缓存。 |
 | [`customize.ts`](customize.ts) | 模型、默认模型、skills 目录、环境状态。 |
 | [`index.ts`](index.ts) | 再导出七个 store、`S_FIELD_META`、`createSProxy`、`resetStoreFields`。 |
 | [`migration.test.ts`](migration.test.ts) | 把 `MIGRATION.md` + `S_FIELD_META` 对照 `tests/webui-contract.md` 做 diff。 |

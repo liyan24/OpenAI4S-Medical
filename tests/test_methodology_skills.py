@@ -1,4 +1,4 @@
-"""Tests for the 6 methodology-only bundled skills.
+"""Tests for the 3 methodology-only bundled skills.
 
 These skills have no executable kernel (except paper-narrative's weak helper),
 so replication == porting the prompt/recipe text. Two layers of proof:
@@ -21,7 +21,6 @@ from openai4s.skills_loader import SkillLoader
 
 METHODOLOGY = [
     "paper-narrative",
-    "indication-dossier",
     "remote-compute-ssh",
     "using-model-endpoint",
 ]
@@ -29,10 +28,6 @@ METHODOLOGY = [
 # (search query, expected skill retrieved in top-3)
 PROBES = [
     ("reshape the story a paper's figures tell, hook verdict arc", "paper-narrative"),
-    (
-        "therapeutic indication dossier epidemiology standard of care",
-        "indication-dossier",
-    ),
     (
         "submit slurm ssh remote compute wait for notification harvest",
         "remote-compute-ssh",

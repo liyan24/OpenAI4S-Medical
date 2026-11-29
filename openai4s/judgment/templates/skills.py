@@ -6,11 +6,9 @@ Questions are English. Each ``instructions`` names the state field it reads
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Callable, Literal, Mapping, Sequence
 
 from openai4s.judgment.registry import get_template, register_template
@@ -18,34 +16,26 @@ from openai4s.judgment.types import Answer, Choice, JudgmentResult, Noul, Questi
 
 GATE = 0.30
 FIT = 0.50
-BIO_EXPAND = 0.20
 MAX_SUGGESTIONS = 3
 TEMPLATE_VERSION = "1"
 
 TEMPLATE_ID = "skills.suggest"
-TEMPLATE_ID_BIO = "skills.suggest.bio"
 TEMPLATE_ID_FIT = "skills.suggest.fit"
 PURPOSE = "skill_suggest"
 
 MAX_CHOICE_OPTIONS = 255
-MAX_BIO_MEMBERS = 82
 MAX_DESCRIPTION_CHARS = 200
 SKILL_MD_HEAD_CHARS = 1200
-TOP_AREAS = 2
 TOP_CURATED_FIT = 3
-TOP_BIO_FIT = 3
 MAX_REQUESTS = 3
 
 NONE_OF_THESE = "none_of_these"
 NONE = "none"
-BIOSKILLS_ID = "bioskills"
 
 NONE_OF_THESE_DESC = (
     "No listed Skill fits the user's request in state.request; "
     "a prose answer or general coding is enough."
 )
-NONE_DESC = "None of these bioSkills recipes fits the user's request in state.request."
-NOT_BIO_DESC = "The request in state.request is not a bioinformatics task."
 
 _LOAD_SKILL_RE = re.compile(
     r"(?:host\.)?load_skill\s*\(\s*"
@@ -54,16 +44,11 @@ _LOAD_SKILL_RE = re.compile(
     re.IGNORECASE,
 )
 
-_AREA_INDEX: dict[str, Any] | None = None
-
 
 def policy_version() -> str:
     """Cache-key component. Threshold edits must miss the in-process LRU."""
 
-    return (
-        f"{TEMPLATE_VERSION}:"
-        f"gate={GATE:.2f}:fit={FIT:.2f}:bio={BIO_EXPAND:.2f}:k={MAX_SUGGESTIONS}"
-    )
+    return f"{TEMPLATE_VERSION}:gate={GATE:.2f}:fit={FIT:.2f}:k={MAX_SUGGESTIONS}"
 
 
 POLICY_VERSION = policy_version()
@@ -74,14 +59,6 @@ def clip_text(text: str, limit: int) -> str:
     if len(collapsed) <= limit:
         return collapsed
     return collapsed[: max(0, limit - 3)].rstrip() + "..."
-
-
-def load_area_index() -> dict[str, Any]:
-    global _AREA_INDEX
-    if _AREA_INDEX is None:
-        path = Path(__file__).with_name("bioskills_areas.json")
-        _AREA_INDEX = json.loads(path.read_text(encoding="utf-8"))
-    return _AREA_INDEX
 
 
 def is_explicit_request(query: str, names: Sequence[str] | set[str]) -> bool:
@@ -227,16 +204,6 @@ def _fanout_questions(params: Mapping[str, Any]) -> Mapping[str, Question]:
             ),
             options=dict(best),
         )
-    areas = params.get("bio_area_options")
-    if isinstance(areas, Mapping) and 2 <= len(areas) <= MAX_CHOICE_OPTIONS:
-        questions["bio_area"] = Choice(
-            instructions=(
-                "If the request in state.request is a bioinformatics task, which "
-                "area of the bioSkills collection is most relevant? Choose "
-                "none_of_these if it is not a bioinformatics task."
-            ),
-            options=dict(areas),
-        )
     questions["wants_action"] = Noul(
         instructions=(
             "Does the user in state.request want a computational task carried "
@@ -272,35 +239,6 @@ def _fanout_policy(
     if sum(values) / len(values) >= GATE:
         return "ok"
     return "uncertain"
-
-
-def _bio_questions(params: Mapping[str, Any]) -> Mapping[str, Question]:
-    options = params.get("member_options")
-    if not isinstance(options, Mapping) or not (
-        2 <= len(options) <= MAX_CHOICE_OPTIONS
-    ):
-        raise ValueError("skills.suggest.bio requires 2–255 member_options")
-    return {
-        "best_member": Choice(
-            instructions=(
-                "Which of these bioSkills recipes, if any, is the right one to "
-                "load for the user's request in state.request? Choose none if "
-                "none of them fit."
-            ),
-            options=dict(options),
-        )
-    }
-
-
-def _bio_policy(
-    answers: Mapping[str, Answer], _params: Mapping[str, Any]
-) -> Literal["ok", "uncertain"]:
-    answer = answers.get("best_member")
-    if answer is None or answer.kind != "choice":
-        return "uncertain"
-    if str(answer.value) == NONE:
-        return "uncertain"
-    return "ok"
 
 
 def _fit_questions(params: Mapping[str, Any]) -> Mapping[str, Question]:
@@ -358,14 +296,6 @@ def _register() -> None:
         policy_version=shared,
     )
     register_template(
-        TEMPLATE_ID_BIO,
-        TEMPLATE_VERSION,
-        _bio_questions,
-        _bio_policy,
-        purpose=PURPOSE,
-        policy_version=shared,
-    )
-    register_template(
         TEMPLATE_ID_FIT,
         TEMPLATE_VERSION,
         _fit_questions,
@@ -384,31 +314,6 @@ def _versions_map(catalog: SuggestCatalog, names: Sequence[str]) -> dict[str, st
         candidate = catalog.by_name.get(name)
         out[name] = candidate.version if candidate is not None else ""
     return out
-
-
-def _area_option_text(area: AreaBucket) -> str:
-    return clip_text(f"{area.label}. {area.description}", MAX_DESCRIPTION_CHARS)
-
-
-def _pick_bio_members(
-    catalog: SuggestCatalog,
-    ranked_areas: Sequence[tuple[str, float]],
-) -> list[str]:
-    by_id = {area.area_id: area for area in catalog.areas}
-    picked: list[str] = []
-    seen: set[str] = set()
-    for area_id, _prob in ranked_areas[:TOP_AREAS]:
-        area = by_id.get(area_id)
-        if area is None:
-            continue
-        for name in area.members:
-            if name in seen or name not in catalog.by_name:
-                continue
-            seen.add(name)
-            picked.append(name)
-            if len(picked) >= MAX_BIO_MEMBERS:
-                return picked
-    return picked
 
 
 def _suggestion(
@@ -494,18 +399,9 @@ def suggest(
     )
     truncated = truncated or trunc_best
 
-    area_body = {area.area_id: _area_option_text(area) for area in catalog.areas}
-    area_options, trunc_area = cap_choice_options(
-        area_body, none_key=NONE_OF_THESE, none_desc=NOT_BIO_DESC
-    )
-    truncated = truncated or trunc_area
-
     fanout_params: dict[str, Any] = {
         "best_skill_options": best_options,
-        "bio_area_options": area_options,
-        "candidate_versions": _versions_map(
-            catalog, list(best_options) + list(area_options)
-        ),
+        "candidate_versions": _versions_map(catalog, list(best_options)),
     }
     first = run(
         purpose=PURPOSE,
@@ -532,76 +428,20 @@ def suggest(
         return finish("ok")
 
     best_answer = first.answers.get("best_skill")
-    area_answer = first.answers.get("bio_area")
-    curated_ranked = _rank_choice(best_answer, exclude={NONE_OF_THESE, BIOSKILLS_ID})
+    curated_ranked = _rank_choice(best_answer, exclude={NONE_OF_THESE})
     collection_ids = {item.name for item in catalog.collections}
     curated_ranked = [item for item in curated_ranked if item[0] not in collection_ids]
-    best_probs = _choice_probs(best_answer)
-    p_bioskills = float(best_probs.get(BIOSKILLS_ID, 0.0))
-    selected = ""
-    if best_answer is not None and best_answer.kind == "choice":
-        selected = str(best_answer.value)
-
-    bio_ranked: list[tuple[str, float]] = []
-    need_expand = (
-        bound >= 2
-        and catalog.areas
-        and (selected == BIOSKILLS_ID or p_bioskills >= BIO_EXPAND)
-    )
-    if need_expand:
-        area_ranked = _rank_choice(area_answer, exclude={NONE_OF_THESE, NONE})
-        member_names = _pick_bio_members(catalog, area_ranked)
-        member_body = {
-            name: clip_text(catalog.by_name[name].description, MAX_DESCRIPTION_CHARS)
-            for name in member_names
-            if name in catalog.by_name
-        }
-        member_options, trunc_members = cap_choice_options(
-            member_body, none_key=NONE, none_desc=NONE_DESC
-        )
-        truncated = truncated or trunc_members
-        if member_options:
-            second = run(
-                purpose=PURPOSE,
-                template_id=TEMPLATE_ID_BIO,
-                state=state,
-                params={
-                    "member_options": member_options,
-                    "candidate_versions": _versions_map(catalog, list(member_options)),
-                },
-                scope=scope,
-            )
-            requests += 1
-            charge(second)
-            if second.status == "unavailable":
-                return finish("unavailable", error_code=second.error_code)
-            if second.status == "disabled":
-                return finish("disabled")
-            bio_ranked = _rank_choice(
-                second.answers.get("best_member"), exclude={NONE, NONE_OF_THESE}
-            )
 
     if bound < 3:
         suggestions = []
-        # A two-request budget includes collection expansion. Preserve those
-        # member results even when the caller does not request a fit pass.
-        ranked = sorted(
-            curated_ranked + bio_ranked, key=lambda item: (-item[1], item[0])
-        )
-        for name, prob in ranked[:MAX_SUGGESTIONS]:
-            stage = (
-                "bioskills"
-                if catalog.by_name.get(name) is not None
-                and catalog.by_name[name].collection
-                else "curated"
-            )
+        for name, prob in curated_ranked[:MAX_SUGGESTIONS]:
             suggestions.append(
                 _suggestion(
                     name=name,
                     p_fit=prob,
                     choice_prob=prob,
                     confidence=prob,
-                    stage=stage,
+                    stage="curated",
                     reason_fields=["description"],
                 )
             )
@@ -611,7 +451,7 @@ def suggest(
 
     fit_names: list[str] = []
     seen: set[str] = set()
-    for name, _prob in curated_ranked[:TOP_CURATED_FIT] + bio_ranked[:TOP_BIO_FIT]:
+    for name, _prob in curated_ranked[:TOP_CURATED_FIT]:
         if name in seen or name not in catalog.by_name:
             continue
         seen.add(name)
@@ -647,14 +487,11 @@ def suggest(
         return finish("disabled")
 
     choice_lookup = dict(curated_ranked)
-    choice_lookup.update(bio_ranked)
     suggestions = []
     for name in fit_names:
         p_fit = _noul_value(third.answers, f"fits::{name}")
         if p_fit is None or p_fit < FIT:
             continue
-        candidate = catalog.by_name[name]
-        stage = "bioskills" if candidate.collection else "curated"
         choice_prob = float(choice_lookup.get(name, 0.0))
         suggestions.append(
             _suggestion(
@@ -662,7 +499,7 @@ def suggest(
                 p_fit=p_fit,
                 choice_prob=choice_prob,
                 confidence=max(p_fit, choice_prob),
-                stage=stage,
+                stage="curated",
                 reason_fields=["description", "skill_md_head"],
             )
         )
@@ -674,11 +511,8 @@ def suggest(
 
 
 __all__ = [
-    "BIO_EXPAND",
-    "BIOSKILLS_ID",
     "FIT",
     "GATE",
-    "MAX_BIO_MEMBERS",
     "MAX_CHOICE_OPTIONS",
     "MAX_REQUESTS",
     "MAX_SUGGESTIONS",
@@ -688,7 +522,6 @@ __all__ = [
     "PURPOSE",
     "SKILL_MD_HEAD_CHARS",
     "TEMPLATE_ID",
-    "TEMPLATE_ID_BIO",
     "TEMPLATE_ID_FIT",
     "TEMPLATE_VERSION",
     "AreaBucket",
@@ -698,7 +531,6 @@ __all__ = [
     "clip_text",
     "empty_payload",
     "is_explicit_request",
-    "load_area_index",
     "policy_version",
     "suggest",
 ]

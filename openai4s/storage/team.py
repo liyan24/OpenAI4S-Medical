@@ -1,6 +1,6 @@
 """Team-mode identity storage: users, login sessions, and the audit log.
 
-This backs `OPENAI4S_TEAM_MODE` (docs/team-server-plan.md M1). Three tables,
+This backs `OPENAI4S_TEAM_MODE`. Three tables,
 all additive — no existing table changes shape, so single-user installs are
 untouched (INV-1):
 

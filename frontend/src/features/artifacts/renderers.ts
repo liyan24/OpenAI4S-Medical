@@ -23,7 +23,6 @@ import {
   scientificRenderers,
   type GenomeFeature,
   type LatexBlock,
-  type MolfileModel,
 } from "./catalog";
 import { renderSheet } from "./sheet";
 import { renderHtmlPreview } from "./preview";
@@ -337,139 +336,6 @@ export function renderGenomeTrack(container: HTMLElement, a: ArtifactRow, url: s
     .catch(() => rendererFailure(container, a, url));
 }
 
-function chemistryElementColor(element: string): string {
-  return (
-    ({
-      C: "#38434f",
-      N: "#2563eb",
-      O: "#dc2626",
-      S: "#ca8a04",
-      P: "#ea580c",
-      F: "#16a34a",
-      CL: "#16a34a",
-      BR: "#9a3412",
-      I: "#7e22ce",
-      H: "#64748b",
-    } as Record<string, string>)[String(element || "").toUpperCase()] || "#475569"
-  );
-}
-
-function molecule2dSvg(model: MolfileModel | null | undefined): SVGElement | null {
-  if (!model || !model.atoms.length) return null;
-  const xs = model.atoms.map((atom) => atom.x);
-  const ys = model.atoms.map((atom) => atom.y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  if (model.atoms.length > 1 && Math.abs(maxX - minX) < 1e-8 && Math.abs(maxY - minY) < 1e-8) {
-    return null;
-  }
-  const width = 900,
-    height = 520,
-    pad = 64;
-  const sx = Math.max(1e-6, maxX - minX);
-  const sy = Math.max(1e-6, maxY - minY);
-  const scale = Math.min((width - pad * 2) / sx, (height - pad * 2) / sy);
-  const usedW = sx * scale;
-  const usedH = sy * scale;
-  const point = (atom: { x: number; y: number }) => ({
-    x: (width - usedW) / 2 + (atom.x - minX) * scale,
-    y: height - ((height - usedH) / 2 + (atom.y - minY) * scale),
-  });
-  const svg = svgElement("svg", {
-    viewBox: `0 0 ${width} ${height}`,
-    role: "img",
-    "aria-label": model.title || "2D molecule",
-  });
-  model.bonds.forEach((bond) => {
-    const p1 = point(model.atoms[bond.a] || { x: 0, y: 0 });
-    const p2 = point(model.atoms[bond.b] || { x: 0, y: 0 });
-    const dx = p2.x - p1.x;
-    const dy = p2.y - p1.y;
-    const length = Math.max(1, Math.hypot(dx, dy));
-    const nx = (-dy / length) * 4;
-    const ny = (dx / length) * 4;
-    const count = Math.max(1, Math.min(3, bond.order));
-    for (let index = 0; index < count; index++) {
-      const offset = index - (count - 1) / 2;
-      svg.appendChild(
-        svgElement("line", {
-          x1: p1.x + nx * offset,
-          y1: p1.y + ny * offset,
-          x2: p2.x + nx * offset,
-          y2: p2.y + ny * offset,
-          class: "chem-bond",
-        }),
-      );
-    }
-  });
-  model.atoms.forEach((atom) => {
-    const p = point(atom);
-    svg.appendChild(svgElement("circle", { cx: p.x, cy: p.y, r: 13, class: "chem-atom-bg" }));
-    const label = svgElement("text", {
-      x: p.x,
-      y: p.y + 5,
-      class: "chem-atom",
-      fill: chemistryElementColor(atom.element),
-      "text-anchor": "middle",
-    });
-    label.textContent = atom.element;
-    svg.appendChild(label);
-  });
-  return svg;
-}
-
-export function renderChemistry2D(container: HTMLElement, a: ArtifactRow, url: string): void {
-  if (readWorkbenchFlag()) {
-    const bar = el("div", "wb-ketcher-bar");
-    const open = el("button", "solid-btn small", translate("wb.ketcher.edit"));
-    open.onclick = () => {
-      callWindow("openKetcher", a);
-    };
-    bar.appendChild(open);
-    container.appendChild(bar);
-  }
-  fetchArtifactText(url)
-    .then((text) => {
-      if (!container.isConnected) return;
-      const runtime = scientificRenderers();
-      const model = runtime && runtime.parseMolfile(text);
-      const drawing = molecule2dSvg(model || null);
-      const wrap = el("div", "chemistry-view");
-      if (drawing && model) {
-        const head = el(
-          "div",
-          "bio-summary",
-          `${model.title} · ${model.atoms.length} atoms · ${model.bonds.length} bonds`,
-        );
-        wrap.appendChild(head);
-        wrap.appendChild(drawing);
-      } else {
-        wrap.appendChild(el("div", "renderer-note", translate("viewer.chem.fallback")));
-        const smiles = runtime ? runtime.smilesLines(text) : [];
-        if (/\.(smi|smiles)$/i.test(String(a.filename || "")) && smiles.length) {
-          const list = el("div", "smiles-list");
-          smiles.forEach((item) => {
-            const row = el("div", "smiles-row");
-            row.appendChild(el("span", "smiles-name", item.name));
-            row.appendChild(el("code", "smiles-code", item.smiles));
-            list.appendChild(row);
-          });
-          wrap.appendChild(list);
-        }
-      }
-      const details = el("details", "chem-source");
-      details.appendChild(el("summary", null, translate("viewer.chem.source")));
-      const pre = el("pre");
-      pre.textContent = text.slice(0, 300000);
-      details.appendChild(pre);
-      wrap.appendChild(details);
-      container.appendChild(wrap);
-    })
-    .catch(() => rendererFailure(container, a, url));
-}
-
 export function renderLatexArtifact(container: HTMLElement, a: ArtifactRow, url: string): void {
   fetchArtifactText(url)
     .then((text) => {
@@ -493,7 +359,7 @@ export function renderLatexArtifact(container: HTMLElement, a: ArtifactRow, url:
         node.textContent = block.text;
         preview.appendChild(node);
       });
-      if (!blocks.length) preview.appendChild(el("div", "renderer-note", translate("viewer.chem.fallback")));
+      if (!blocks.length) preview.appendChild(el("div", "renderer-note", translate("viewer.renderer.error")));
       const source = el("pre", "renderer-source latex-source");
       source.textContent = text.slice(0, 500000);
       source.classList.add("hidden");
@@ -565,21 +431,6 @@ function renderHtmlPreviewGlue(content: HTMLElement, a: ArtifactRow): void {
   if (readWorkbenchFlag()) callWindow("renderLocatorComments", content, a, "html");
 }
 
-function renderMolecule3dGlue(content: HTMLElement, url: string, nm: string): void {
-  if (runIsland("molecule", content, url, nm)) return;
-  fetchArtifactText(url)
-    .then((text) => {
-      if (!content.isConnected) return;
-      const pre = el("pre");
-      pre.style.padding = "16px";
-      pre.textContent = text.slice(0, 8000);
-      content.appendChild(pre);
-    })
-    .catch(() => {
-      /* F-18 3Dmol island not mounted; bytes still downloadable via chrome */
-    });
-}
-
 export function renderArtifactDescriptor(
   body: HTMLElement,
   a: ArtifactRow,
@@ -614,12 +465,9 @@ export function renderArtifactDescriptor(
   shell.appendChild(content);
   body.appendChild(shell);
   const url = artUrl(a);
-  const nm = String(a.filename || "").toLowerCase();
   if (rendererId === "image") renderImageGlue(content, a, url);
   else if (rendererId === "pdf") renderPdfGlue(content, a, url);
   else if (rendererId === "html-preview") renderHtmlPreviewGlue(content, a);
-  else if (rendererId === "molecule-3d") renderMolecule3dGlue(content, url, nm);
-  else if (rendererId === "chemistry-2d") renderChemistry2D(content, a, url);
   else if (rendererId === "genome-track") renderGenomeTrack(content, a, url);
   else if (rendererId === "sequence") renderSequenceArtifact(content, a, url);
   else if (rendererId === "msa") renderAlignmentArtifact(content, a, url);
@@ -636,9 +484,8 @@ export function renderArtifactDescriptor(
  * A descriptor paints only while this call's loading row is still in the
  * document. The guard used to be a counter on `body`, but `renderViewer`
  * builds a fresh body every time, so a late descriptor for the previous
- * artifact always matched its own counter and ran its glue: molecule()
- * tore down the 3Dmol viewer now showing, and the image glue dropped the
- * annotation draft being written. The row detaches with its body, and when
+ * artifact always matched its own counter and ran its glue, dropping state
+ * such as the image annotation draft being written. The row detaches with its body, and when
  * any later render (or another modal) clears a reused body.
  */
 export function renderArtifactBody(body: HTMLElement, a: ArtifactRow): void {

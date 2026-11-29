@@ -183,58 +183,6 @@ def test_dataset_projection_never_serializes_private_or_complex_fields():
     assert out["dataset"]["undisclosed_field_count"] == 5
 
 
-@pytest.mark.stubbed_backend
-def test_the_real_import_envelope_shows_every_declared_identity():
-    """Project what `science_import_dataset` actually records, not a hand copy.
-
-    Hand-written dataset dicts used short keys and no declared checksum, which
-    is how every Zenodo `md5:<hex>` and six of the fourteen PaRoutes file keys
-    (`uspto_rxn_n5_unique_templates.hdf5` …) shipped as `<redacted:…>`: the
-    whole-value opacity rule reads a long, space-free, letter-and-digit string
-    as a credential. This runs the captured record through the real resolver.
-    """
-    import hashlib
-    from pathlib import Path
-
-    from openai4s.host.datasets import resolve_selection, validate_selection
-    from openai4s.host.science import ScienceConnectorService
-
-    fixture = Path(__file__).parent / "fixtures/zenodo/record-6275421.json"
-    row = json.loads(fixture.read_text(encoding="utf-8"))["hits"]["hits"][0]
-    raw = json.dumps(row).encode()
-    service = ScienceConnectorService(
-        lambda *_args: {
-            "content": raw.decode(),
-            "raw_sha256": hashlib.sha256(raw).hexdigest(),
-            "raw_bytes": len(raw),
-        }
-    )
-    assert len(row["files"]) == 14
-    for item in row["files"]:
-        source = resolve_selection(
-            validate_selection("6275421", item["key"]),
-            expected_size=item["size"],
-            expected_checksum=item["checksum"],
-            timeout=30,
-            service=service,
-        )
-        # What the import tool adds once the bytes are verified.
-        local = hashlib.sha256(item["key"].encode()).hexdigest()
-        source["dataset"].update(
-            file_verification="size_and_source_checksum_verified",
-            local_sha256=local,
-            downloaded_bytes=item["size"],
-        )
-        dataset = public_source(json.dumps(source), artifact_sha256=local)["dataset"]
-        assert "redacted_fields" not in dataset, (item["key"], dataset)
-        assert dataset["file_key"] == item["key"]
-        assert dataset["declared_checksum"] == item["checksum"]
-        assert dataset["record_doi"] == "10.5281/zenodo.6275421"
-        assert dataset["concept_doi"] == "10.5281/zenodo.6275420"
-        assert dataset["local_sha256"] == local
-        assert dataset["declared_license"] == "cc-by-4.0"
-
-
 @pytest.mark.parametrize(
     "field,value",
     [

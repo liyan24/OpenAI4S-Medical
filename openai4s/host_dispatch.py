@@ -1984,6 +1984,37 @@ class HostDispatcher:
 
     # dispatcher entrypoint ------------------------------------------------
     def __call__(self, method: str, args: list, *, _record: bool = True) -> Any:
+        if method in {"science_import_dataset", "project_import_file"}:
+            # OpenHisAI4S is database/knowledge-graph driven: importing local
+            # files or external datasets is not an input path. The native
+            # tools are unregistered too; this also closes the in-kernel
+            # host.* RPC path with the usual soft-fail contract.
+            return {
+                "error": (
+                    f"{method} is disabled in this deployment: data comes from "
+                    "the HIS database and the TCM knowledge graph, not from "
+                    "file or dataset imports"
+                )
+            }
+        from openai4s.proactive.execution_context import current_proactive_execution
+
+        proactive_execution = current_proactive_execution()
+        if proactive_execution is not None:
+            allowed = proactive_execution.allowed_methods
+            if allowed is not None and method not in allowed:
+                return {
+                    "error": f"mandate_denied: {method} is not allowed by this work order"
+                }
+            if method == "his_query" and args and isinstance(args[0], dict):
+                spec = dict(args[0])
+                limit = spec.get("limit")
+                if limit is None or (
+                    isinstance(limit, int)
+                    and not isinstance(limit, bool)
+                    and limit > proactive_execution.max_rows
+                ):
+                    spec["limit"] = proactive_execution.max_rows
+                    args = [spec, *args[1:]]
         control_tool = get_tool_by_host_method(method)
         dynamic_catalog = None
         handler: Callable[..., Any]
@@ -2716,6 +2747,75 @@ class HostDispatcher:
 
     def _m_session_pending_permissions(self, spec: dict | None = None) -> dict:
         return self._session_service.pending_permissions(spec or {})
+
+    # --- proactive work orders -------------------------------------------
+    def _proactive_service(self) -> Any:
+        from openai4s.proactive.models import ProactiveError
+        from openai4s.proactive.service import ProactiveService
+
+        config = getattr(self.cfg, "proactive", None)
+        if not getattr(config, "enabled", False):
+            raise ProactiveError("disabled", "proactive work orders are disabled")
+        return ProactiveService(
+            lambda: get_store(self.cfg.db_path),
+            config,
+            engine=getattr(self, "_proactive_engine", None),
+        )
+
+    def _proactive_actor(self) -> Any:
+        from openai4s.proactive.execution_context import current_proactive_execution
+
+        execution = current_proactive_execution()
+        if execution is not None:
+            return execution.actor_id
+        from openai4s.execution_principal import resolve
+
+        principal = resolve()
+        return {
+            "actor_id": principal.user_id or "local-user",
+            "admin": principal.is_admin,
+        }
+
+    def _proactive_call(self, method: str, spec: dict | None = None) -> dict:
+        try:
+            return getattr(self._proactive_service(), method)(
+                **dict(spec or {}), actor=self._proactive_actor()
+            )
+        except Exception as error:  # noqa: BLE001 - Host soft-fail contract
+            return {"error": str(error)}
+
+    def _m_proactive_status(self, spec: dict | None = None) -> dict:
+        return self._proactive_call("status", spec)
+
+    def _m_proactive_accept(self, spec: dict) -> dict:
+        keys = (
+            "decision_id",
+            "expected_policy_version",
+            "expected_trigger_sha256",
+            "mandate_ack",
+            "idempotency_key",
+        )
+        return self._proactive_call("accept", {key: spec.get(key) for key in keys})
+
+    def _m_proactive_stop(self, spec: dict) -> dict:
+        keys = ("ticket_id", "expected_revision", "reason", "idempotency_key")
+        return self._proactive_call("stop", {key: spec.get(key) for key in keys})
+
+    def _m_proactive_resume(self, spec: dict) -> dict:
+        keys = ("ticket_id", "expected_revision", "request", "idempotency_key")
+        return self._proactive_call("resume", {key: spec.get(key) for key in keys})
+
+    def _m_proactive_resolve_attention(self, spec: dict) -> dict:
+        keys = (
+            "report_id",
+            "expected_manifest_sha256",
+            "resolution",
+            "comment",
+            "idempotency_key",
+        )
+        return self._proactive_call(
+            "resolve_attention", {key: spec.get(key) for key in keys}
+        )
 
     # --- session dynamic tools -------------------------------------------
     def _m_dynamic_tool_define(self, spec: dict) -> dict:

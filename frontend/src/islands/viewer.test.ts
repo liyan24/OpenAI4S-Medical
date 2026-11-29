@@ -12,7 +12,6 @@ vi.mock("../features/sessions/chrome", () => ({ openMenu: (...args: unknown[]) =
 vi.mock("../features/artifacts/renderers", () => ({ renderArtifactBody: vi.fn() }));
 vi.mock("../features/execution/provenance", () => ({ renderProvenanceInto: vi.fn(), decorateViewerWithProvenance: vi.fn() }));
 vi.mock("../features/autocomplete/editor", () => ({ edacTeardown: vi.fn(), bindEditorAutocomplete: vi.fn() }));
-vi.mock("./mol", () => ({ molTeardown: vi.fn() }));
 vi.mock("../features/chrome/modal", () => ({ openModalEl: vi.fn() }));
 
 describe("isTextEditable (app.js:9458-9461)", () => {

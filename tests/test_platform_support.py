@@ -1,6 +1,6 @@
 """Windows is unsupported, and unsupported has to mean refused.
 
-The frozen platform matrix (docs/v02-decisions.md, 8.5) says macOS arm64
+The platform support matrix says macOS arm64
 stable, Linux beta, **Windows unsupported and fails closed**. The code did the
 first two and only warned about the third: a native Windows install printed
 "Native Windows kernels are unsupported; run OpenAI4S under WSL2" during

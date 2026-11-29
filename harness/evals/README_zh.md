@@ -13,10 +13,8 @@
 | [`did_analysis_cases.json`](did_analysis_cases.json) | 版本化完整处理历史、预设传统／DDD／安慰剂结果，以及污染窗口、伪组、缺失／填补结果的拒绝和显式完整案例行为。 |
 | [`panel_data.py`](panel_data.py) | 用版本化合成输入执行真实面板预处理 sidecar，计分显式拟合范围的清理、编码记录、面板转换、窗口可用性、持续突变、处理状态删失与预期拒绝。运行 `python -m harness.evals.panel_data --json`；不声称验证了模型、内核或视觉判断。 |
 | [`panel_data_cases.json`](panel_data_cases.json) | 二十二个独立声明预期结果的合成案例，包括 mean／median／KNN 清理、受保护列拒绝、填补窗口排除和孤立尖峰／趋势／断档不应成为事件的情况。不包含私有数据或外部事件查询。 |
-| [`__init__.py`](__init__.py) | 导出 Action routing 和逆合成外部后端评测接口。 |
+| [`__init__.py`](__init__.py) | 导出 Action routing 评测接口。 |
 | [`action_routing.py`](action_routing.py) | 给确定性路由函数 `route_action` 打分。每条 fixture 是一份录制下来的模型回复，各代表一类任务：原生 Tool batch、Python 或 R Cell、Engine finalization、不能被当成完成信号的普通散文、不支持的 fence，以及两条优先级规则——原生 Tool batch 优先于 fence 里的 Cell，一条回复里也只路由第一个 Cell。报告给出准确率、混淆情况，以及每条 case 的通过与否。 |
-| [`retrosynthesis_backends.py`](retrosynthesis_backends.py) | 不加载模型权重，而是把版本化的外部模型响应重新送入生产响应规范化器。它评测 schema、预期成功/错误行为、预测数量、checkpoint provenance 完整度、带分数预测覆盖率，以及确定性的响应摘要。 |
-| [`retrosynthesis_backend_cases.json`](retrosynthesis_backend_cases.json) | 公开安全的合成响应 tape：一个成功的 RetroChimera 形状预测批次，以及一个禁止 checkpoint 自动下载时的拒绝结果。fixture 不包含模型权重、私有化学信息、网络结果或真实 checkpoint 路径。 |
 | [`.gitkeep`](.gitkeep) | 把目录留在 git 里，与当前有哪些计分代码无关。 |
 | [`judgment_skills.py`](judgment_skills.py) | 冻结的 Skill 推荐评测（plan §7）。离线打分 B0 词法检索和 B2 词典扩展；B1（主模型改写）、J1（只跑 `suggest` 第一次请求）和 J2（完整 `suggest`）需要 `--live`。报告 top-1 / top-3、错误推荐、无谓推荐、弃权、延迟、token 和 bootstrap 95% 置信区间，并按语言和类别分开。`--split test` 必须带与模板版本一致的 `--frozen-thresholds`。 |
 | [`judgment_skills_cases.json`](judgment_skills_cases.json) | 约 200 条 agent 撰写的中英文 query，带 gold Skill 名，按 `lang × category` 分层、种子 20260920、开发/测试各 50%。仍需人工抽检至少 20%。 |

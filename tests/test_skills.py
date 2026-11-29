@@ -101,8 +101,7 @@ def test_search_matches_by_keyword():
 
 
 def test_search_no_match_returns_empty():
-    # The pinned bioSkills corpus is broad enough to mention ordinary physics
-    # vocabulary in modeling recipes, so use deliberately nonexistent tokens.
+    # Use deliberately nonexistent tokens so no recipe can match.
     assert SkillLoader().search("zzqvorth blenxari ptuum") == []
 
 
@@ -217,22 +216,10 @@ def test_search_ignores_single_character_query_tokens():
 
 
 def test_search_does_not_rank_on_ubiquitous_bundled_tokens():
-    """The reproduced release finding, over the pinned bundled corpus.
-
-    ``bio-causal-genomics-colocalization-analysis`` -- a 35k-character recipe
-    that happens to contain every common word of the query -- ranked first for
-    a two-sample t-test query, while the recipes about statistical testing
-    ranked 10th and 13th.
-    """
-
     loader = SkillLoader()
     query = "two-sample hypothesis test t-test statistics comparison"
     names = [hit["name"] for hit in loader.search(query, limit=5)]
-    assert names[0] != "bio-causal-genomics-colocalization-analysis", names
-    assert {
-        "bio-data-visualization-statistical-annotation",
-        "bio-metabolomics-statistical-analysis",
-    } & set(names), names
+    assert "example_stats" in names, names
 
     # A tie on the curated recipe's own vocabulary resolves to the curated
     # recipe, the same way on every fresh loader.
@@ -500,39 +487,62 @@ def test_identifier_skill_uses_import_star_hint():
     assert s.import_hint.startswith("from example_stats.kernel import *")
 
 
-def test_bioskills_collection_is_discovered_but_prompt_is_compact():
-    loader = SkillLoader()
-    skills = loader.discover()
-    imported = [skill for skill in skills.values() if skill.collection == "bioskills"]
+def _collection_loader(tmp_path):
+    import json
 
-    assert len(imported) == 561
-    assert loader.get("bio-structural-biology-structure-validation") is not None
-    catalog = {row["name"]: row for row in loader.catalog()}
-    assert catalog["bio-structural-biology-structure-validation"]["collection"] == (
-        "bioskills"
+    from openai4s.config import Config
+
+    root = tmp_path / "skills"
+    collection = root / "bundle"
+    collection.mkdir(parents=True)
+    (collection / "COLLECTION.json").write_text(
+        json.dumps(
+            {
+                "id": "bundle",
+                "prompt_line": "Example collection: {count} recipes available on demand.",
+            }
+        ),
+        "utf-8",
     )
-    assert catalog["example_stats"]["collection"] is None
+    for directory, declared, body in (
+        ("member-one", "declared-one", "alpha validation R-free"),
+        ("member-two", "member-two", "beta processing"),
+    ):
+        skill = collection / directory
+        skill.mkdir()
+        (skill / "SKILL.md").write_text(
+            f"---\nname: {declared}\ndescription: {body}\n---\n{body}\n",
+            "utf-8",
+        )
+    return SkillLoader(cfg=Config(data_dir=tmp_path / "data", skills_dir=root))
+
+
+def test_collection_is_discovered_but_prompt_is_compact(tmp_path):
+    loader = _collection_loader(tmp_path)
+    skills = loader.discover()
+    imported = [skill for skill in skills.values() if skill.collection == "bundle"]
+
+    assert len(imported) == 2
+    assert loader.get("declared-one") is not None
+    catalog = {row["name"]: row for row in loader.catalog()}
+    assert catalog["declared-one"]["collection"] == "bundle"
     context = loader.system_context()
-    assert "bioSkills collection: 561 pinned third-party" in context
-    assert "For ANY bioinformatics task, search this collection" in context
-    assert "using English method, tool, data-type" in context
-    assert "bio-structural-biology-structure-validation:" not in context
+    assert "Example collection: 2 recipes available on demand" in context
+    assert "declared-one:" not in context
 
 
-def test_bioskills_exact_load_search_and_scoped_prompt():
-    loader = SkillLoader()
-    name = "bio-structural-biology-structure-validation"
+def test_collection_exact_load_search_and_scoped_prompt(tmp_path):
+    loader = _collection_loader(tmp_path)
+    name = "declared-one"
 
     assert "R-free" in loader.get(name).doc
-    hits = loader.search("MolProbity R-free predicted structure validation", limit=3)
+    hits = loader.search("alpha validation R-free", limit=3)
     assert name in {hit["name"] for hit in hits}
 
-    # A scoped specialist gets the collapsed line too, with the count of what
-    # IT may load -- not 561, and not one summary line per permitted recipe.
     scoped = loader.system_context(only=frozenset({name}))
     assert f"- {name}:" not in scoped
-    assert "bioSkills collection: 1 pinned third-party" in scoped
-    assert len(scoped) < 10_000, "a scoped prompt must not re-expand the corpus"
+    assert "Example collection: 1 recipes available on demand" in scoped
+    assert len(scoped) < 10_000
 
 
 def test_a_wide_search_loses_detail_rather_than_hits():
@@ -614,15 +624,6 @@ def test_a_wide_search_loses_detail_rather_than_hits():
 
 
 def test_a_specialist_still_retrieves_its_own_skills():
-    """The allowlist filters inside the ranking, not after the slice.
-
-    `SkillService.search` used to take the loader's global top 5 and drop the
-    names the specialist could not see. Over the smaller curated catalog that was "ask
-    for 5, get 3". With 561 collection recipes in the same lexical index the
-    top 5 can be entirely third-party, so a child whose allowlist is its whole
-    reason to exist retrieved nothing at all.
-    """
-
     import tempfile
     from pathlib import Path
 
@@ -633,15 +634,12 @@ def test_a_specialist_still_retrieves_its_own_skills():
     cfg.ensure_dirs()
     service = SkillService(cfg)
     service.loader.discover()
-    allowed = ["rfdiffusion", "proteinmpnn"]
-    if any(service.loader.get(name) is None for name in allowed):
-        pytest.skip("the curated protein-design Skills are not present")
+    allowed = ["example_stats", "evaluate-model"]
     service.set_allowed_skills(allowed)
 
-    # Ranked 6th and 13th globally, so both are past a global top-5 slice.
     for query in (
-        "protein structure prediction and design pipeline",
-        "alphafold structure prediction of a complex",
+        "zscore mean quantile descriptive statistics",
+        "evaluate a model against a benchmark",
     ):
         names = [hit["name"] for hit in service.search({"query": query, "limit": 5})]
         assert names, f"a specialist retrieved nothing for {query!r}"
@@ -649,39 +647,17 @@ def test_a_specialist_still_retrieves_its_own_skills():
 
 
 def test_a_curated_skill_is_still_retrievable_by_its_own_query():
-    """561 full-text bodies must not push a curated recipe out of reach.
-
-    Rank 1 is not asserted -- a longer, keyword-dense collection document can
-    legitimately edge one out -- but a recipe that does not survive into the
-    result set at all is one the agent cannot use.
-    """
-
     loader = SkillLoader()
     loader.discover()
     for name, query in (
-        ("alphafold2", "alphafold2 colabfold msa protein structure prediction"),
-        ("rfdiffusion", "rfdiffusion contigs hotspot backbone generation trb"),
-        ("proteinmpnn", "proteinmpnn inverse folding backbone to sequence"),
-        ("boltz", "boltz open weights cofolding affinity"),
         ("evaluate-model", "evaluate a model against a benchmark"),
         ("example_stats", "zscore mean std quantile descriptive statistics"),
-        ("retrosynthesis_planning", "aizynthfinder retrosynthesis route dashboard"),
     ):
-        if loader.get(name) is None:
-            continue
         hits = [hit["name"] for hit in loader.search(query, limit=5)]
         assert name in hits, f"{name} fell out of the top 5 for {query!r}: {hits}"
 
 
 def test_load_refuses_a_near_miss_name_rather_than_answering_with_another_skill():
-    """`load_skill` promises one Skill's guidance BY NAME.
-
-    The unguarded fuzzy fallback answered `boltz2` with
-    `bio-ml-docking-rescoring` and `alpha-fold2` with a CRISPR screen recipe --
-    a different skill's full document under a name the caller never asked for.
-    A descriptive phrase may still match on content; a bare token may not.
-    """
-
     import tempfile
     from pathlib import Path
 
@@ -693,51 +669,22 @@ def test_load_refuses_a_near_miss_name_rather_than_answering_with_another_skill(
     service = SkillService(cfg)
     service.loader.discover()
 
-    for typo in (
-        "alpha-fold2",
-        "alpha fold2",
-        "boltz2",
-        "totally unknown",
-        "esmfold",
-    ):
+    for typo in ("alpha-fold2", "totally unknown", "esmfold"):
         assert service.load(typo) == {"error": f"no such skill: {typo!r}"}
-    # The cases the fallback exists for still resolve.
-    assert service.load("proteinMPNN")["name"] == "proteinmpnn"
-    assert service.load("retrosynthesis")["name"] == "retrosynthesis_planning"
     assert service.load("figure composer")["name"] == "figure-composer"
 
 
-def test_a_collection_skill_resolves_by_directory_and_by_declared_name():
-    """143 imported directories declare a different name than they live under.
-
-    `catalog()`, `search()`, capability state and `system_context(only=...)`
-    all key on the declared name; the loader's own map is keyed by directory.
-    Both spellings have to reach the same Skill, or an allowlist and a listing
-    disagree about what the agent may open.
-    """
-
-    loader = SkillLoader()
+def test_a_collection_skill_resolves_by_directory_and_by_declared_name(tmp_path):
+    loader = _collection_loader(tmp_path)
     skills = loader.discover()
-    mismatched = [
-        (key, skill)
-        for key, skill in skills.items()
-        if skill.collection and skill.name != key
-    ]
-    if not mismatched:
-        pytest.skip("no imported Skill declares a name other than its directory")
-    directory, skill = mismatched[0]
+    directory, skill = "member-one", skills["member-one"]
 
     assert loader.get(directory) is skill
     assert loader.get(skill.name) is skill
-    # The public identity is the declared name, on every agent-facing surface.
     catalog = {row["name"] for row in loader.catalog()}
     assert skill.name in catalog and directory not in catalog
-    # An allowlist keys on the declared name -- the collection then collapses
-    # to one line counting what this caller may actually load.
     scoped = loader.system_context(only=frozenset({skill.name}))
-    assert f"{skill.collection} collection: 1 " in scoped.replace(
-        "bioSkills", "bioskills"
-    )
+    assert "Example collection: 1 recipes available on demand" in scoped
     assert loader.system_context(only=frozenset({directory})) == ""
 
 
@@ -1209,36 +1156,6 @@ def test_catalog_qualified_imports_use_the_same_sidecar_gate(tmp_path):
                 or module_name.startswith("collection.")
             ):
                 sys.modules.pop(module_name, None)
-
-
-def test_the_pinned_collection_still_matches_its_manifest():
-    """`MANIFEST.json` is a claim until something rechecks it.
-
-    `skills/bioskills/README.md` calls it "the authoritative inventory", and
-    the tree is excluded from pre-commit and from the directory-README gate —
-    so nothing else in CI reads a single one of those 1,962 hashes. Without
-    this, the first typo fix, bad merge, or line-ending rewrite leaves the
-    manifest asserting a digest the checkout no longer has, with every gate
-    still green.
-    """
-
-    import importlib.util
-    from pathlib import Path
-
-    repo = Path(__file__).resolve().parent.parent
-    collection = repo / "skills" / "bioskills"
-    if not collection.is_dir():
-        pytest.skip("the pinned bioSkills collection is not present")
-
-    spec = importlib.util.spec_from_file_location(
-        "import_bioskills", repo / "scripts" / "import_bioskills.py"
-    )
-    assert spec is not None and spec.loader is not None
-    importer = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(importer)
-
-    problems = importer.verify_collection(collection)
-    assert problems == [], "\n".join(problems)
 
 
 if __name__ == "__main__":

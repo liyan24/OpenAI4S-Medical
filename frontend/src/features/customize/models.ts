@@ -103,10 +103,11 @@ export function sanitizeLocalModelDiscovery(payload: unknown): LocalDiscovery {
 const PROTOCOL_LABEL_KEYS: Record<string, string> = {
   chatgpt: "cust.models.protocol.openai",
   claude: "cust.models.protocol.anthropic",
-  ark: "cust.models.protocol.ark",
   gemini: "cust.models.protocol.gemini",
   openai_responses: "cust.models.protocol.openaiResponses",
 };
+
+export const HIDDEN_MODEL_PROTOCOLS = new Set(["ark", "volcengine"]);
 
 export type ProtocolOption = { value: string; label: string };
 
@@ -114,9 +115,9 @@ export function modelProtocolOptions(served: unknown): ProtocolOption[] {
   const ids: string[] = [];
   (Array.isArray(served) ? served : []).forEach((value) => {
     const id = typeof value === "string" ? value.trim().slice(0, 64) : "";
-    if (id && !ids.includes(id)) ids.push(id);
+    if (id && !HIDDEN_MODEL_PROTOCOLS.has(id) && !ids.includes(id)) ids.push(id);
   });
-  const list = ids.length ? ids : ["chatgpt", "claude", "ark"];
+  const list = ids.length ? ids : ["chatgpt", "claude", "gemini", "openai_responses"];
   return list.map((id) => ({
     value: id,
     label: tOptional(PROTOCOL_LABEL_KEYS[id] || "") || id,

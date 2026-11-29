@@ -29,7 +29,7 @@ export {
 } from "./files-index";
 export { loadArtifacts, loadProjectArtifacts, setFilesScope } from "./load";
 export { appendSheetShape, renderSheet, sheetCap, sheetShape } from "./sheet";
-export { molSvg, parseMolPoints, tileThumb } from "./thumbs";
+export { tileThumb } from "./thumbs";
 export {
   applyArtifactDeepLink,
   consumeArtifactDeepLink,
@@ -43,7 +43,6 @@ export { bootArtifacts, finishArtifactsBoot, installArtifacts } from "./boot";
 export {
   FILES_MAX_PAGE_SIZE,
   FILES_PAGE_SIZE,
-  MOL_EXT,
   TEXT_EXT,
 } from "./types";
 export type { ArtifactIndexQuery } from "./api";

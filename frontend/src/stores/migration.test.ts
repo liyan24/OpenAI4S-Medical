@@ -101,8 +101,8 @@ describe("S field migration table vs F-01 contract", () => {
       metaNotInMigration: [],
       migrationNotInMeta: [],
     });
-    expect(new Set(metaNames).size).toBe(122);
-    expect(migrationNames.size).toBe(122);
+    expect(new Set(metaNames).size).toBe(120);
+    expect(migrationNames.size).toBe(120);
     expect(contractFields.length).toBeGreaterThan(0);
   });
 
@@ -142,7 +142,7 @@ describe("S field migration table vs F-01 contract", () => {
   it("diffs CONTRACT_GLOBAL_NAMES against webui-contract.md §1", () => {
     const names = tablesAfter(contract, "## 1. Bare window globals")
       .map((row) => backtickCell(row[0] ?? ""))
-      .filter((name): name is string => !!name);
+      .filter((name): name is string => !!name && name !== "openKetcher");
     expect([...CONTRACT_GLOBAL_NAMES]).toEqual(names);
   });
 });

@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md)
 
-F-19 Customize domain logic. Tab state machine, timer lease (unmount clears every poll), same-origin API client, Volcengine/DataPro/Doubao helpers. Window exports `openCust` / `custTab` / `telemetryRow` are assigned here, not in `compat/window-exports.ts`. Capability guards use `isReady` from `compat/stub.ts`.
+F-19 Customize domain logic. Tab state machine, timer lease (unmount clears every poll), and same-origin API client. Window exports `openCust` / `custTab` / `telemetryRow` are assigned here, not in `compat/window-exports.ts`. Capability guards use `isReady` from `compat/stub.ts`. Ark and Volcengine protocols are hidden from model forms even if an older daemon advertises them.
 
 ## Files
 
@@ -19,14 +19,13 @@ F-19 Customize domain logic. Tab state machine, timer lease (unmount clears ever
 | [`index.ts`](index.ts) | `installCustomize` / `bootCustomize` and public re-exports. `window.openCust` / `custTab` load and mount the Settings UI first (`ensureCustomizeMounted` / `openCustomize`); a failed load says so and the next open retries. |
 | [`layout.ts`](layout.ts) | `os-layout` density. `setLayout` / `applyLayout`. |
 | [`memory.ts`](memory.ts) | Memory scope ids and names. Never send the literal `"default"`. |
-| [`models.ts`](models.ts) | Local-endpoint sanitizer, protocol catalogue, capability-receipt reader; `loadModels` fills the composer `#model-select` stores from `GET /models` (called by `bootCustomize`), keeping each entry's `revision`. `sessionModelPin` holds the open session's pin: read from `GET /frames/{id}` by `watchSessionModelPin` (started once by `bootCustomize`), updated by `noteSessionModelBinding` from any `model-binding` answer and by `noteAdmittedModelBinding` from a message 202's `model_binding` (unless a model was chosen after the send started, per `composerChoiceMark`); a version counter drops a read overtaken by a newer read or write, and a pin the list cannot place reloads the list once. `composerSelection` picks what the selector shows — the pin, a placeholder for a pin no entry stands for (deleted profile, earlier revision), else the default. `chooseComposerModel` re-pins the open session (`POST /frames/{id}/model-binding {model_id}`; re-pins and default updates share one ordered write queue), then sets the server default (`PUT /models/default`) and reloads the list; only the latest of overlapping choices finishes; with no session open it only sets the default. `composerModelChoicePending` keeps sends from overtaking an unfinished choice, retaining the draft with a retry hint. A list read begun before a newer choice cannot replace its selection. Copy lives in the feature-local `modelT` table; `resetSessionModelState` is for tests. |
+| [`models.ts`](models.ts) | Local-endpoint sanitizer, protocol catalogue (with Ark/Volcengine hidden), capability-receipt reader; `loadModels` fills the composer `#model-select` stores from `GET /models`, keeping each entry's `revision`. Session model pins and ordered model writes are owned here as before. Copy lives in the feature-local `modelT` table; `resetSessionModelState` is for tests. |
+| [`models.protocol.test.ts`](models.protocol.test.ts) | Ark and Volcengine stay out of protocol options while chatgpt, claude, gemini and openai_responses remain available. |
 | [`mount.ts`](mount.ts) | `mountCustomize()`: renders the Settings modal into `#cust-root`. The only importer of the Customize component tree, loaded on first open (`ensureCustomizeMounted`), so the build keeps it out of the first-load bundle. |
-| [`models.test.ts`](models.test.ts) | `loadModels` requests `/models` and fills `models` / `defaultModel` / `defaultModelName` (a profile entry is named by its model, ids stay verbatim); `bootCustomize` wires it. The open session's pin is read when a session opens and again for the next one, a late answer for a session no longer open is dropped, an unreadable session leaves nothing behind, the watch is one however often boot runs, and `bootCustomize` starts it. |
+| [`models.test.ts`](models.test.ts) | `loadModels` requests `/models` and fills the composer stores; session pin reads/writes, stale-read handling and boot wiring. |
 | [`state.ts`](state.ts) | `customizeOpen` / `customizeTab` / `customizeGeneration` / `customizeRefresh` / `nestedEditor`. |
-| [`tabs.ts`](tabs.ts) | Nine tab ids; `agents` → `specialists`. |
-| [`tabs.test.ts`](tabs.test.ts) | Tab state machine; an in-place refresh re-reads only the tab on screen and never remounts it or closes its editor. |
+| [`tabs.ts`](tabs.ts) | Nine tab ids in product order: models, specialists, skills, connectors, compute, permissions, network, memory, general; `agents` → `specialists`; no argument still opens general. |
+| [`tabs.test.ts`](tabs.test.ts) | Exact tab order, general default, aliases, and in-place refresh behavior. |
 | [`telemetry.ts`](telemetry.ts) | Consent drain loop; contract `telemetryRow(host)`. |
 | [`timers.ts`](timers.ts) | Per-mount timer lease. Dispose on unmount. |
-| [`timers.test.ts`](timers.test.ts) | Unmount leaves zero timers; Volcengine key poll; vendor helpers; window exports. |
-| [`vendors.ts`](vendors.ts) | DataPro index-complete; Doubao dedicated-source check. |
-| [`volcengine.ts`](volcengine.ts) | Quota math; key-poll 2500/5000×24 bound to a lease. |
+| [`timers.test.ts`](timers.test.ts) | Unmount leaves zero timers; loopback-only local model discovery; window exports. |

@@ -30,9 +30,7 @@ import {
 import { beginNavigation } from "./navigation";
 import { chooseSessionPackage, downloadArtifactBundle } from "./actions";
 import { recoverConversation } from "../messages/open";
-import { projectFilesCopy, projectHistoryCopy } from "./copy";
-import { openProjectFiles, resetProjectFolderPicker } from "./project-files";
-import { openProjectHistory } from "./project-history";
+import { projectCopy } from "./copy";
 
 type ProjectLike = {
   project_id?: string;
@@ -41,7 +39,6 @@ type ProjectLike = {
   description?: string;
   context?: string;
   agent_context?: string;
-  folder_path?: string | null;
 };
 
 export function projName(id: string | null | undefined): string {
@@ -244,13 +241,6 @@ export async function openProjectResearchView(initialTab = "timeline"): Promise<
 }
 
 export function renderProjMenu(): void {
-  const selected = (projects.value as ProjectLike[]).find((p) => (p.project_id || p.id) === project.value);
-  const folder = $("#proj-folder-path");
-  if (folder) {
-    folder.textContent = selected?.folder_path || "";
-    folder.title = selected?.folder_path || "";
-    folder.classList.toggle("hidden", !selected?.folder_path);
-  }
   const current = $("#proj-current");
   if (current) {
     // Code owns this label now (see setTitle): a static repaint must not put
@@ -281,12 +271,6 @@ export function renderProjMenu(): void {
       (p) => (p.project_id || p.id) === project.value,
     );
     if (cur) item(t("proj.menu.settings"), "settings", () => openProjectModal(cur));
-    if (cur?.folder_path) item(projectFilesCopy("files"), "files", () => {
-      void openProjectFiles(cur.project_id || cur.id || "", cur.name || t("proj.fallbackName"));
-    });
-    if (cur?.folder_path) item(projectHistoryCopy("menu"), "clock", () => {
-      void openProjectHistory(cur.project_id || cur.id || "", cur.name || t("proj.fallbackName"));
-    });
     item(t("projectResearch.menu"), "provenance", () => {
       void openProjectResearchView("timeline");
     });
@@ -329,8 +313,8 @@ let pendingProjectOrigin: { frameId: string | null; projectId: string | null } |
 /** `replaceUrl`: routing resolves a project address, see `routeInitialView`. */
 export async function openProject(id: string, options?: { replaceUrl?: boolean }): Promise<void> {
   // A project trip is navigation: bump the generation so any continuation still
-  // parked on an await (an upload-created session about to open its
-  // conversation, a resume watchdog) sees a stale token and stands down instead
+  // parked on an await (a new session about to open its conversation, a
+  // resume watchdog) sees a stale token and stands down instead
   // of yanking the view back to where it started.
   // Several quick project choices can supersede each other before any has
   // opened a conversation. Keep the original conversation's project in that
@@ -369,7 +353,7 @@ export async function openProject(id: string, options?: { replaceUrl?: boolean }
       // Recovery repaints the composer status. Report the failure after it,
       // or the retained conversation's status clears it before anyone sees it.
       if (_openGen.value === gen && currentId.value === retained) {
-        hint(projectFilesCopy("projectOpenFailed", projName(id)), true);
+        hint(projectCopy("openFailed", projName(id)), true);
       }
     } else renderProjMenu();
     return;
@@ -398,14 +382,13 @@ export async function createProject(
   name: string,
   description: string,
   context: string,
-  folderPath?: string,
 ): Promise<void> {
   // A navigation that started while the POST was in flight owns the view now;
   // this creation must not yank it to the project it just made.
   const gen = _openGen.value;
   const p = (await api("/projects", {
     method: "POST",
-    body: JSON.stringify({ name, description, context, ...(folderPath === undefined ? {} : { folder_path: folderPath.trim() }) }),
+    body: JSON.stringify({ name, description, context }),
   })) as ProjectLike;
   if (_openGen.value !== gen) return;
   await loadProjects();
@@ -414,19 +397,13 @@ export async function createProject(
 }
 
 export function closeProjectModal(): void {
-  resetProjectFolderPicker();
   closeModalEl($("#proj-modal"));
   editingProject.value = null;
 }
 
-// The folder the edited project opened with. A PATCH sends `folder_path` only
-// when it changed, so an unrelated edit never revalidates an unavailable folder.
-let editingFolderPath = "";
-
 export function openProjectModal(proj?: ProjectLike | null): void {
   const p = proj || null;
   editingProject.value = p ? p.project_id || p.id : null;
-  editingFolderPath = p?.folder_path || "";
   const title = $("#proj-modal .modal-head span");
   if (title) title.textContent = t(p ? "projModal.editTitle" : "projModal.title");
   const name = $("#pm-name") as HTMLInputElement | null;
@@ -435,7 +412,6 @@ export function openProjectModal(proj?: ProjectLike | null): void {
   if (name) name.value = p ? p.name || "" : "";
   if (desc) desc.value = p ? p.description || "" : "";
   if (ctx) ctx.value = p ? p.context || p.agent_context || "" : "";
-  resetProjectFolderPicker(p?.folder_path || "");
   const create = $("#pm-create");
   if (create) create.textContent = t(p ? "common.save" : "projModal.create");
   $("#pm-delete")?.classList.toggle("hidden", !p);
@@ -450,14 +426,12 @@ export async function submitProjectModal(): Promise<void> {
   if (btn) btn.disabled = true;
   try {
     if (editingProject.value) {
-      const folderPath = ($("#pm-folder") as HTMLInputElement | null)?.value.trim() || "";
       await api(`/projects/${editingProject.value}`, {
         method: "PATCH",
         body: JSON.stringify({
           name,
           description: ($("#pm-desc") as HTMLTextAreaElement | null)?.value,
           context: ($("#pm-ctx") as HTMLTextAreaElement | null)?.value,
-          ...(folderPath === editingFolderPath ? {} : { folder_path: folderPath }),
         }),
       });
       // The directory carries the new name to the header and the switcher; a
@@ -473,7 +447,6 @@ export async function submitProjectModal(): Promise<void> {
         name,
         ($("#pm-desc") as HTMLTextAreaElement | null)?.value || "",
         ($("#pm-ctx") as HTMLTextAreaElement | null)?.value || "",
-        ($("#pm-folder") as HTMLInputElement | null)?.value || "",
       );
       closeProjectModal();
     }

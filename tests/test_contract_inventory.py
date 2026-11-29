@@ -292,10 +292,6 @@ def test_the_document_spells_no_route_under_the_removed_unversioned_root(doc):
     ), "a section still says its paths are under the un-versioned root"
 
 
-#: Historical plans record what was proposed before the API was versioned.
-_HISTORICAL_DOCS = frozenset({"refactor-plan.md", "team-server-plan.md"})
-
-
 def _unversioned_route_spellings(text: str) -> list[tuple[int, str]]:
     """Gateway paths under the removed root, with their line.
 
@@ -343,11 +339,7 @@ def _unversioned_route_spellings(text: str) -> list[tuple[int, str]]:
 
 @pytest.mark.parametrize(
     "name",
-    sorted(
-        path.name
-        for path in _DOC.parent.glob("*.md")
-        if path.name not in _HISTORICAL_DOCS
-    ),
+    sorted(path.name for path in _DOC.parent.glob("*.md")),
 )
 def test_no_user_doc_spells_a_route_under_the_removed_unversioned_root(name):
     """RFD-4. b1b90ea0 moved docs/webapp-api.md to /api/v1, but

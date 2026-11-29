@@ -140,7 +140,9 @@ from openai4s.storage.permissions import (
 from openai4s.storage.permissions import PermissionRuleRepository
 from openai4s.storage.permissions import perm_match as _perm_match
 from openai4s.storage.plans import PlanRepository
+from openai4s.storage.proactive import ProactiveRepository, create_proactive_schema
 from openai4s.storage.recovery import RecoveryJournalRepository
+from openai4s.storage.routing import RoutingGraphRepository, create_routing_schema
 from openai4s.storage.session_imports import SessionImportRepository
 from openai4s.storage.settings import SettingsRepository
 from openai4s.storage.shares import SharesRepository
@@ -809,6 +811,21 @@ QUERY_DENYLIST = frozenset(
         # It is server recovery/audit state, not an agent data source.
         "completion_deliveries",
         "completion_delivery_artifacts",
+        "proactive_sources",
+        "proactive_threads",
+        "proactive_triggers",
+        "proactive_evals",
+        "proactive_decisions",
+        "proactive_mandates",
+        "proactive_tickets",
+        "proactive_assignments",
+        "proactive_subscriptions",
+        "proactive_inputs",
+        "proactive_reports",
+        "proactive_effects",
+        "proactive_outbox_receipts",
+        "proactive_policy_versions",
+        "routing_graphs",
         # SQLite's own catalogue. The denylist above protects the *contents* of
         # these tables and this one handed back their entire definition:
         # `SELECT sql FROM sqlite_master WHERE name='permission_rules'` returned
@@ -1507,6 +1524,16 @@ class Store:
             self._lock,
             clock_ms=lambda: _now_ms(),
         )
+        self.proactive = ProactiveRepository(
+            self._conn,
+            self._lock,
+            clock_ms=lambda: _now_ms(),
+        )
+        self.routing = RoutingGraphRepository(
+            self._conn,
+            self._lock,
+            clock_ms=lambda: _now_ms(),
+        )
         self._load_capability_receipt_overlays()
 
     # --- migration (add columns missing from a pre-existing DB) -----------
@@ -1686,6 +1713,8 @@ class Store:
                         self._apply_background_exec_receipts,
                     ),
                     35: ("project_source_folder", self._apply_project_source_folder),
+                    36: ("proactive_work_orders", self._apply_proactive_work_orders),
+                    37: ("routing_graphs", self._apply_routing_graphs),
                 },
             )
             if report["migrated"]:
@@ -1694,6 +1723,12 @@ class Store:
             # branch's version 35 skips this step, so make sure the (idempotent)
             # column exists either way. One table_info read of a small table.
             self._apply_project_source_folder(self._conn)
+
+    def _apply_proactive_work_orders(self, conn: sqlite3.Connection) -> None:
+        create_proactive_schema(conn)
+
+    def _apply_routing_graphs(self, conn: sqlite3.Connection) -> None:
+        create_routing_schema(conn)
 
     def _apply_project_source_folder(self, conn: sqlite3.Connection) -> None:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(projects)")}
@@ -4673,6 +4708,13 @@ class Store:
             root_frame_id=root_frame_id,
             state=state,
         )
+
+    # --- dynamic-routing execution graphs ---------------------------------
+    def save_routing_graph(self, graph: dict) -> dict:
+        return self.routing.save(graph)
+
+    def get_routing_graph(self, frame_id: str) -> dict | None:
+        return self.routing.get(frame_id)
 
     # --- plans (structured plan → approve → auto-execute) ----------------
     def _plan_row(self, row) -> dict:

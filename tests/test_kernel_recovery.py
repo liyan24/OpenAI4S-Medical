@@ -236,7 +236,7 @@ def test_collection_qualified_sidecar_event_is_recoverable():
         working_directory="/workspace",
     ).record()
     event = _sidecar_event(
-        "bioskills.collection-member.kernel", b"VALUE = 'qualified'\n", 0
+        "bundle.collection-member.kernel", b"VALUE = 'qualified'\n", 0
     )
 
     merged = merge_bootstrap_sidecar_loads(bootstrap, [event])
@@ -244,16 +244,16 @@ def test_collection_qualified_sidecar_event_is_recoverable():
     try:
         exec(
             frozen_sidecar_bootstrap_code(sidecar),
-            _frozen_policy(sidecar, collection="bioskills"),
+            _frozen_policy(sidecar, collection="bundle"),
         )
-        module = importlib.import_module("bioskills.collection-member.kernel")
+        module = importlib.import_module("bundle.collection-member.kernel")
         assert module.VALUE == "qualified"
         assert importlib.import_module("collection-member.kernel") is module
         assert merged["loaded_sidecars"][0]["module"] == sidecar.name
     finally:
-        sys.modules.pop("bioskills.collection-member.kernel", None)
-        sys.modules.pop("bioskills.collection-member", None)
-        sys.modules.pop("bioskills", None)
+        sys.modules.pop("bundle.collection-member.kernel", None)
+        sys.modules.pop("bundle.collection-member", None)
+        sys.modules.pop("bundle", None)
 
 
 def test_unicode_sidecar_event_is_recoverable():
@@ -430,17 +430,14 @@ def test_bundled_sidecar_recovery_compatibility_is_explicit():
     }
     assert {path.parent.name for path in sidecars} == catalog_sidecars
     assert "did-analysis" in catalog_sidecars
-    # These packages intentionally read mutable package resources. Their
-    # runtime import remains supported, but recovery must be marked partial
-    # until those dependent resources are frozen alongside kernel.py.
-    assert set(rejected) == {"bioprobench", "catalyst_sar_screening"}
+    assert rejected == {}
 
 
 @pytest.mark.parametrize(
     ("name", "source"),
     [
-        ("bioskills.collection-member.kernel", b"import collection-member.helper\n"),
-        ("bioskills.collection_member.kernel", b"import collection_member.helper\n"),
+        ("bundle.collection-member.kernel", b"import collection-member.helper\n"),
+        ("bundle.collection_member.kernel", b"import collection_member.helper\n"),
         ("skills.local_skill.kernel", b"from local_skill import helper\n"),
     ],
 )

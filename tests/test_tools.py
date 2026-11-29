@@ -130,11 +130,6 @@ def test_control_tool_classes_own_their_security_policy():
         "glob",
         "grep",
         "edit_file",
-        "project_list_dir",
-        "project_read_file",
-        "project_glob",
-        "project_grep",
-        "project_import_file",
         "env_setup",
         "web_search",
         "web_fetch",
@@ -144,7 +139,6 @@ def test_control_tool_classes_own_their_security_policy():
         # put to the user is the network one.
         "web_download",
         "science_search",
-        "science_import_dataset",
         "save_artifact",
         "restore_artifact_version",
         "delegate",
@@ -161,6 +155,8 @@ def test_control_tool_classes_own_their_security_policy():
         "dynamic_tool_rollback",
         "skills_rollback",
         "exec_background",
+        "proactive_accept",
+        "proactive_stop",
     }
     assert get_tool("read_text_file").secret_path({"path": "config/.env"}) == (
         "config/.env"

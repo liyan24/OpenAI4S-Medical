@@ -23,15 +23,15 @@ describe("F-19 tab state machine", () => {
 
   it("names exactly the nine visible tabs", () => {
     expect([...CUST_TABS]).toEqual([
-      "general",
-      "skills",
+      "models",
       "specialists",
+      "skills",
       "connectors",
       "compute",
       "permissions",
       "network",
       "memory",
-      "models",
+      "general",
     ]);
   });
 

@@ -16,8 +16,6 @@ from openai4s.server import gateway as gateway_mod
 from openai4s.server.artifact_workbench import (
     extract_pdf_text,
     is_benzene,
-    ketcher_assets_present,
-    ketcher_document,
     official_workbench_enabled,
     query_table,
     structure_summary,
@@ -191,7 +189,6 @@ def test_text_edit_creates_v2_and_identical_bytes_do_not(tmp_path):
 
 
 def test_benzene_structure_saves_six_carbons_and_reopens(tmp_path):
-    assert ketcher_assets_present()
     summary = structure_summary(BENZENE_MOL, "benzene.mol")
     assert is_benzene(summary)
     assert summary["carbon_count"] == 6
@@ -352,61 +349,6 @@ def test_pdf_text_scanner_accepts_balanced_strings_and_tj_kerning():
         b"%PDF-1.4\nBT (nested \\(value\\)) Tj [(hel) -20 (lo)] TJ ET"
     )
     assert pages[0]["text"] == "nested (value) hello"
-
-
-def test_ketcher_is_placeholder_off_and_real_assets_on():
-    off = ketcher_document(Config()).decode("utf-8")
-    assert "placeholder" in off.lower()
-    on = ketcher_document(
-        Config(roadmap_features=RoadmapFeatureFlags(stage9_artifact_workbench=True)),
-        {"artifact_id": ["art-1"]},
-    ).decode("utf-8")
-    lowered = on.lower()
-    assert "placeholder" not in lowered
-    assert "openai4s-artifact" in lowered
-    assert "ketcher-core" in lowered
-    assert "ketcher.js" in lowered
-    assert "3.7.0" in on
-    assert (
-        Path(ketcher_document.__globals__["KETCHER_VENDOR"])
-        / "static"
-        / "js"
-        / "main.8617f334.js"
-    ).is_file()
-
-
-def test_the_ketcher_page_carries_no_inline_script():
-    """The editor's own code has to be a same-origin file, not inline source.
-
-    The shared CSP is `script-src 'self' 'wasm-unsafe-eval'` with no hash and
-    no nonce, so the inline `<script>` this document used to carry was refused
-    outright: the frame rendered its chrome and the editor never initialized.
-    The artifact id rides a data attribute for the same reason -- it is data,
-    and it should not be interpolated into executable source.
-
-    Inventoried with the real HTML parser rather than a tag regex: this test
-    asserts an *absence*, so a pattern that misses `<SCRIPT>` -- or a tag split
-    across a newline -- would report the very thing it exists to catch as
-    fixed. `HTMLParser` lower-cases tag names for free.
-    """
-    from tests.test_security_headers import _ScriptInventory
-
-    document = ketcher_document(
-        Config(roadmap_features=RoadmapFeatureFlags(stage9_artifact_workbench=True)),
-        {"artifact_id": ["art-1"]},
-    ).decode("utf-8")
-
-    inventory = _ScriptInventory()
-    inventory.feed(document)
-    inventory.close()
-
-    assert None not in inventory.sources, "an inline <script> cannot be authorized"
-    assert inventory.sources == ["/static/ketcher-page.js"]
-    assert 'data-artifact-id="art-1"' in document
-    assert (
-        Path(ketcher_document.__globals__["KETCHER_VENDOR"]).parents[1]
-        / "ketcher-page.js"
-    ).is_file()
 
 
 def test_workbench_routes_are_forbidden_when_the_flag_is_off(tmp_path):

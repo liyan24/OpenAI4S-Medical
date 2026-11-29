@@ -33,6 +33,11 @@ from openai4s.telemetry.collector import (
 
 _HOST = "log.openai4s.org"
 
+# The sandbox exports http_proxy/https_proxy. urllib would otherwise send even
+# loopback requests to that proxy, which answers 403 for every test below. This
+# opener bypasses proxies explicitly so the collector is what gets tested.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 
 @pytest.fixture
 def server():
@@ -55,7 +60,7 @@ def _post(port, body, *, host=_HOST, path="/v1/events"):
         headers={"Host": host, "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with _OPENER.open(req, timeout=3) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read()
@@ -166,7 +171,7 @@ def test_a_get_is_not_a_way_in(server):
         f"http://127.0.0.1:{port}/v1/events", headers={"Host": _HOST}
     )
     try:
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with _OPENER.open(req, timeout=3) as resp:
             code = resp.status
     except urllib.error.HTTPError as exc:
         code = exc.code
@@ -190,7 +195,7 @@ def test_an_oversized_body_is_refused_by_the_declared_length(server):
         headers={"Host": _HOST, "Content-Length": str(MAX_BODY_BYTES + 1)},
     )
     try:
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with _OPENER.open(req, timeout=3) as resp:
             code = resp.status
     except urllib.error.HTTPError as exc:
         code = exc.code

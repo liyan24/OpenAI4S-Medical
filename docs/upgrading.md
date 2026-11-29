@@ -2,12 +2,42 @@
 
 [中文说明](upgrading_zh.md)
 
-An install that is already on 0.3.0 reads the next section before the first
+An install that is already on 0.3.0 reads the next sections before the first
 start of the next release. A database still on 0.2.x is migrated by the next
-release straight to schema 35 in one open: read the later section for the
-steps up to schema 32 and the next section for 33 through 35.
+release straight to schema 37 in one open: read the later section for the
+steps up to schema 32 and the following sections for 33 through 37.
 
-## Upgrading to the next release (schema 32 → 35)
+## Upgrading from schema 36 to 37
+
+Stop the daemon and back up the whole data directory before starting the release that contains schema 37. Copy artifacts, logs, the access token, and any SQLite WAL/journal files as well as `openai4s.db`:
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v37
+```
+
+This release moves the database to schema **37**. The first command that opens the database applies `routing_graphs` in one transaction and records version 37. It adds the `routing_graphs` table for dynamic model/expert/Skill execution graphs without changing existing research data. Graph rows contain task text, node/edge state, and exact Artifact version references. The new table is denied to agent SQL and is removed with its owning session. A failed migration rolls back to schema 36. Reopening after a successful upgrade performs no further work. Downgrade to the previous release is not supported.
+
+## Upgrading from schema 35 to 36
+
+Stop the daemon and back up the whole data directory before starting the
+release that contains schema 36. Copy artifacts, logs, the access token, and
+any SQLite WAL/journal files as well as `openai4s.db`:
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v36
+```
+
+This release moves the database to schema **36**. The first command that opens the database applies `proactive_work_orders` in
+one transaction and records version 36. It adds the 14 proactive work-order
+tables and their indexes without changing existing research data. All of the
+new tables are denied to agent SQL. Proactive automation remains disabled by
+default; completing the migration does not start polling, evaluation, or
+assignments. A failed migration rolls back to schema 35. Reopening after a
+successful upgrade performs no further work. Downgrade to the previous release is not supported.
+
+## Upgrading from schema 32 to 35
 
 Schema 33 rewrites judge audit rows that are already stored, and a successful
 migration then deletes its own pre-upgrade copy. That copy is not a way back
@@ -165,8 +195,8 @@ These limits match [security.md](security.md) and stay for a later version:
   HTTP 500. `restart_kernel` on a live worker reports success, and the next
   Cell is refused. A pending environment change applied at the start of an
   Agent turn fails that turn.
-- Recovery replay, the Jupyter bridge, and benchmark steps let
-  `EgressBoundaryUnavailable` propagate as an ordinary error.
+- Recovery replay and benchmark steps let `EgressBoundaryUnavailable`
+  propagate as an ordinary error.
 - A cluster allocation is released the first time a Cell is refused for this
   boundary.
 - A delegated sub-agent inside the Web daemon may write the refusal line to
@@ -215,8 +245,8 @@ results still store a digest.
 
 The original text can remain outside that row. The places listed in
 [security.md](security.md) are the rollback journal or a WAL file, free
-pages, a backup you took yourself, `openai4s_tape.json` written while
-`OPENAI4S_RECORD_TAPE` is set, a session package exported before the upgrade,
+pages, a backup you took yourself, a legacy `openai4s_tape.json` written by
+an older version, a session package exported before the upgrade,
 and `openai4s.db.v32.bak` until a successful migration deletes it. This build
 leaves `journal_mode` on the rollback journal. Stop the daemon and run
 `VACUUM`, as in the schema section, when free-page bytes have to be gone.
@@ -482,6 +512,3 @@ and every daemon requires its access token, including one bound to
   upgrades the data directory on first launch, so back up first. The v0.2.0 app
   still opens a 0.2.x data directory, but section 2 applies to it: do not point
   it at a data directory that 0.3.0 has upgraded.
-* **Skills installer.** The npm package `@pku-yuangroup/openai4s-skills@0.2.0`
-  stays installable and contains 603 Skills. The repository and the 0.3.0 wheel
-  carry 604.

@@ -634,8 +634,7 @@ OpenAI4S $VERSION — first launch on Linux ($ARCH)
    refuse to run at all without one.
 
 4. The Python science stack is bundled and works offline:
-   numpy/pandas/scipy/matplotlib/scikit-learn, plus rdkit (cheminformatics),
-   scanpy + the single-cell stack, umap, and numba. No API key is shipped.
+   numpy/pandas/scipy/matplotlib/scikit-learn. No API key is shipped.
 
    The R kernel is NOT bundled. To add it, install micromamba/mamba/conda, then:
 

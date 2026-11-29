@@ -34,8 +34,7 @@ the private process in [`SECURITY.md`](SECURITY.md).
    when the blocker is outside the codebase, like a registry account or a
    machine — belongs there with a "done when" line. A loose end recorded only
    in a code comment or a merged PR description is a loose end nobody will find
-   again. Planned work with a status still lives in
-   [`docs/next-version-progress.md`](../docs/next-version-progress.md).
+   again.
 
 ## Harness invariants
 

@@ -119,12 +119,6 @@ _DECLARED: dict[str, str] = {
         "connections register only the live socket so one wall-clock watchdog "
         "can interrupt connect, TLS, response headers, and body reads."
     ),
-    "openai4s/benchmark/acceptance.py": (
-        "the Stage 0 Ketcher acceptance probe drives the public production "
-        "Gateway through one explicit 127.0.0.1 HTTP request in an isolated "
-        "child/data directory; its browser and benchmark contracts reject "
-        "external requests and record zero external network calls."
-    ),
 }
 
 
@@ -188,15 +182,13 @@ def test_every_declaration_states_a_reason():
 
 
 def test_the_surface_is_small_enough_to_review():
-    """Fourteen modules is reviewable. If this fails, the question is not how to
+    """Thirteen modules is reviewable. If this fails, the question is not how to
     raise the bound -- it is why the surface grew.
 
     It grew from eleven for two explicit reasons, recorded rather than left to
     archaeology. `kernel/worker.py` dials back to the daemon when a scheduler
-    places it on a compute node (M3b-1). `benchmark/acceptance.py` makes one
-    literal-loopback request to an isolated production Gateway for the Stage 0
-    Ketcher route contract. Neither address comes from a cell or model, and the
-    latter's benchmark/browser contracts reject external network traffic.
+    places it on a compute node (M3b-1). The Ketcher acceptance probe's
+    loopback request left the surface when that probe was deleted.
 
     It grew from thirteen for `judgment/typesafe.py`: the experimental TypeSafe
     System One client. One bounded POST to a fixed origin, modelled on
@@ -263,11 +255,9 @@ _SKILLS = Path(__file__).resolve().parent.parent / "skills"
 #: `user_agent=`, and `host.web_download`), all guarded, and the skills moved
 #: onto them. A new entry here is a new hole and has to argue for itself.
 #:
-#: The imported bioSkills payload is byte-exact and cannot be silently
-#: rewritten. A single fingerprint over path + line + recognized client keeps
-#: its raw-network surface reviewable without pretending that dozens of
-#: identical vendored entries are individual policy grants. The plan crosswalk
-#: remains `open`: this is a detection gate, not runtime enforcement.
+#: A single fingerprint over path + line + recognized client keeps the bundled
+#: raw-network surface reviewable. This is a detection gate, not runtime
+#: enforcement.
 #:
 #: Re-pinned when the network capability manifests landed: the six frontmatter
 #: lines added to `remote-compute-nvidia/SKILL.md` shifted its five existing
@@ -283,7 +273,7 @@ _SKILLS = Path(__file__).resolve().parent.parent / "skills"
 #: that constant sits above the probe, so its single site moved from 225 to
 #: 262. Same file, same client, same one site; nothing entered or left.
 _PINNED_SKILL_EGRESS_FINGERPRINT = (
-    "36e2ed60ce8ee5fd33fc4c11ac1c03d0e8d794ca021a0ae177a8f5dcb4267e78"
+    "8cd43cee148ac7f9c86990340c38c4f7a7b13a6f4eb7a2cbe8c928dae0ed69a4"
 )
 
 _SKILL_EGRESS_PATTERNS = (

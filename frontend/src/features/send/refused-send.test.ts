@@ -19,7 +19,6 @@ import { setLang, t } from "../../i18n/runtime";
 import { _openGen, currentId, project } from "../../stores/session";
 import { resetStoreFields } from "../../stores/signal-field";
 import { running } from "../../stores/stream";
-import { UPLOAD_STATE, type UploadBatch, type UploadResult } from "../chrome/upload";
 import { chooseComposerModel, modelT, resetSessionModelState, sessionModelPin } from "../customize/models";
 import { rebindConfirmText, rebindDoneText, send } from "./send";
 import { closeTurnTicket } from "./ticket";
@@ -95,9 +94,6 @@ describe("send(): a message the server refuses before admission", () => {
   beforeEach(() => {
     resetStoreFields();
     resetSessionModelState();
-    UPLOAD_STATE.pending.clear();
-    UPLOAD_STATE.failures.clear();
-    UPLOAD_STATE.creations.clear();
     openCust.mockReset();
     routes = {};
     for (const id of ["composer", "messages", "composer-hint", "cancel-btn", "send-btn", "workspace"]) {
@@ -133,7 +129,7 @@ describe("send(): a message the server refuses before admission", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(["before sending", "during preflight"])("keeps the draft when a model choice starts %s", async (timing) => {
+  it("keeps the draft when a model choice starts before sending", async () => {
     const originalFetch = globalThis.fetch;
     let finishChoice: (value: Response) => void = () => {};
     const fetch = vi.fn((url: string, init?: RequestInit) =>
@@ -142,28 +138,9 @@ describe("send(): a message the server refuses before admission", () => {
         : originalFetch(url, init),
     );
     vi.stubGlobal("fetch", fetch);
-    let sending: Promise<void> | undefined;
-    let finishUpload: (value: UploadResult[]) => void = () => {};
-    const upload: UploadBatch = {
-      frameAtSelection: "frame_1", targetFrameId: "frame_1", projectId: "proj_1",
-      targetSource: null, targetPromise: null,
-      promise: new Promise((resolve) => { finishUpload = resolve; }),
-    };
-    if (timing === "during preflight") {
-      UPLOAD_STATE.pending.add(upload);
-      sending = send("hello");
-      await vi.waitFor(() => expect(lastHint()).toBe(t("upload.pendingSend")));
-    }
     const choice = chooseComposerModel("mp-beta");
     await vi.waitFor(() => expect(fetch.mock.calls.some(([url]) => url.endsWith("/model-binding"))).toBe(true));
-
-    if (sending) {
-      UPLOAD_STATE.pending.delete(upload);
-      finishUpload([]);
-      await sending;
-    } else {
-      await send("hello");
-    }
+    await send("hello");
 
     const sentMessages = () => fetch.mock.calls.filter(([url]) => url.endsWith("/message"));
     expect(sentMessages()).toHaveLength(0);

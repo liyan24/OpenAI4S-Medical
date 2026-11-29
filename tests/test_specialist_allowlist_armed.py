@@ -106,7 +106,7 @@ def test_search_is_filtered_too(dispatcher):
     disarmed. It only failed the mutation check that removed the arming
     because four OTHER tests caught it.
     """
-    unrestricted = dispatcher._skill_service.search({"query": "protein"})
+    unrestricted = dispatcher._skill_service.search({"query": "statistics"})
     assert len(unrestricted) > 1, "the query matches nothing; this proves nothing"
     keep = unrestricted[0]["name"]
 
@@ -114,7 +114,7 @@ def test_search_is_filtered_too(dispatcher):
         dispatcher,
         {"unrestricted": False, "capabilities": ["skills"], "skill_names": [keep]},
     )
-    found = dispatcher._skill_service.search({"query": "protein"})
+    found = dispatcher._skill_service.search({"query": "statistics"})
     assert [row["name"] for row in found] == [keep]
 
 

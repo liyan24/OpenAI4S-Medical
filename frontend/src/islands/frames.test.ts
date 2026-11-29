@@ -4,12 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ARTIFACT_IFRAME_SANDBOX,
-  KETCHER_ALLOW,
-  KETCHER_PATH,
   applyArtifactIframeSandbox,
-  applyKetcherFrame,
   htmlPreviewSrc,
-  ketcherFrameSrc,
   resolveSandboxOrigin,
 } from "./frames";
 
@@ -63,23 +59,6 @@ describe("artifact iframe sandbox (app.js:8663-8664)", () => {
     const pdfFn = src.slice(src.indexOf("function renderPdfGlue"), src.indexOf("function renderHtmlPreviewGlue"));
     expect(pdfFn).toContain("applyArtifactIframeSandbox");
     expect(pdfFn).not.toContain("allow-scripts");
-  });
-});
-
-describe("Ketcher iframe (app.js:10834, embeddable headers)", () => {
-  it("points at /ketcher, never a sandboxed origin path", () => {
-    expect(KETCHER_PATH).toBe("/ketcher");
-    expect(ketcherFrameSrc(null)).toBe("/ketcher");
-    expect(ketcherFrameSrc("mol-1")).toBe("/ketcher?artifact_id=mol-1");
-  });
-
-  it("sets clipboard allow and does not set sandbox", () => {
-    const frame = new FakeFrame();
-    frame.setAttribute("sandbox", "stale");
-    applyKetcherFrame(frame, "a1");
-    expect(frame.src).toBe("/ketcher?artifact_id=a1");
-    expect(frame.getAttribute("allow")).toBe(KETCHER_ALLOW);
-    expect(frame.getAttribute("sandbox")).toBeNull();
   });
 });
 

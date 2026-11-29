@@ -1646,36 +1646,6 @@ def test_credentials_set_secret_never_in_host_call_log(tmp_path):
     assert "credentials_get" not in methods
 
 
-def test_recorder_never_tapes_credentials_set(tmp_path):
-    # The replay-tape recorder must skip SECRET_ARG_HOST_CALLS: an exported
-    # notebook tape must never carry a plaintext credential.
-    from openai4s.replay import TapeRecorder
-
-    disp, _frame, _st = _dispatcher(tmp_path)
-    _st.set_permission_rule(
-        scope="global",
-        scope_id="",
-        tool="credentials_set",
-        pattern="*",
-        decision="allow",
-    )
-    rec = TapeRecorder(tmp_path / "openai4s_tape.json")
-    disp.recorder = rec
-
-    # a benign successful call IS taped — proves the recorder is live…
-    disp("glob", [{"pattern": "*.py"}])
-    assert any(r["method"] == "glob" for r in rec.records)
-
-    # …but a successful credentials_set never reaches the tape.
-    out = disp("credentials_set", [{"name": "HF_TOKEN", "value": _SYNTH_SECRET}])
-    assert out.get("ok") is True
-    assert not any(r["method"] == "credentials_set" for r in rec.records)
-    # and the plaintext secret appears nowhere in the tape, in memory or on disk.
-    assert _SYNTH_SECRET not in json.dumps(rec.records, ensure_ascii=False)
-    tape_file = rec.flush()
-    assert _SYNTH_SECRET not in tape_file.read_text()
-
-
 # --- the decision route's refusals are refusals on the wire too -------------
 
 

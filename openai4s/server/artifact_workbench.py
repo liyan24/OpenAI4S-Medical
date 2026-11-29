@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import Any
 
 KETCHER_VERSION = "3.7.0"
-KETCHER_VENDOR = Path(__file__).resolve().parent / "webui" / "vendor" / "ketcher"
 ANNOTATION_KINDS = frozenset({"image", "pdf", "html"})
 _SMILES_ATOM = re.compile(r"Br|Cl|[A-Z][a-z]?")
 _MAX_MOL_ATOMS = 2_000
@@ -872,59 +871,6 @@ def format_located_annotations(annos: Sequence[Mapping[str, Any]]) -> str:
             f"{str(item.get('body') or '').strip()}"
         )
     return "\n".join(lines)
-
-
-def ketcher_assets_present() -> bool:
-    return (KETCHER_VENDOR / "static" / "js" / "main.8617f334.js").is_file()
-
-
-def ketcher_document(config: Any, query: Mapping[str, Any] | None = None) -> bytes:
-    if not official_workbench_enabled(config) or not ketcher_assets_present():
-        return (
-            "<!doctype html><html><head><meta charset='utf-8'>"
-            "<title>Ketcher</title></head><body style='font:14px system-ui;"
-            "padding:2rem;color:#444'><p>Chemical structure editor placeholder. "
-            "Bundle Ketcher assets here to enable in-browser structure drawing."
-            "</p></body></html>"
-        ).encode("utf-8")
-    params = query or {}
-
-    def _one(name: str) -> str:
-        value = params.get(name)
-        if isinstance(value, list):
-            value = value[0] if value else ""
-        text = str(value or "")
-        return re.sub(r"[^A-Za-z0-9._:-]", "", text)[:128]
-
-    artifact_id = _one("artifact_id") or _one("artifact")
-    return _KETCHER_WRAPPER.replace(
-        "__ARTIFACT__", html.escape(artifact_id, quote=True)
-    ).encode("utf-8")
-
-
-_KETCHER_WRAPPER = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <title>Ketcher v3.7.0</title>
-  <style>
-    html,body{height:100%;margin:0;font:13px system-ui,sans-serif}
-    #openai4s-artifact{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #ddd}
-    iframe{border:0;width:100%;height:calc(100% - 46px)}
-    button{font:inherit}
-  </style>
-</head>
-<body>
-  <div id="openai4s-artifact" data-ketcher-core="ketcher-core" data-ketcher-js="ketcher.js" data-artifact-id="__ARTIFACT__">
-    <strong>Ketcher v3.7.0</strong>
-    <button type="button" id="ketcher-save">Save artifact version</button>
-    <span id="ketcher-status">loading real editor assets</span>
-  </div>
-  <iframe id="ketcher-frame" title="Ketcher" src="/static/vendor/ketcher/index.html"></iframe>
-  <script src="/static/ketcher-page.js"></script>
-</body>
-</html>
-"""
 
 
 def checksum_text(text: str) -> str:

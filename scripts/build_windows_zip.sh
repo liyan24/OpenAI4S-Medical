@@ -7,7 +7,7 @@
 # refuses to start a kernel on win32 — the kernel spawns POSIX subprocesses, the
 # R channel rides file descriptors 3 and 4 through a shell redirection, and the
 # OS sandbox has no Windows backend — and that refusal is the frozen platform
-# decision (docs/v02-decisions.md, 8.5), not an oversight for a packaging script
+# platform decision, not an oversight for a packaging script
 # to route around. Shipping an .exe that starts, looks fine, and then dies at
 # the first cell would be the "warns and proceeds" failure the refusal exists to
 # prevent, one release channel further downstream.
@@ -246,8 +246,7 @@ OpenAI4S $VERSION - first launch on Windows
      sudo apt update && sudo apt install -y bubblewrap
 
 7. The Python science stack is bundled and works offline: numpy, pandas, scipy,
-   matplotlib, scikit-learn, rdkit, scanpy and the single-cell stack, umap and
-   numba. The R kernel is not bundled - add it with \`OpenAI4S.cmd setup\`.
+   matplotlib and scikit-learn. The R kernel is not bundled - add it with \`OpenAI4S.cmd setup\`.
 
 8. Network downloads after installation.
 

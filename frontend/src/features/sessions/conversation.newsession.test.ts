@@ -1,9 +1,7 @@
 /**
- * newSession publishes the new id BEFORE openConversation runs, so that a file
- * selected during the sidebar refresh binds to the new conversation. That
- * publish made openConversation see the new frame as its own predecessor and
- * skip releasing the previous one; and on the shared path newSession resolved
- * before the conversation had been opened at all.
+ * newSession publishes the new id BEFORE openConversation runs. The previous
+ * conversation must still be released, and automatic creation must not resolve
+ * before the conversation has opened.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,7 +35,6 @@ vi.mock("./chrome", () => ({ hint: recoveryMock.hint }));
 
 import { _msgEarlierLoading, _openGen, currentId, project } from "../../stores/session";
 import { resetStoreFields } from "../../stores/signal-field";
-import { UPLOAD_STATE } from "../chrome/upload";
 import { newSession, routeInitialView } from "./conversation";
 import { renderProjMenu } from "./projects";
 
@@ -65,7 +62,6 @@ function stubDom(): void {
 describe("newSession", () => {
   beforeEach(() => {
     resetStoreFields();
-    UPLOAD_STATE.creations.clear();
     wsMock.sub.mockClear();
     wsMock.unsub.mockClear();
     notebookMock.resetNotebookCellCaches.mockClear();

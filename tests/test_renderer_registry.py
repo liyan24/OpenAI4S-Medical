@@ -8,7 +8,7 @@ from openai4s.server.renderers import Renderer, RendererRegistry
 @pytest.mark.parametrize(
     ("artifact", "renderer_id", "matched_by"),
     [
-        ({"filename": "protein.pdb"}, "molecule-3d", "extension"),
+        ({"filename": "protein.pdb"}, "download", "fallback"),
         ({"filename": "variants.vcf"}, "genome-track", "extension"),
         ({"filename": "alignment.a3m"}, "msa", "extension"),
         ({"content_type": "text/html; charset=utf-8"}, "html-preview", "content_type"),

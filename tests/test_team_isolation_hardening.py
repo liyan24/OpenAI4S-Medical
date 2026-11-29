@@ -769,113 +769,6 @@ def test_search_does_not_leak_another_users_datapro_hits(daemon):
 # -- body-addressed writes: the guards match on the URL ----------------------
 
 
-def test_an_upload_cannot_target_another_users_session(daemon):
-    """`POST /uploads` names its session in the *body*, so none of the
-    path-matching team guards ever saw it: they match on `sub`, and `sub` is
-    just "/uploads". The only check was `_require_session_writable`, whose
-    whole body is the import-quarantine test — so a member could write bytes
-    into a colleague's workspace and an artifact row into their session.
-
-    404 rather than 403, like every other cross-session refusal here.
-    """
-    alice = _login(daemon, "alice", "fake-pw-a")
-    bob = _login(daemon, "bob", "fake-pw-b")
-    victim = _create_session(daemon, alice)
-
-    before = len(daemon.store.list_artifacts({"root_frame_id": victim}))
-    status, raw = _post(
-        daemon.port,
-        "/api/v1/uploads",
-        {
-            "frame_id": victim,
-            "filename": "planted.txt",
-            "content_base64": "aGVsbG8=",
-        },
-        cookie=bob,
-    )
-    assert status == 404, raw[:300]
-    after = len(daemon.store.list_artifacts({"root_frame_id": victim}))
-    assert after == before, "a refused upload must not create an artifact"
-
-
-def test_project_read_visibility_does_not_allow_session_resource_writes(daemon):
-    """A collaborator may read a project session, not rewrite its resources."""
-
-    alice = _login(daemon, "alice", "fake-pw-a")
-    bob = _login(daemon, "bob", "fake-pw-b")
-    pid = _pid(daemon)
-    for name in ("alice", "bob"):
-        daemon.store.governance.set_member(pid, _uid(daemon, name), "member")
-    victim = _create_session(daemon, alice)
-    artifact = _seed_artifact(daemon, victim, "shared-read.txt", b"readable")
-    annotation = daemon.store.add_annotation(
-        root_frame_id=victim,
-        artifact_id=artifact["artifact_id"],
-        artifact_name=artifact["filename"],
-        rel_x=0.5,
-        rel_y=0.5,
-        body="owner note",
-    )
-
-    # Positive control: project visibility really does grant reads.
-    assert _get(daemon.port, f"/api/v1/frames/{victim}", cookie=bob)[0] == 200
-    assert (
-        _get(
-            daemon.port,
-            f"/api/v1/artifacts/{artifact['artifact_id']}",
-            cookie=bob,
-        )[0]
-        == 200
-    )
-
-    for path, body in (
-        (
-            f"/api/v1/artifacts/{artifact['artifact_id']}/edit",
-            {"content": "planted"},
-        ),
-        (
-            f"/api/v1/artifacts/{artifact['artifact_id']}/rename",
-            {"filename": "planted.txt"},
-        ),
-        (
-            f"/api/v1/artifacts/{artifact['artifact_id']}/versions/"
-            f"{artifact['version_id']}/restore",
-            {},
-        ),
-        (
-            f"/api/v1/annotations/{annotation['annotation_id']}",
-            {"body": "prompt injection"},
-        ),
-    ):
-        status, raw = _post(daemon.port, path, body, cookie=bob)
-        assert status == 403, (path, raw[:200])
-        assert _body(raw).get("code") == "owner_only"
-
-    status, raw = _delete(daemon, f"/api/v1/artifacts/{artifact['artifact_id']}", bob)
-    assert status == 403, raw[:200]
-    assert _body(raw).get("code") == "owner_only"
-    status, raw = _delete(
-        daemon, f"/api/v1/annotations/{annotation['annotation_id']}", bob
-    )
-    assert status == 403, raw[:200]
-    assert _body(raw).get("code") == "owner_only"
-
-    before = len(daemon.store.list_artifacts({"root_frame_id": victim}))
-    status, raw = _post(
-        daemon.port,
-        "/api/v1/uploads",
-        {
-            "frame_id": victim,
-            "filename": "project-member-planted.txt",
-            "content_base64": "aGVsbG8=",
-        },
-        cookie=bob,
-    )
-    assert status == 403, raw[:200]
-    assert _body(raw).get("code") == "owner_only"
-    assert len(daemon.store.list_artifacts({"root_frame_id": victim})) == before
-
-
 def test_project_member_cannot_revoke_another_owners_share(daemon):
     alice = _login(daemon, "alice", "fake-pw-a")
     bob = _login(daemon, "bob", "fake-pw-b")
@@ -1096,19 +989,6 @@ def test_permission_writable_barrier_is_reported_only_after_team_authorization(d
     status, raw = _delete(daemon, f"/api/v1/permissions/{rule_id}", alice)
     assert status == 423, raw[:200]
     assert _body(raw).get("code") == "locked"
-
-
-def test_the_owner_can_still_upload_to_their_own_session(daemon):
-    """The half that a fail-closed bug looks identical without."""
-    alice = _login(daemon, "alice", "fake-pw-a")
-    mine = _create_session(daemon, alice)
-    status, raw = _post(
-        daemon.port,
-        "/api/v1/uploads",
-        {"frame_id": mine, "filename": "ok.txt", "content_base64": "aGVsbG8="},
-        cookie=alice,
-    )
-    assert status == 200, raw[:300]
 
 
 def test_a_member_may_not_publish_a_global_specialist(daemon):

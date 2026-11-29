@@ -1561,7 +1561,7 @@ def test_environment_status_route_captures_ready_production_metadata(
     assert readiness["missing_environments"] == []
     assert readiness["missing_packages"] == {}
     assert [row["required_package_count"] for row in readiness["environments"]] == [
-        33,
+        24,
         8,
     ]
 
@@ -4347,10 +4347,9 @@ def test_auto_capture_artifact_created_event_shape(tmp_path):
     assert art["root_frame_id"] == fid
 
 
-def test_edit_rename_upload_artifact_created_shapes(tmp_path):
+def test_edit_rename_artifact_created_shapes(tmp_path):
     """The PARTIAL artifact_created forms (docs/webapp-api.md §3, shape 2):
     edit → {id,filename,version_id,root_frame_id}; rename → {id,filename,
-    root_frame_id} (no version_id); upload → {id,filename,content_type,
     root_frame_id} (no version_id). Consumers must treat every field as
     optional — this locks each emit site's exact key set."""
     cfg, runner, store, fid, st = _runner_frame(tmp_path)
@@ -4376,18 +4375,6 @@ def test_edit_rename_upload_artifact_created_shapes(tmp_path):
     art = _created()[-1]["artifact"]
     assert set(art) == {"id", "filename", "root_frame_id"}  # NO version_id
     assert art["filename"] == "renamed.txt"
-
-    handler._upload(
-        {
-            "filename": "up.txt",
-            "content_base64": base64.b64encode(b"hello").decode(),
-            "frame_id": fid,
-        }
-    )
-    art = _created()[-1]["artifact"]
-    assert set(art) == {"id", "filename", "content_type", "root_frame_id"}
-    assert art["filename"] == "up.txt"
-    assert art["root_frame_id"] == fid
 
 
 def test_plan_restore_and_delete_artifact_created_shapes(tmp_path):
@@ -5164,73 +5151,6 @@ def test_same_byte_capture_keeps_each_cells_lineage_without_rewriting_the_first(
     assert lineage["capture_observations"][1]["cell_recorded"] is True
 
 
-def test_upload_decodes_base64_or_refuses_it(tmp_path):
-    """`POST /api/uploads` no longer reinterprets what it cannot decode.
-
-    It used to call `b64decode` without `validate=True`, so non-alphabet
-    characters were silently discarded and the payload decoded to *different
-    bytes* with no error -- the artifact then carried a checksum over content
-    nobody sent. When decoding did fail outright, it stored the raw string's
-    UTF-8 bytes: upload a `.npy` whose payload lost a character and the
-    artifact contained the base64 text, versioned and hashed and
-    indistinguishable from data.
-
-    This test asserted both behaviours, and the API doc recorded them as a
-    documented wart. A wart that silently rewrites scientific input is a
-    defect with a nicer name.
-    """
-    cfg, runner, store, fid, st = _runner_frame(tmp_path)
-    hub = _Hub()
-    handler_cls = gateway_mod.make_handler(cfg, hub, runner)
-    handler = object.__new__(handler_cls)
-
-    def _bytes(res):
-        return Path(store.resolve_artifact_path(res["artifact_id"])).read_bytes()
-
-    # valid base64 → decoded bytes stored
-    res = handler._upload(
-        {
-            "filename": "a.bin",
-            "content_base64": base64.b64encode(b"\x00\x01binary").decode(),
-            "frame_id": fid,
-        }
-    )
-    assert res["id"] == res["artifact_id"] and res["filename"] == "a.bin"
-    assert _bytes(res) == b"\x00\x01binary"
-
-    # Line wrapping is transport formatting and still decodes.
-    wrapped = base64.b64encode(b"\x00\x01binary").decode()
-    res = handler._upload(
-        {
-            "filename": "wrapped.bin",
-            "content_base64": "\n".join(
-                wrapped[i : i + 4] for i in range(0, len(wrapped), 4)
-            ),
-            "frame_id": fid,
-        }
-    )
-    assert _bytes(res) == b"\x00\x01binary"
-
-    # A stray non-alphabet character is corruption. It used to be dropped, and
-    # "Zm9v!YmFy" decoded to b"foobar" -- plausible bytes, wrong content.
-    with pytest.raises(gateway_mod.GatewayError) as dropped:
-        handler._upload(
-            {"filename": "b.bin", "content_base64": "Zm9v!YmFy", "frame_id": fid}
-        )
-    assert dropped.value.code == 400
-
-    # And text that is not base64 at all is refused rather than stored as-is.
-    with pytest.raises(gateway_mod.GatewayError) as raw:
-        handler._upload(
-            {
-                "filename": "c.bin",
-                "content_base64": "%%% not base64 %%%",
-                "frame_id": fid,
-            }
-        )
-    assert raw.value.code == 400
-
-
 # --- hand-rolled WebSocket wire format (risk register: payload drift) -------
 def test_ws_encode_frame_length_ladder():
     """RFC 6455 server frames: FIN|opcode first byte, then the 7-bit /
@@ -5913,84 +5833,6 @@ def test_the_artifact_bundle_route_selects_the_hardened_profile(tmp_path):
     policy = streamed[0]["security"]["Content-Security-Policy"]
     assert "script-src 'none'" in policy
     assert streamed[0]["security"]["X-Frame-Options"] == "SAMEORIGIN"
-
-
-def test_the_framed_editor_documents_are_the_only_relaxed_static_responses(tmp_path):
-    """`/ketcher` and the vendored page it frames need `frame-ancestors 'self'`.
-
-    They are the product's only first-party framed documents, and the shell's
-    `DENY` meant the chemistry editor rendered nothing at all. The relaxation
-    has to stop there: every other `/static/` response, and the shell itself,
-    keep the frame denial.
-    """
-    cfg = _cfg(tmp_path)
-    runner = gateway_mod.SessionRunner(cfg, _Hub(), start_idle_sweeper=False)
-    handler, sends = _bytes_handler(cfg, runner)
-    handler.headers = _auth_headers(cfg)
-
-    def profile(path):
-        del sends[:]
-        handler.path = path
-        handler._route("GET")
-        assert sends, path
-        return sends[-1][3]
-
-    try:
-        for framed in ("/ketcher", "/static/vendor/ketcher/index.html"):
-            security = profile(framed)
-            assert security is not None, framed
-            assert "frame-ancestors 'self'" in security["Content-Security-Policy"]
-            assert security["X-Frame-Options"] == "SAMEORIGIN"
-            # String compilation is confined to the pinned editor document;
-            # the first-party wrapper keeps the shell's no-eval policy. Exact
-            # directives, not substrings: a wider grant must not slip past.
-            expected_script_src = (
-                "script-src 'self' 'unsafe-eval'"
-                if framed == "/static/vendor/ketcher/index.html"
-                else "script-src 'self' 'wasm-unsafe-eval'"
-            )
-            assert f"{expected_script_src};" in security["Content-Security-Policy"]
-            assert ("'unsafe-eval'" in security["Content-Security-Policy"]) == (
-                framed == "/static/vendor/ketcher/index.html"
-            )
-
-        # A real sibling file under the very same vendored directory, so this
-        # asserts the path is matched exactly and not by directory prefix.
-        assert (
-            gateway_mod.WEBUI_DIR / "vendor" / "ketcher" / "VERSION"
-        ).is_file(), "pick another existing sibling for this assertion"
-        assert profile("/static/vendor/ketcher/VERSION") is None
-        assert profile("/static/app.js") is None
-    finally:
-        runner.close()
-
-
-def test_upload_without_frame_id_stores_file_but_never_broadcasts(tmp_path):
-    """POST /api/uploads with NO frame_id: the file lands under
-    data_dir/uploads, the artifact row has no root_frame_id, and no
-    artifact_created event is broadcast — only frame-scoped uploads notify."""
-    cfg, runner, store, fid, st = _runner_frame(tmp_path)
-    hub = _Hub()
-    handler_cls = gateway_mod.make_handler(cfg, hub, runner)
-    handler = object.__new__(handler_cls)
-
-    res = handler._upload(
-        {
-            "filename": "loose.bin",
-            "content_base64": base64.b64encode(b"data!").decode(),
-        }
-    )
-    assert res["id"] == res["artifact_id"] and res["filename"] == "loose.bin"
-    assert (cfg.data_dir / "uploads" / "loose.bin").read_bytes() == b"data!"
-
-    a = store.get_artifact(res["artifact_id"])
-    assert a["root_frame_id"] is None
-    assert a["is_user_upload"] == 1
-    assert [e for e in hub.events if e.get("type") == "artifact_created"] == []
-    # the sessionless artifact still resolves and serves by id
-    assert Path(store.resolve_artifact_path(res["artifact_id"])).read_bytes() == (
-        b"data!"
-    )
 
 
 def test_body_rejects_unparseable_json_with_an_explicit_4xx(tmp_path):

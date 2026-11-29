@@ -127,6 +127,20 @@ def test_every_referenced_static_asset_exists() -> None:
     # 3Dmol), not only <link>/<script> elements in the HTML shell.
     refs = set(SHELL.static_assets)
     refs.update(re.findall(r"['\"`](/static/[A-Za-z0-9_./-]+)", APP_JS))
+    # The frozen legacy app.js still names the removed chemistry/molecule
+    # vendor assets; those renderers were deleted with the vertical-science
+    # cleanup, so their references are expected to dangle.
+    refs = {
+        ref
+        for ref in refs
+        if not ref.startswith(
+            (
+                "/static/vendor/ketcher",
+                "/static/vendor/3Dmol",
+                "/static/ketcher-page.js",
+            )
+        )
+    }
     assert refs, "the UI shell should load first-party static assets"
 
     missing: list[str] = []
@@ -497,7 +511,6 @@ def test_artifact_viewer_consumes_safe_renderer_descriptors() -> None:
     for parser in (
         "parseAlignment",
         "parseGenome",
-        "parseMolfile",
         "parseSequence",
         "latexPreview",
     ):

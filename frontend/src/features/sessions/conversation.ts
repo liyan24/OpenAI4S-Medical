@@ -10,7 +10,7 @@ import { $, FRAME_ROUTE, PROJECT_ROUTE } from "./dom";
 import { callLane } from "./lane";
 import { loadProjects, loadSessions, loadSessionsForScope, sessionListScope } from "./load";
 import { beginNavigation, resetSessionDirectory } from "./navigation";
-import { adoptCreatedFrame, createUploadSession } from "../chrome/upload";
+import { adoptCreatedFrame, createSession } from "./creation";
 import { openConversation, recoverConversation } from "../messages/open";
 import { renderProjMenu } from "./projects";
 import { resetNotebookCellCaches } from "../notebook/chrome";
@@ -46,17 +46,11 @@ export async function newSession(projectId?: string, options?: NewSessionOptions
   const fresh = !!currentId.value;
   // A deliberate New click owns navigation before its POST. The previous
   // creation may already have published its id but still be opening; its
-  // later open must not invalidate this newer intent. With no open frame,
-  // keep the visit so Attach and the first Send still share their creation.
+  // later open must not invalidate this newer intent.
   if (fresh) beginNavigation();
   const owner = viewOwner();
   try {
-    // Empty-project auto creation, Attach, and the first Send all share this
-    // promise. They cannot create sibling frames and split bytes from text.
-    // With a conversation already open there is nothing to share: uploads bind
-    // to currentId directly, so the only thing the shared promise could do is
-    // collapse two deliberate New-session clicks into one frame.
-    const creation = createUploadSession(targetProject, { fresh });
+    const creation = createSession(targetProject);
     const frameId = await creation;
     if (currentId.value === frameId && (project.value || null) === targetProject) {
       // The shared creation adopted its own frame and is still opening it.
@@ -85,7 +79,7 @@ export async function newSession(projectId?: string, options?: NewSessionOptions
     if (restore && currentId.value === restore.frameId) {
       // An empty-project open temporarily selected its destination before
       // creating a frame. A failed POST retains the old conversation, whose
-      // project and source folder must remain the ones shown beside it.
+      // project must remain the one shown beside it.
       project.value = restore.projectId;
       owner.projectId = restore.projectId;
       renderProjMenu();

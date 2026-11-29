@@ -210,9 +210,15 @@ def test_parent_rewrite_after_child_capture_keeps_parent_production(tmp_path):
     assert head["producing_cell_id"] == "parent-cell"
 
 
-def test_capture_detects_same_length_rewrite_that_restores_mtime(tmp_path):
-    """A writer-controlled timestamp cannot hide changed scientific bytes."""
+def test_capture_detects_same_length_rewrite_that_restores_mtime(tmp_path, monkeypatch):
+    """A writer-controlled timestamp cannot hide changed scientific bytes.
 
+    Content fingerprints are forced on: this test is about the changed-bytes
+    guarantee, not about whether this filesystem's ctime is fine-grained enough
+    to detect a same-length rewrite within one tick."""
+    from openai4s.server.artifacts import CONTENT_FINGERPRINT_ENV
+
+    monkeypatch.setenv(CONTENT_FINGERPRINT_ENV, "1")
     harness = ArtifactHarness(tmp_path, trusted_delivery=True)
     path = harness.workspace / "preserved-time.txt"
     path.write_text("AAAA", encoding="utf-8")
@@ -1861,9 +1867,16 @@ def test_snapshot_survives_the_file_types_a_cell_can_leave_behind(
     assert str(harness.workspace / "subdir") not in snapshot
 
     # The readable file carries a digest; the unreadable one falls back to the
-    # metadata-only identity rather than disappearing.
+    # metadata-only identity rather than disappearing. Root ignores mode bits,
+    # so on a root runner the same file is readable and carries a digest.
     assert snapshot[str(readable)][-1] == hashlib.sha256(b"a,b\n1,2\n").hexdigest()
-    assert snapshot[str(unreadable)][-1] is None
+    if __import__("os").geteuid() == 0:
+        assert (
+            snapshot[str(unreadable)][-1]
+            == hashlib.sha256(unreadable.read_bytes()).hexdigest()
+        )
+    else:
+        assert snapshot[str(unreadable)][-1] is None
 
     os.chmod(unreadable, 0o600)
 

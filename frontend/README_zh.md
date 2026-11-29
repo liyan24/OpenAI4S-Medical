@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-工作台 UI。Preact 10 + `@preact/signals` + TypeScript（strict）+ Vite + Vitest。提交的构建产物落在 [`../openai4s/server/webui/dist/`](../openai4s/server/webui/dist/)，并且是默认 SPA 外壳。手写的 `app.js` 客户端是 `OPENAI4S_WEBUI=legacy` 逃生舱；不要在那里加功能。依赖只写在这份 `package.json` 里；仓库根上的 npm 包是 `openai4s-skills`，禁止往那里加前端依赖。
+工作台 UI。Preact 10 + `@preact/signals` + TypeScript（strict）+ Vite + Vitest。提交的构建产物落在 [`../openai4s/server/webui/dist/`](../openai4s/server/webui/dist/)，并且是默认 SPA 外壳。手写的 `app.js` 客户端是 `OPENAI4S_WEBUI=legacy` 逃生舱；不要在那里加功能。依赖只写在这份 `package.json` 里；仓库根上的 npm 包只承载浏览器测试依赖，禁止往那里加前端依赖。
 
 ## 在架构中的位置
 

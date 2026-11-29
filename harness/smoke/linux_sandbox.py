@@ -1,6 +1,6 @@
 """Fail-closed smoke for the real Linux bubblewrap kernel boundary.
 
-The frozen platform matrix (docs/v02-decisions.md, 8.5) puts Linux at beta
+The platform support matrix puts Linux at beta
 "after enforced bubblewrap E2E", and the consequence column is explicit that
 the tier is gated on a real enforced-sandbox smoke test, **not on a probe that
 degrades**. macOS had one; Linux did not, so the tier it was being given rested

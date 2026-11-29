@@ -1,8 +1,8 @@
 """Build-first, replay-safe, verifiable scientific Kernel recovery.
 
 This module is deliberately protocol-neutral.  A candidate may be the existing
-Python manager, the R sibling, or a future Jupyter adapter; callers inject the
-small build/bootstrap/execute/inspect/publish callbacks.  The old generation is
+Python manager or the R sibling; callers inject the small
+build/bootstrap/execute/inspect/publish callbacks.  The old generation is
 never stopped or replaced here.  ``publish`` is called exactly once and only
 after every required validation succeeds.
 

@@ -161,12 +161,12 @@ describe("late renderer descriptors (AUDIT A32)", () => {
   it("does not run the previous artifact's glue after the dock replaced its body", async () => {
     resetStoreFields();
     vi.stubGlobal("document", { createElement: (tag: string) => new DomNode(tag) });
-    const molecule = vi.fn();
-    vi.stubGlobal("molecule", molecule);
+    const renderAnnotatableImage = vi.fn();
+    vi.stubGlobal("renderAnnotatableImage", renderAnnotatableImage);
     let refuseA!: () => void;
     const heldA = new Promise<void>((resolve) => { refuseA = resolve; });
     // Both descriptor reads fail, so each artifact takes the compatibility
-    // descriptor: `.pdb` is molecule-3d, whose glue tears down the live viewer.
+    // descriptor and the current image's glue runs only for the attached body.
     setArtifactsFetch(async (url) => {
       if (url.includes("/artifacts/A/renderer")) await heldA;
       return new Response(JSON.stringify({ error: "unavailable" }), { status: 503 });
@@ -174,15 +174,15 @@ describe("late renderer descriptors (AUDIT A32)", () => {
     const viewer = new DomNode();
     viewer.page = true;
     const bodyA = viewer.appendChild(new DomNode());
-    renderArtifactBody(bodyA as unknown as HTMLElement, { id: "A", filename: "a.pdb" });
+    renderArtifactBody(bodyA as unknown as HTMLElement, { id: "A", filename: "a.png" });
     // renderViewer: the old body goes, a fresh one renders the next artifact.
     bodyA.remove();
     const bodyB = viewer.appendChild(new DomNode());
-    renderArtifactBody(bodyB as unknown as HTMLElement, { id: "B", filename: "b.pdb" });
-    await vi.waitFor(() => expect(molecule).toHaveBeenCalledTimes(1));
-    expect(molecule.mock.calls[0]?.[2]).toBe("b.pdb");
+    renderArtifactBody(bodyB as unknown as HTMLElement, { id: "B", filename: "b.png" });
+    await vi.waitFor(() => expect(renderAnnotatableImage).toHaveBeenCalledTimes(1));
+    expect(renderAnnotatableImage.mock.calls[0]?.[2]).toContain("/artifacts/B");
     refuseA();
     for (let i = 0; i < 5; i++) await settle();
-    expect(molecule).toHaveBeenCalledTimes(1);
+    expect(renderAnnotatableImage).toHaveBeenCalledTimes(1);
   });
 });

@@ -482,11 +482,11 @@ def _bootstrap_runtime_code(
 
     `collection_prefixes` names collection roots that the bootstrap finder
     exposes as packages in addition to each member's direct import spelling.
-    Thus ``skills/bioskills`` is importable as ``bioskills`` without exposing
+    Thus ``skills/collection`` is importable as ``collection`` without exposing
     the whole writable or bundled root on ``sys.path``. The gate keys on the
     leaf directory, so without this the second segment of
-    ``bioskills.<dir>.<module>`` was never looked up at all: ``find_spec`` saw
-    ``top == 'bioskills'``, found no entry, returned ``None``, and ordinary
+    ``collection.<dir>.<module>`` was never looked up at all: ``find_spec`` saw
+    ``top == 'collection'``, found no entry, returned ``None``, and ordinary
     ``PathFinder`` imported a withheld or disabled recipe's code. Both spellings
     must resolve to the same skill identity before any decision is taken.
     """
@@ -1651,7 +1651,7 @@ class SkillLoader:
                     "document_sha256": s.document_sha256,
                     "sidecar_sha256": s.sidecar_sha256,
                     # Public provenance/filtering metadata. None identifies the
-                    # ordinary curated/user catalog; "bioskills" identifies the
+                    # ordinary curated/user catalog; "collection" identifies the
                     # pinned third-party collection without changing Skill names.
                     "collection": s.collection,
                 }
@@ -1714,7 +1714,7 @@ class SkillLoader:
                 collections.setdefault(skill.collection, []).append(skill)
             else:
                 lines.append(skill.summary_line())
-        # Drain EVERY bucket. Reading back only "bioskills" would divert any
+        # Drain EVERY bucket. Reading back only "collection" would divert any
         # other collection out of the per-skill branch above and then never
         # emit it, so a second root added through `bundled_roots()` would be
         # discoverable, enabled, searchable and loadable while being absent

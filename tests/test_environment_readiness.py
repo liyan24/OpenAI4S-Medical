@@ -22,12 +22,6 @@ from openai4s.kernel.readiness import (
 
 PYTHON_REQUIREMENTS = (
     "python",
-    "anndata",
-    "leidenalg",
-    "python-igraph",
-    "umap-learn",
-    "numba",
-    "rdkit",
     "scikit-learn",
     "numpy",
     "scipy",
@@ -50,9 +44,6 @@ PYTHON_REQUIREMENTS = (
     "statsmodels",
     "networkx",
     "pip",
-    "fair-esm",
-    "scanpy",
-    "pydeseq2",
     "pypdfium2",
 )
 R_REQUIREMENTS = (
@@ -151,27 +142,28 @@ def _write_managed_generation(
     return generation
 
 
-def test_shipped_manifests_are_the_authoritative_33_and_8_package_lists():
+def test_shipped_manifests_are_the_authoritative_24_and_8_package_lists():
     requirements = load_standard_profile_requirements()
 
     assert requirements == {
         "python": PYTHON_REQUIREMENTS,
         "r": R_REQUIREMENTS,
     }
-    assert len(requirements["python"]) == 33
+    assert len(requirements["python"]) == 24
     assert len(requirements["r"]) == 8
     # Both conda and pip constraints are gone before matching package metadata,
     # and pip extras are stripped down to the distribution name.
     assert "python=3.11" not in requirements["python"]
     assert "pandas<3" not in requirements["python"]
-    assert "fair-esm==2.0.0" not in requirements["python"]
-    assert "scanpy[harmony,skmisc]==1.11.5" not in requirements["python"]
+    # The vertical-science packages were removed with the OpenHisAI4S cleanup.
+    for removed in ("fair-esm", "scanpy", "rdkit", "anndata", "pydeseq2"):
+        assert removed not in requirements["python"]
     assert "pertpy" not in requirements["python"]  # extra-only: its core needs JAX
-    assert requirements["python"][-2:] == ("pydeseq2", "pypdfium2")
+    assert requirements["python"][-2:] == ("pip", "pypdfium2")
 
     projection = standard_profile_readiness(enabled=True, discover=lambda: [])
     assert projection["requirements_digest"] == (
-        "sha256:80c9ab912a275ffb0d41205019faca4c40124951ff630bf6cc3da0921a7c3928"
+        "sha256:e9c7da1fa8ac0978f7f51d986c8636b14a5c77daa59efae8808addf698a298c6"
     )
 
 
@@ -228,7 +220,7 @@ def test_complete_standard_profile_is_ready_using_local_package_metadata(tmp_pat
     assert result["missing_packages"] == {}
     assert result["remediation"] is None
     assert [row["required_package_count"] for row in result["environments"]] == [
-        33,
+        24,
         8,
     ]
     assert all(row["state"] == READY for row in result["environments"])

@@ -93,6 +93,10 @@ export function renderDockTabs(): void {
   if (activeTab.value === "timeline") timeline.classList.add("active");
   timeline.onclick = () => setActiveTab("timeline");
   bar.appendChild(timeline);
+  const routing = tabBtn("button", "share", translate("routing.graph.title"));
+  if (activeTab.value === "routing") routing.classList.add("active");
+  routing.onclick = () => setActiveTab("routing");
+  bar.appendChild(routing);
   if (activeTab.value === "files") {
     const files = tabBtn("button", "files", "Files");
     files.classList.add("active");
@@ -102,7 +106,7 @@ export function renderDockTabs(): void {
 
 export function showDockPane(pane: string): void {
   if (typeof document === "undefined") return;
-  ["viewer", "notebook", "timeline", "files"].forEach((p) => {
+  ["viewer", "notebook", "timeline", "routing", "files"].forEach((p) => {
     const n = document.getElementById("dock-" + p);
     if (n) n.classList.toggle("hidden", p !== pane);
   });
@@ -142,7 +146,7 @@ export function setActiveTab(tab: string, selectArtifact = true): void {
   dockOpen();
   renderDockTabs();
   const pane =
-    tab === "notebook" ? "notebook" : tab === "timeline" ? "timeline" : tab === "files" ? "files" : "viewer";
+    tab === "routing" ? "routing" : tab === "notebook" ? "notebook" : tab === "timeline" ? "timeline" : tab === "files" ? "files" : "viewer";
   showDockPane(pane);
   if (tab === "notebook") callWindow("renderNotebook");
   else if (tab === "timeline") {

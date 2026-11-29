@@ -541,38 +541,14 @@ export function cancelFramedRender(): void {
   if (onCancel) onCancel();
 }
 
-/** app.js:7226-7232. Starter chips use existing i18n keys; the grouped
- * research-scenario cards below them carry a feature-local copy table
- * (research-examples.ts) and send their question on click. */
+/** The empty session shows only the grouped research-scenario cards from
+ * research-examples.ts; the old literature/protein/phylogenetics starter
+ * chips were removed with the vertical-science cleanup. */
 export function renderEmptySession(host: ParentNode | null = messagesHost()): void {
   if (!host) return;
   const wrap = el("div", "empty-session");
   wrap.appendChild(el("div", "es-title", t("empty.title")));
   wrap.appendChild(el("div", "es-sub", t("empty.sub")));
-  const chips = el("div", "es-chips");
-  const starters = [
-    { title: t("starter.litReview.title"), prompt: t("starter.litReview.prompt") },
-    { title: t("starter.dataAnalysis.title"), prompt: t("starter.dataAnalysis.prompt") },
-    { title: t("starter.proteinModel.title"), prompt: t("starter.proteinModel.prompt") },
-    { title: t("starter.phylo.title"), prompt: t("starter.phylo.prompt") },
-  ];
-  for (const s of starters) {
-    const chip = el("button", "es-chip");
-    (chip as HTMLButtonElement).type = "button";
-    chip.appendChild(el("div", "es-chip-t", s.title));
-    chip.appendChild(el("div", "es-chip-p", s.prompt));
-    chip.onclick = () => {
-      const c = document.getElementById("composer") as HTMLTextAreaElement | null;
-      if (!c) return;
-      c.value = s.prompt;
-      // Imported: no lane assigns a window `grow`, so the filled composer
-      // never grew to fit the starter prompt.
-      grow();
-      c.focus();
-    };
-    chips.appendChild(chip);
-  }
-  wrap.appendChild(chips);
   renderResearchExamples(wrap);
   host.appendChild(wrap);
 }

@@ -6,24 +6,9 @@
 分得清"待办"和"忘了"。凡是负责人在代码库之外的——一份凭据、一个 registry 账号、
 一台机器——都该记在这里，而不是记在一句没人会去 grep 的注释里。
 
-*已规划*而非待办的工作在
-[`docs/next-version-progress.md`](next-version-progress.md)；那份文档是
-v0.3 计划的事实记录，由 `tests/test_progress_document.py` 校验。本文件收的是线头。
+
 
 ## 发布
-
-- [x] **把 `@pku-yuangroup/openai4s-skills` 发布到 npm。**
-      [0.2.0 已公开](https://www.npmjs.com/package/@pku-yuangroup/openai4s-skills/v/0.2.0)，
-      且 registry 的 `latest` 已指向该版本。发布包采用已发布 `v0.2.0` 源码
-      （`c5e80a38306e`），适配组织包名与 npm 命令文案；603 个 Skill 的内容
-      保持原发布版。16 项安装器自测、打包检查与秘密扫描通过；registry 下载包
-      与已验证候选包的 SHA256 一致：
-      `c4c31b56e34e8d73c1fe73ee8a2c7246f7e9654c1e3ee0cec4138f449be94d47`。
-      在仓库外空目录使用全新 npm 缓存运行
-      `npx @pku-yuangroup/openai4s-skills@0.2.0 list --offline` 成功：42 个精选
-      加 561 个 bioSkills，包内共 2,212 个文件 / 6.4 MiB。组织包安装说明已同步。
-      当前源码树有 618 个 Skill；`single-cell-rna-analysis` 不在 npm 0.2.0 中，
-      其文档保留 GitHub 安装入口。
 
 - [ ] **冻结六个 retrosynthesis 生产数据集。**
       `skills/retrosynthesis_planning/scenarios/test_cases/database_sources.json`

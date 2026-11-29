@@ -2,9 +2,31 @@
 
 [English](upgrading.md)
 
-已经装了 0.3.0、要升到下一版本的，先读下一节。数据库仍在 0.2.x 的，下一版本会在一次打开里把它一直迁到 schema 35：到 schema 32 为止的步骤读后面那一节，33 到 35 读下一节。
+已经装了 0.3.0、要升到下一版本的，先读下面几节。数据库仍在 0.2.x 的，下一版本会在一次打开里把它一直迁到 schema 37：到 schema 32 为止的步骤读后面那一节，33 到 37 读下面几节。
 
-## 升级到下一版本（schema 32 → 35）
+## 从 schema 36 升级到 37
+
+启动包含 schema 37 的版本之前，先停止守护进程并备份整个数据目录。除了 `openai4s.db`，还要复制 Artifact、日志、访问令牌以及所有 SQLite WAL/journal 文件：
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v37
+```
+
+本版本将数据库升级到 schema **37**。第一条打开数据库的命令会在一个事务中执行 `routing_graphs`，并记录版本 37。这一步新增动态模型/专家/Skill 执行图表 `routing_graphs`，不修改已有科研数据。图行包含任务文本、节点/边状态和精确 Artifact version 引用。新表禁止 Agent SQL 读取，并随所属 Session 删除。迁移失败会回滚到 schema 36；成功后再次打开不会重复执行迁移。不支持降级到上一版本。
+
+## 从 schema 35 升级到 36
+
+启动包含 schema 36 的版本之前，先停止守护进程并备份整个数据目录。除了 `openai4s.db`，还要复制 Artifact、日志、访问令牌以及所有 SQLite WAL/journal 文件：
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v36
+```
+
+本版本将数据库升级到 schema **36**。第一条打开数据库的命令会在一个事务中执行 `proactive_work_orders`，并记录版本 36。这一步新增 14 张主动科研工单表及其索引，不修改已有科研数据。所有新表都禁止 Agent SQL 读取。主动自动化仍默认关闭；迁移完成不会启动轮询、评估或 Assignment。迁移失败会回滚到 schema 35；成功后再次打开不会重复执行迁移。不支持降级到上一版本。
+
+## 从 schema 32 升级到 35
 
 schema 33 会改写已经落盘的 judge 审计行，迁移成功之后还会删掉它自己的升级前副本。那份副本不是退回上一版本的办法。升级前请自己复制整个数据目录。
 
@@ -78,7 +100,7 @@ Web Agent Cell 的结果里带 `egress_boundary`。Notebook REPL 路由只返回
 下面这些限制与 [security.md](security.md) 一致，留到以后的版本：
 
 - 生命周期入口不投影 `egress_boundary_refused`。`start_kernel` 和 `set_env` 遇到这道边界拒绝时回答一个普通的 HTTP 500。对仍在运行的 worker 调用 `restart_kernel` 会报告成功，下一个 Cell 才被拒绝。Agent 回合开始时若有待应用的环境变更，这一回合会失败。
-- 恢复回放、Jupyter bridge 和 benchmark 步骤把 `EgressBoundaryUnavailable` 当作普通错误传出去。
+- 恢复回放和 benchmark 步骤把 `EgressBoundaryUnavailable` 当作普通错误传出去。
 - 某个 Cell 第一次因这道边界被拒绝时，集群分配会被释放。
 - Web daemon 里的委派子代理可能把拒绝行写到 stderr。
 - 这道关卡按 Cell 生效。解释器在 worker 进程启动期间运行的代码，包括 `.pth` 和 `sitecustomize`，不在 Cell 准入检查之内。
@@ -99,7 +121,7 @@ Web Agent Cell 的结果里带 `egress_boundary`。Notebook REPL 路由只返回
 
 `result_preview` 不变。judge 的 soft-fail 错误结果不再记 `result_digest`：错误文本可能复述调用方的模板 id 或 params，短 id 能从 SHA-256 枚举出来。其他结果仍记摘要。
 
-原文仍可能留在这一行之外。[security.md](security.md) 列出的位置是：回滚日志或 WAL 文件、空闲页、你自己做的备份、在设置了 `OPENAI4S_RECORD_TAPE` 时写下的 `openai4s_tape.json`、升级前导出的会话包，以及在迁移成功并删除之前的 `openai4s.db.v32.bak`。这个构建把 `journal_mode` 留在回滚日志上。空闲页里的字节若必须清掉，按上面 schema 一节的做法停掉守护进程再跑 `VACUUM`。
+原文仍可能留在这一行之外。[security.md](security.md) 列出的位置是：回滚日志或 WAL 文件、空闲页、你自己做的备份、旧版本写下的 `openai4s_tape.json`、升级前导出的会话包，以及在迁移成功并删除之前的 `openai4s.db.v32.bak`。这个构建把 `journal_mode` 留在回滚日志上。空闲页里的字节若必须清掉，按上面 schema 一节的做法停掉守护进程再跑 `VACUUM`。
 
 ### 后台 Cell 收据
 
@@ -212,4 +234,3 @@ cp -a ~/.openai4s-0.2-backup ~/.openai4s
 * **`openai4s stop` 等得更久。** 0.2.x 只等守护进程大约 5 秒，之后就报告失败，或在加了 `--force` 时发送 SIGKILL。0.3.0 最多会先等 `--timeout`（默认 30 秒）。守护进程过了最初 5 秒仍未退出时，才会在 stderr 打印一行 `shutting down…` 并继续等待；在那之前就退出的，只打印 `daemon stopped`。依赖短等待的脚本可以传 `--timeout 5`（旧的 SIGKILL 行为再加 `--force`）。
 * **容器镜像。** 镜像使用 Python 3.14，而 0.2.0 镜像使用 3.12。如果你扩展过镜像，或在运行中的容器里安装过包，请针对 3.14 重新构建或重新安装。
 * **macOS 磁盘镜像是预览版。** v0.3.0 附带一个面向 Apple Silicon、只做了 ad-hoc 签名且未经公证的 `.dmg`；Intel Mac 请从 PyPI 安装（见 [上手指南](startup-guide.md#zh)）。用它替换 v0.2.0 应用后，首次启动就会升级数据目录，所以请先备份。v0.2.0 应用仍能打开 0.2.x 的数据目录，但第 2 节同样适用于它：不要让它打开已被 0.3.0 升级过的数据目录。
-* **Skill 安装器。** npm 包 `@pku-yuangroup/openai4s-skills@0.2.0` 仍可安装，包含 603 个 Skill；仓库和 0.3.0 wheel 带有 604 个。

@@ -36,24 +36,6 @@ class Renderer:
 #: output is worse than a missing one, because it is believed.
 DEFAULT_RENDERERS: tuple[Renderer, ...] = (
     Renderer(
-        "molecule-3d",
-        "3D molecular structure",
-        kinds=("molecule_3d", "protein_structure", "structure"),
-        content_types=("chemical/x-pdb", "chemical/x-mmcif"),
-        extensions=(".pdb", ".cif", ".mmcif", ".ent", ".xyz"),
-        interactive=True,
-        capabilities=("view", "rotate", "style", "annotate"),
-    ),
-    Renderer(
-        "chemistry-2d",
-        "2D chemistry",
-        kinds=("molecule_2d", "chemical_structure"),
-        content_types=("chemical/x-mdl-sdfile", "chemical/x-mdl-molfile"),
-        extensions=(".mol", ".mol2", ".sdf", ".smi", ".smiles"),
-        interactive=True,
-        capabilities=("view", "annotate"),
-    ),
-    Renderer(
         "genome-track",
         "Genome track",
         kinds=("genome_track", "genomics"),

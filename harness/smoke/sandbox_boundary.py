@@ -1,7 +1,7 @@
 """The kernel boundary checks both OS sandboxes have to pass.
 
 `macos_sandbox.py` proved a real Seatbelt boundary on a scheduled macOS runner.
-The frozen platform matrix (docs/v02-decisions.md, 8.5) puts Linux at beta
+The platform support matrix puts Linux at beta
 "after enforced bubblewrap E2E", and gates that tier on a real enforced-sandbox
 test rather than on a probe that degrades -- so Linux needs the same proof, and
 there was none.

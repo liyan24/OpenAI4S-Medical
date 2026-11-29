@@ -68,7 +68,7 @@ RELEASE_REEXECUTION_STATUSES = frozenset({"executed", "unproven"})
 #: gate's argv, which the manifest digest covers. The consumer requires an exact
 #: match rather than `>=`: an older producer cannot know about a gate added
 #: later, so accepting its receipt would silently drop that gate.
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 RECEIPT_FORMAT = "openai4s-quality-receipt"
 
@@ -194,11 +194,6 @@ CHECK_SUITE_GATES: tuple[Gate, ...] = (
         "ci-linux-sandbox-full",
         CHECK_SUITE_KIND,
         check_name="Linux bubblewrap full filesystem/egress boundary",
-    ),
-    Gate(
-        "ci-singlecell-skill",
-        CHECK_SUITE_KIND,
-        check_name="Single-cell workflow (Python 3.11)",
     ),
 )
 

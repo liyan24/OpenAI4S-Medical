@@ -13884,7 +13884,7 @@ document.addEventListener("click", function (e) {
   btn._t = setTimeout(function () { btn.classList.remove("copied"); if (lbl) lbl.textContent = lbl.getAttribute("data-o") || t("msgAction.copy"); }, 1400);
 });
 
-/* ---- Team mode (docs/team-server-plan.md M1-9) -------------------------
+/* ---- Team mode -------------------------
  * Self-contained: with team mode off and no data roots, every element
  * stays hidden and nothing below changes the single-user UI. */
 (function teamBootstrap() {

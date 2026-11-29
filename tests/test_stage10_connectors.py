@@ -1,4 +1,4 @@
-"""Stage 10 ClinVar / PubMed / ClinicalTrials connectors."""
+"""Stage 10 PubMed / ClinicalTrials.gov connectors."""
 
 from __future__ import annotations
 
@@ -29,22 +29,6 @@ from openai4s.store import get_store
 from openai4s.tools.registry import execute_tool_call
 from openai4s.tools.science import ScienceListDatabasesTool, ScienceSearchTool
 
-CLINVAR_SEARCH = {
-    "esearchresult": {"count": "1", "idlist": ["424712"]},
-}
-CLINVAR_SUMMARY = {
-    "result": {
-        "uids": ["424712"],
-        "424712": {
-            "uid": "424712",
-            "accession": "VCV000012345",
-            "title": "NM_000059.4(BRCA2):c.5946del",
-            "clinical_significance": "Pathogenic",
-            "review_status": "reviewed by expert panel",
-            "gene_sort": "BRCA2",
-        },
-    }
-}
 PUBMED_SEARCH = {"esearchresult": {"count": "1", "idlist": ["20301425"]}}
 PUBMED_SUMMARY = {
     "result": {
@@ -86,11 +70,7 @@ def _clear_stage10_cache():
 
 def _fetch(url, fmt, timeout, max_chars):
     parsed = urlparse(url)
-    if "esearch" in url and "clinvar" in url:
-        body = CLINVAR_SEARCH
-    elif "esummary" in url and "clinvar" in url:
-        body = CLINVAR_SUMMARY
-    elif "esearch" in url and "pubmed" in url:
+    if "esearch" in url and "pubmed" in url:
         body = PUBMED_SEARCH
     elif "esummary" in url and "pubmed" in url:
         body = PUBMED_SUMMARY
@@ -103,23 +83,31 @@ def _fetch(url, fmt, timeout, max_chars):
 
 def test_flag_keeps_new_sources_out_of_the_default_catalog():
     off = ScienceConnectorService()
-    ids = {item["id"] for item in off.list_databases()["databases"]}
-    assert "clinvar" not in ids
+    assert off.list_databases()["count"] == 2
+    assert {item["id"] for item in off.list_databases()["databases"]} == {
+        "arxiv",
+        "openalex",
+    }
     on = ScienceConnectorService(stage10=True)
-    ids = {item["id"] for item in on.list_databases()["databases"]}
-    assert {"clinvar", "pubmed", "clinicaltrials"} <= ids
+    assert on.list_databases()["count"] == 4
+    assert {item["id"] for item in on.list_databases()["databases"]} == {
+        "arxiv",
+        "openalex",
+        "pubmed",
+        "clinicaltrials",
+    }
     assert official_stage10_enabled(Config()) is False
 
 
-def test_clinvar_search_records_accession_url_time_and_file_receipt(tmp_path):
+def test_pubmed_search_records_accession_url_time_and_file_receipt(tmp_path):
     service = ScienceConnectorService(fetch=_fetch, stage10=True)
-    result = service.search("clinvar", "VCV000012345", limit=1)
+    result = service.search("pubmed", "BRCA2", limit=1)
     assert result["count"] == 1
     row = result["results"][0]
-    assert row["id"] == "VCV000012345"
-    clinvar_url = urlparse(row["url"])
-    assert clinvar_url.hostname == "www.ncbi.nlm.nih.gov"
-    assert clinvar_url.path.startswith("/clinvar/")
+    assert row["id"] == "20301425"
+    pubmed_url = urlparse(row["url"])
+    assert pubmed_url.hostname == "pubmed.ncbi.nlm.nih.gov"
+    assert pubmed_url.path == "/20301425/"
     assert result["provenance"]["retrieved_at"]
     assert result["request_url"]
     workspace = tmp_path / "ws"
@@ -130,10 +118,10 @@ def test_clinvar_search_records_accession_url_time_and_file_receipt(tmp_path):
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload["result"] == result
     source = receipt["source"]
-    assert source["query"] == "VCV000012345"
+    assert source["query"] == "BRCA2"
     assert urlparse(source["endpoint"]).hostname == "eutils.ncbi.nlm.nih.gov"
     assert source["retrieved_at"]
-    assert "VCV000012345" in source["accessions"]
+    assert "20301425" in source["accessions"]
     assert not list(workspace.glob(".openai4s-*"))
 
 
@@ -141,7 +129,7 @@ def test_search_artifact_rejects_a_hardlink_swap_of_its_staging_name(
     tmp_path, monkeypatch
 ):
     result = ScienceConnectorService(fetch=_fetch, stage10=True).search(
-        "clinvar", "VCV000012345", limit=1
+        "pubmed", "BRCA2", limit=1
     )
     workspace = tmp_path / "ws"
     outside = tmp_path / "outside-secret.txt"
@@ -176,7 +164,7 @@ def test_search_artifact_rejects_a_hardlink_swap_at_publish(tmp_path, monkeypatc
     from openai4s.host.files import SecureWorkspaceParent
 
     result = ScienceConnectorService(fetch=_fetch, stage10=True).search(
-        "clinvar", "VCV000012345", limit=1
+        "pubmed", "BRCA2", limit=1
     )
     workspace = tmp_path / "ws"
     outside = tmp_path / "outside-secret.txt"
@@ -255,7 +243,7 @@ def test_empty_429_and_schema_drift_are_honest():
 
     with pytest.raises(ScienceConnectorError, match="unexpected"):
         ScienceConnectorService(fetch=drifted, stage10=True).search(
-            "clinvar", "BRCA1", limit=1
+            "pubmed", "BRCA1", limit=1
         )
 
     def limited(url, fmt, timeout, max_chars):
@@ -281,14 +269,14 @@ def test_clinicaltrials_and_pubmed_normalize(tmp_path):
 
 def test_tool_catalog_hides_stage10_until_the_flag_is_on():
     result = ScienceListDatabasesTool().execute(None, {"domain": "all"})
-    assert "clinvar" not in {item["id"] for item in result["databases"]}
+    assert "pubmed" not in {item["id"] for item in result["databases"]}
     runtime = SimpleNamespace(
         cfg=Config(
             roadmap_features=RoadmapFeatureFlags(stage10_scientific_connectors=True)
         )
     )
     enabled = ScienceListDatabasesTool().execute(runtime, {"domain": "all"})
-    assert "clinvar" in {item["id"] for item in enabled["databases"]}
+    assert "pubmed" in {item["id"] for item in enabled["databases"]}
 
 
 def test_science_search_runtime_write_metadata_is_flag_scoped(tmp_path):
@@ -302,12 +290,10 @@ def test_science_search_runtime_write_metadata_is_flag_scoped(tmp_path):
         dispatcher = build_dispatcher(cfg, workspace=tmp_path / "workspace")
         tool = dispatcher.tool_catalog().get("science_search")
         assert tool is not None
-        assert tool.resource_keys({"database": "clinvar"}) == (
-            "network:science/clinvar",
-        )
+        assert tool.resource_keys({"database": "pubmed"}) == ("network:science/pubmed",)
         assert tool.schema() == ScienceSearchTool().schema()
         return dispatcher.control_tool_execution_metadata("science_search"), (
-            dispatcher.control_tool_policy("science_search", {"database": "clinvar"})
+            dispatcher.control_tool_policy("science_search", {"database": "pubmed"})
         )
 
     off_metadata, off_policy = metadata(False)
@@ -316,7 +302,7 @@ def test_science_search_runtime_write_metadata_is_flag_scoped(tmp_path):
         "read_only": True,
         "side_effect_class": "read_only",
     }
-    assert off_policy == ("read_only", ["network:science/clinvar"])
+    assert off_policy == ("read_only", ["network:science/pubmed"])
 
     on_metadata, on_policy = metadata(True)
     assert on_metadata == {
@@ -324,7 +310,7 @@ def test_science_search_runtime_write_metadata_is_flag_scoped(tmp_path):
         "read_only": False,
         "side_effect_class": "workspace_write",
     }
-    assert on_policy == ("workspace_write", ["network:science/clinvar"])
+    assert on_policy == ("workspace_write", ["network:science/pubmed"])
 
 
 def test_flag_off_science_search_does_not_enter_busy_capture(tmp_path):
@@ -381,7 +367,7 @@ def test_flag_off_science_search_does_not_enter_busy_capture(tmp_path):
 
 def test_stage10_cache_hit_replays_the_response_provenance():
     first = ScienceConnectorService(fetch=_fetch, stage10=True).search(
-        "clinvar", "VCV000012345", limit=1
+        "pubmed", "BRCA2", limit=1
     )
     expected_responses = json.loads(json.dumps(first["provenance"]["responses"]))
     expected_digest = first["provenance"]["response_sha256"]
@@ -392,7 +378,7 @@ def test_stage10_cache_hit_replays_the_response_provenance():
         raise AssertionError("cache hit unexpectedly fetched upstream")
 
     second = ScienceConnectorService(fetch=no_second_fetch, stage10=True).search(
-        "clinvar", "VCV000012345", limit=1
+        "pubmed", "BRCA2", limit=1
     )
     assert second["results"][0]["title"] != "mutated-by-caller"
     assert second["provenance"]["responses"] == expected_responses
@@ -556,16 +542,16 @@ class _Hub:
 
 def _stage10_result() -> dict:
     return {
-        "database": "clinvar",
-        "source": "ClinVar",
-        "query": "VCV000012345",
+        "database": "pubmed",
+        "source": "PubMed",
+        "query": "BRCA2",
         "count": 1,
         "results": [
             {
-                "id": "VCV000012345",
-                "title": "BRCA2 variant",
-                "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/424712/",
-                "record_type": "variant",
+                "id": "20301425",
+                "title": "BRCA2-associated cancer",
+                "url": "https://pubmed.ncbi.nlm.nih.gov/20301425/",
+                "record_type": "article",
                 "fields": {},
             }
         ],
@@ -614,8 +600,8 @@ def test_real_native_stage10_tool_is_captured_as_a_trusted_artifact(
             "id": "call-stage10",
             "name": "science_search",
             "arguments": {
-                "database": "clinvar",
-                "query": "VCV000012345",
+                "database": "pubmed",
+                "query": "BRCA2",
                 "limit": 1,
             },
         },
@@ -625,8 +611,8 @@ def test_real_native_stage10_tool_is_captured_as_a_trusted_artifact(
             {
                 "name": "science_search",
                 "arguments": {
-                    "database": "clinvar",
-                    "query": "VCV000012345",
+                    "database": "pubmed",
+                    "query": "BRCA2",
                     "limit": 1,
                 },
             },
@@ -649,12 +635,12 @@ def test_real_native_stage10_tool_is_captured_as_a_trusted_artifact(
         source = json.loads(source)
     assert source == {
         "kind": "science_search",
-        "database": "clinvar",
-        "query": "VCV000012345",
+        "database": "pubmed",
+        "query": "BRCA2",
         "endpoint": "https://eutils.ncbi.nlm.nih.gov/example",
         "retrieved_at": 123456789,
         "source_checksum": "ab" * 32,
-        "accessions": ["VCV000012345"],
+        "accessions": ["20301425"],
     }
     created = next(event for event in events if event.get("type") == "artifact_created")
     assert created["artifact"]["artifact_id"] == artifact["artifact_id"]
@@ -686,7 +672,7 @@ def test_host_rpc_stage10_receipt_is_bound_by_enclosing_cell_capture(
     with dispatcher.bind_artifact_receipt_scope() as receipts:
         raw = dispatcher(
             "science_search",
-            [{"database": "clinvar", "query": "VCV000012345", "limit": 1}],
+            [{"database": "pubmed", "query": "BRCA2", "limit": 1}],
         )
     assert "_openai4s_artifact_capture" not in raw
     events: list[dict] = []
@@ -753,7 +739,7 @@ def test_delegated_cell_and_native_action_keep_their_own_receipt_scope(
             assert origin == "agent"
             result = dispatcher(
                 "science_search",
-                [{"database": "clinvar", "query": "CELL", "limit": 1}],
+                [{"database": "pubmed", "query": "CELL", "limit": 1}],
             )
             assert "error" not in result
             return {"stdout": "cell done\n", "stderr": "", "error": None}
@@ -772,8 +758,8 @@ def test_delegated_cell_and_native_action_keep_their_own_receipt_scope(
             wire_id="call-child-native",
             name="science_search",
             ordinal=0,
-            raw_arguments='{"database":"clinvar","query":"NATIVE","limit":1}',
-            arguments={"database": "clinvar", "query": "NATIVE", "limit": 1},
+            raw_arguments='{"database":"pubmed","query":"NATIVE","limit":1}',
+            arguments={"database": "pubmed", "query": "NATIVE", "limit": 1},
         )
         executor.execute(NativeToolBatch((native_call,)), ModelReply(), RunState([]))
 

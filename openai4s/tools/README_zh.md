@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[`project_files.py`](./project_files.py) 复用受限文件访问边界，读取、列出和搜索当前项目绑定的本地目录。导入操作按字节预算复制稳定的源文件到会话工作区，记录 SHA-256 来源信息，不修改项目原文件。
+[`project_files.py`](./project_files.py) 仅因 `host_dispatch.py` 仍引用其权限辅助函数而保留；五个 `Project*Tool` 已不再注册，`project_import_file` 宿主方法对所有调用方拒绝——OpenHisAI4S 的数据来自 HIS 数据库与中医知识图谱，而不是本地目录。
 
 Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都声明在这里。控制 catalog 本身已经实现；每个工具指向的服务，各自保留 Implemented、Partial 或 Prototype 状态。shell 执行和 `submit_output` 有意留在本包之外，都不是原生工具。本 fork 有一个刻意的例外：`run_python` 是原生工具，但它只是一层封装——agent 执行器会在 dispatch 之前把这次调用路由进普通的 Python Cell 通道，准入、pre-exec 安全门、持久内核和 Artifact 捕获全部照旧生效。
 
@@ -24,7 +24,6 @@ Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都�
 
 | 文件 | 职责 |
 | --- | --- |
-| [`dataset_import.py`](dataset_import.py) | 仅原生动作可用的 Zenodo 选定文件导入，校验来源与字节并立即捕获产物回执。 |
 | [`__init__.py`](./__init__.py) | 公共兼容 facade：重新导出工具类、注册表 helper、native spec、schema helper 和批次上限。 |
 | [`artifacts.py`](./artifacts.py) | Artifact 相关工具：列出 Artifact、把已有文件注册进来、查询精确的元数据或精确的版本。恢复历史版本需要审批。 |
 | [`background.py`](./background.py) | 对独立的后台 Python Cell worker 做 submit/list/peek/interrupt。这里只是任务编排，不是 shell runtime。 |
@@ -52,6 +51,7 @@ Agent 用来编排工作、申请权限的那批供应商原生 JSON 工具都�
 | [`native.py`](./native.py) | 把已声明的工具转成可移植、供应商中立的 `ToolSpec` 元数据，并校验函数名在每一个受支持的供应商上都合法。 |
 | [`network_access.py`](./network_access.py) | 请求人工批准，把 Host 掌管的出站域名策略放开一个域名。 |
 | [`progress.py`](./progress.py) | todo 的读写、已批准 plan 的读取与步骤更新，以及受约束的 review status 控制。 |
+| [`proactive.py`](./proactive.py) | 当前医生可见的主动工单 status、建议 accept 与 Ticket stop。status 免审批只读；accept/stop 需要审批并声明 runtime mutation；三者使用 `proactive` resource key 并筛查不可信输出。类追加在 `TOOL_TYPES` 末尾，不改变 `FILE_TOOL_TYPES` 位置契约。 |
 | [`read_text_file.py`](./read_text_file.py) | 工作区内有界的 UTF-8 行窗口读取，包含读到二进制文件时的响应契约。两条界限，因为 `limit` 数的是行数，对每行有多长只字未提：文件按字节预算流式读取，而不是整个读进来再切；留下的窗口另有一个字符上限。任何一条生效时，返回结果还会报出扫过的字节数与文件的真实大小，这样 `total_lines` 在它不再是总数时不会被当成总数。 |
 | [`registry.py`](./registry.py) | 内置工具唯一的实例化处，按固定顺序创建。把一次调用解析到具体工具，做校验，按每轮上限有序执行一个批次，格式化结果，最后收束成一条有界的 observation。旧版的 fenced 工具 block 也在这里解析。 |
 | [`remote_capabilities.py`](./remote_capabilities.py) | 查看远程 GPU capability 的状态。注册一个 capability 必须先通过结构化 probe，再经人工审批。另一半由 `accelerator_status` 单独汇报：本机 GPU、已配置的 SSH GPU 主机和模型后端就绪度是三种互相独立的状态，候选路由按固定的探测顺序列出但不替用户选定，而已注册的 SSH 主机只是持久化配置，不代表一次实时可达性探测。 |

@@ -45,7 +45,7 @@ def test_skill_control_tools_keep_schema_policy_and_behavior_in_named_classes():
     # Both arguments are optional: the zero-argument call is the catalog
     # overview, and `collection` (paged by `offset`) enumerates one bundled
     # collection. That is what lets the overview stay small enough for the
-    # 10k observation ceiling with 561 imported recipes present -- at the cost
+    # 10k observation ceiling with a large imported collection present -- at the cost
     # of provider-strict generation, which requires every declared property to
     # be required (see tests/test_native_tools.py).
     assert listing.input_schema() == {

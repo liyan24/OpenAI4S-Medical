@@ -44,12 +44,12 @@ class ScriptedBackend:
         noul: float = 0.9,
         noul_by_id: dict[str, float] | None = None,
         error: BackendError | None = None,
-        prefer_bioskills: bool = False,
+        prefer_bundle: bool = False,
     ) -> None:
         self.noul = noul
         self.noul_by_id = dict(noul_by_id or {})
         self.error = error
-        self.prefer_bioskills = prefer_bioskills
+        self.prefer_bundle = prefer_bundle
         self.calls: list[dict[str, Any]] = []
 
     def evaluate(
@@ -79,11 +79,11 @@ class ScriptedBackend:
             if isinstance(question, Choice):
                 names = list(question.options)
                 if (
-                    self.prefer_bioskills
+                    self.prefer_bundle
                     and qid == "best_skill"
-                    and skill_templates.BIOSKILLS_ID in question.options
+                    and "bundle" in question.options
                 ):
-                    pick = skill_templates.BIOSKILLS_ID
+                    pick = "bundle"
                 else:
                     pick = names[0]
                 answers[qid] = _choice_answer(names, pick)
@@ -134,13 +134,13 @@ def _tiny_skills(tmp_path: Path) -> Path:
     skills.mkdir()
     _write_skill(skills, "alpha-skill", "alpha", "Curated clustering helper")
     _write_skill(skills, "beta-skill", "beta", "Curated plotting helper")
-    bios = skills / "bioskills"
+    bios = skills / "bundle"
     bios.mkdir()
     (bios / "COLLECTION.json").write_text(
         json.dumps(
             {
-                "id": "bioskills",
-                "prompt_line": "bioSkills collection: {count} recipes.",
+                "id": "bundle",
+                "prompt_line": "Example collection: {count} recipes.",
             }
         ),
         encoding="utf-8",
@@ -246,51 +246,6 @@ def test_search_cannot_bypass_child_judgment_policy(
     ]
 
 
-@pytest.mark.stubbed_backend
-@pytest.mark.parametrize("provider", ["typesafe", "llm"])
-def test_allowed_nested_suggestion_is_audited_without_extra_replay_call(
-    tmp_path: Path, provider: str
-) -> None:
-    from openai4s.host.delegation_policy import ChildExecutionPolicy
-    from openai4s.host_dispatch import HostDispatcher
-    from openai4s.replay import TapeRecorder, _OpenAI4SReplay
-
-    cfg = _cfg(tmp_path, _tiny_skills(tmp_path), provider=provider)
-    dispatcher = HostDispatcher(cfg, workspace=tmp_path)
-    backend = ScriptedBackend()
-    dispatcher._judgment_service.backend_factory = lambda: backend
-    dispatcher.set_child_execution_policy(
-        ChildExecutionPolicy(True, frozenset({"skills", "suggest_skills"}), {})
-    )
-    recorder = TapeRecorder(tmp_path / "tape.json")
-    dispatcher.recorder = recorder
-    spec = {"query": "clustering cells"}
-
-    result = dispatcher("search_skills", [spec])
-
-    assert backend.calls
-    assert result["semantic_status"] in {"ok", "uncertain"}
-    audit = dispatcher.store._conn.execute(
-        "SELECT method,ok FROM host_call_log ORDER BY rowid"
-    ).fetchall()
-    assert [(row["method"], bool(row["ok"])) for row in audit] == [
-        ("suggest_skills", True),
-        ("search_skills", True),
-    ]
-    assert [row["method"] for row in recorder.records] == ["search_skills"]
-    assert _OpenAI4SReplay(recorder.records).search_skills(spec) == result
-
-    # Direct Host calls remain separate replay entries.
-    direct = dispatcher("suggest_skills", [spec])
-    assert [row["method"] for row in recorder.records] == [
-        "search_skills",
-        "suggest_skills",
-    ]
-    replay = _OpenAI4SReplay(recorder.records)
-    assert replay.search_skills(spec) == result
-    assert replay.suggest_skills(spec) == direct
-
-
 def _choice_option_names(backend: ScriptedBackend) -> set[str]:
     names: set[str] = set()
     for call in backend.calls:
@@ -303,7 +258,6 @@ def _choice_option_names(backend: ScriptedBackend) -> set[str]:
 def test_templates_are_registered() -> None:
     for template_id in (
         skill_templates.TEMPLATE_ID,
-        skill_templates.TEMPLATE_ID_BIO,
         skill_templates.TEMPLATE_ID_FIT,
     ):
         template = get_template(template_id)
@@ -340,7 +294,6 @@ def test_policy_version_is_in_the_cache_key(tmp_path: Path) -> None:
     try:
         for template_id in (
             skill_templates.TEMPLATE_ID,
-            skill_templates.TEMPLATE_ID_BIO,
             skill_templates.TEMPLATE_ID_FIT,
         ):
             unregister_template(template_id)
@@ -353,7 +306,6 @@ def test_policy_version_is_in_the_cache_key(tmp_path: Path) -> None:
         skill_templates.GATE = old
         for template_id in (
             skill_templates.TEMPLATE_ID,
-            skill_templates.TEMPLATE_ID_BIO,
             skill_templates.TEMPLATE_ID_FIT,
         ):
             try:
@@ -372,7 +324,7 @@ def test_allowlist_is_applied_before_candidates(tmp_path: Path) -> None:
     assert "beta" not in option_names
     assert "bio-single-cell-demo" not in option_names
     assert "bio-hi-c-demo" not in option_names
-    assert skill_templates.BIOSKILLS_ID not in option_names
+    assert "bundle" not in option_names
     for suggestion in result["semantic_suggestions"]:
         assert suggestion["name"] == "alpha"
 
@@ -449,7 +401,7 @@ def test_chinese_query_enters_semantic_path(tmp_path: Path) -> None:
 
 
 def test_requests_capped_at_three(tmp_path: Path) -> None:
-    backend = ScriptedBackend(prefer_bioskills=True)
+    backend = ScriptedBackend(prefer_bundle=True)
     catalog = skill_templates.SuggestCatalog(
         curated=(
             skill_templates.SkillCandidate(
@@ -458,7 +410,7 @@ def test_requests_capped_at_three(tmp_path: Path) -> None:
         ),
         collections=(
             skill_templates.SkillCandidate(
-                "bioskills", "bio collection", "1", "bioskills", ""
+                "bundle", "bio collection", "1", "bundle", ""
             ),
         ),
         areas=(
@@ -480,11 +432,11 @@ def test_requests_capped_at_three(tmp_path: Path) -> None:
                 "bio-single-cell-demo",
                 "annotation",
                 "1",
-                "bioskills",
+                "bundle",
                 "single-cell body " * 40,
             ),
             "bio-hi-c-demo": skill_templates.SkillCandidate(
-                "bio-hi-c-demo", "hic", "1", "bioskills", "hic body " * 40
+                "bio-hi-c-demo", "hic", "1", "bundle", "hic body " * 40
             ),
         },
     )
@@ -502,39 +454,6 @@ def test_requests_capped_at_three(tmp_path: Path) -> None:
         for question in call["questions"].values():
             if isinstance(question, Choice):
                 assert 2 <= len(question.options) <= 255
-
-
-@pytest.mark.stubbed_backend
-def test_two_request_budget_keeps_expanded_collection_members(tmp_path: Path) -> None:
-    backend = ScriptedBackend(prefer_bioskills=True)
-    member = skill_templates.SkillCandidate(
-        "bio-single-cell-demo", "Single-cell annotation", "1", "bioskills", "Recipe"
-    )
-    catalog = skill_templates.SuggestCatalog(
-        curated=(),
-        collections=(
-            skill_templates.SkillCandidate(
-                "bioskills", "Bio recipes", "1", "bioskills", ""
-            ),
-        ),
-        areas=(
-            skill_templates.AreaBucket(
-                "single", "Single-cell", "Recipes", (member.name,)
-            ),
-        ),
-        by_name={member.name: member},
-    )
-    cfg = _cfg(tmp_path, _tiny_skills(tmp_path))
-    judgment = JudgmentService(cfg, lambda: None, backend_factory=lambda: backend)
-    result = skill_templates.suggest(
-        request="Annotate these cells",
-        catalog=catalog,
-        run=judgment.run,
-        max_requests=2,
-    )
-    assert result["requests"] == len(backend.calls) == 2
-    assert [item["name"] for item in result["semantic_suggestions"]] == [member.name]
-    assert result["semantic_suggestions"][0]["stage"] == "bioskills"
 
 
 def test_choice_options_capped_at_255(tmp_path: Path) -> None:
@@ -649,7 +568,7 @@ def test_semantic_reason_fields_are_dropped_first() -> None:
 
 
 def _bio_sized_hits() -> list[dict[str, str]]:
-    # Imported bioSkills docs are ~18k chars; five of them overflow 50k.
+    # Large imported docs are ~18k chars; five of them overflow 50k.
     return [
         {
             "name": f"bio-hit-{index}",
@@ -676,7 +595,7 @@ def _three_suggestions() -> list[dict[str, Any]]:
             "p_fit": 0.70,
             "choice_prob": 0.22,
             "confidence": 0.70,
-            "stage": "bioskills",
+            "stage": "bundle",
             "reason_fields": ["description"],
             "template_version": "1",
         },

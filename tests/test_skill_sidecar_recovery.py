@@ -66,7 +66,7 @@ def test_worker_sidecar_records_fail_closed_and_never_enter_recovery_manifest(
         generations=store,
         owner_instance_id="daemon-sidecar-test",
     )
-    kernel = Kernel(dispatcher=None, cwd=str(workspace), mode="jupyter")
+    kernel = Kernel(dispatcher=None, cwd=str(workspace), mode="repl")
     lease = supervisor.ensure("python", "base", lambda: kernel)
     bootstrap = bootstrap_python_generation(
         kernel,
@@ -198,7 +198,7 @@ def test_frozen_worker_blocks_aliased_mutable_file_loader(tmp_path):
     recovered = None
     try:
         helper.write_text("VALUE = 'MUTATED'\n", encoding="utf-8")
-        recovered = Kernel(dispatcher=None, cwd=str(tmp_path), mode="jupyter")
+        recovered = Kernel(dispatcher=None, cwd=str(tmp_path), mode="repl")
         assert (
             recovered.execute(loader.bootstrap_code(), origin="recovery")["error"]
             is None
@@ -219,7 +219,7 @@ def test_manager_keeps_sidecar_capture_failed_across_cells(tmp_path):
     _skill(skills, "first", source)
     _skill(skills, "second", source)
     cfg = Config(data_dir=tmp_path / "data", skills_dir=skills)
-    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="jupyter")
+    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="repl")
     try:
         assert (
             kernel.execute(SkillLoader(cfg=cfg).bootstrap_code(), origin="system")[
@@ -248,7 +248,7 @@ def test_mutated_loader_exec_default_cannot_forge_successful_capture(tmp_path):
     skills.mkdir()
     _skill(skills, "victim", "VALUE = 123\n")
     cfg = Config(data_dir=tmp_path / "data", skills_dir=skills)
-    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="jupyter")
+    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="repl")
     try:
         assert (
             kernel.execute(SkillLoader(cfg=cfg).bootstrap_code(), origin="system")[
@@ -299,7 +299,7 @@ def test_gc_recovered_signer_cannot_authorize_sidecar_recovery(tmp_path):
         "loaded_at_ns": 1,
         "attestation_id": "forged-attestation",
     }
-    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="jupyter")
+    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="repl")
     try:
         assert kernel.execute(loader.bootstrap_code(), origin="system")["error"] is None
         result = kernel.execute(
@@ -350,7 +350,7 @@ def test_runpy_cannot_execute_a_sidecar_outside_the_tracked_loader(tmp_path):
         "VALUE = builtins.__o4s_runpy_counter\n",
     )
     cfg = Config(data_dir=tmp_path / "data", skills_dir=skills)
-    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="jupyter")
+    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="repl")
     try:
         assert (
             kernel.execute(SkillLoader(cfg=cfg).bootstrap_code(), origin="system")[
@@ -392,7 +392,7 @@ def test_cell_cannot_mutate_the_finders_capability_snapshot(tmp_path):
     skills.mkdir()
     _skill(skills, "victim", "VALUE = 'DENIED_EXECUTED'\n")
     loader = SkillLoader(cfg=Config(data_dir=tmp_path / "data", skills_dir=skills))
-    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="jupyter")
+    kernel = Kernel(dispatcher=None, cwd=str(tmp_path), mode="repl")
     try:
         assert (
             kernel.execute(loader.bootstrap_code(allowed=frozenset()), origin="system")[

@@ -1,18 +1,11 @@
 /**
- * Artifact / Ketcher iframe sandbox helpers.
- *
- * Artifact HTML starts inert. Only a scoped grant on the alternate loopback
- * origin can enable scripts; PDF stays inert. Ketcher is first-party UI
- * served with `embeddable_security_headers` (`frame-ancestors 'self'`) and
- * must NOT get a sandbox attribute — scripts and same-origin are required.
+ * Artifact iframe sandbox helpers. Artifact HTML starts inert. Only a scoped
+ * grant on the alternate loopback origin can enable scripts; PDF stays inert.
  */
 
 /** Empty sandbox: no scripts, no forms, no same-origin, no popups. */
 export const ARTIFACT_IFRAME_SANDBOX = "";
 export const INTERACTIVE_ARTIFACT_SANDBOX = "allow-scripts allow-same-origin";
-
-export const KETCHER_PATH = "/ketcher";
-export const KETCHER_ALLOW = "clipboard-read; clipboard-write";
 
 export type ArtifactIframeKind = "pdf" | "html-preview";
 
@@ -22,33 +15,12 @@ export type SandboxTarget = {
   removeAttribute?: (name: string) => void;
 };
 
-export type FrameTarget = SandboxTarget & {
-  src: string;
-};
-
 /** PDF and the initial HTML preview share the empty sandbox token. */
 export function applyArtifactIframeSandbox(
   frame: SandboxTarget,
   _kind: ArtifactIframeKind,
 ): void {
   frame.setAttribute("sandbox", ARTIFACT_IFRAME_SANDBOX);
-}
-
-/** First-party editor: always the app origin, never an artifact origin. */
-export function ketcherFrameSrc(artifactId?: string | null): string {
-  if (artifactId) return KETCHER_PATH + "?artifact_id=" + encodeURIComponent(artifactId);
-  return KETCHER_PATH;
-}
-
-/**
- * Ketcher is a first-party `/ketcher` document (embeddable headers), not
- * Artifact bytes. Do not set sandbox: that would strip scripts the editor
- * needs. `allow` is clipboard only.
- */
-export function applyKetcherFrame(frame: FrameTarget, artifactId?: string | null): void {
-  frame.src = ketcherFrameSrc(artifactId);
-  frame.setAttribute("allow", KETCHER_ALLOW);
-  if (frame.removeAttribute) frame.removeAttribute("sandbox");
 }
 
 /** The inert app-origin preview of an artifact id or a version id. */

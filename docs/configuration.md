@@ -103,7 +103,7 @@ This used to be implicit: `serve` resolved ~23 *unpinned* package names against 
 
 Heavier toolchains live in ready-to-use Conda specs instead, so native dependencies are solved for the user's own macOS or Linux platform rather than copying one machine's build strings. Create the everyday Python + R pair with `./setup.sh --with-kernel-envs` or `openai4s setup --profile standard`; use `--update` (or `./setup.sh --update-kernel-envs`) to synchronize an existing environment without pruning user-installed packages. `openai4s setup` with no profile preserves the historical behavior of creating all four environments. Use `--dry-run` to preview and `--only <name>` for one. Specs live in [`envs/`](../envs):
 
-- **`python`** *(default)* — NumPy / pandas / SciPy / matplotlib / seaborn / Pillow / PDFium / SOCKS, plus scanpy / anndata / Leiden / UMAP / scikit-learn / RDKit / fair-esm.
+- **`python`** *(default)* — NumPy / pandas / SciPy / matplotlib / seaborn / Pillow / PDFium / SOCKS / scikit-learn / statsmodels / networkx. The single-cell and cheminformatics stacks were removed with the OpenHisAI4S cleanup.
 - **`struct`** — torch + fair-esm + biotite.
 - **`phylo`** — MAFFT / IQ-TREE / FastTree / trimAl / BioPython / ete3.
 - **`r`** — R 4.5 / tidyverse / data.table / ggplot2 / R Markdown / knitr / jsonlite / Pandoc.
@@ -335,23 +335,6 @@ and audit events `judgment` / `judgment_shadow`.
 Workbench: Customize → General. REST under `/api/v1/experimental/judgment`
 (`GET` status, `PUT` flags/ack/key, `POST …/test` probe).
 
-## Optional Jupyter adapter
-
-The daemon and KernelSpec tooling remain zero-dependency. Install the optional
-wire stack only when an external Jupyter client should launch a standalone
-OpenAI4S Python/R worker:
-
-```bash
-python -m pip install 'ipykernel>=7,<8'
-openai4s jupyter describe
-openai4s jupyter install
-```
-
-`openai4s jupyter export <directory>` writes specs without installing them;
-`install --prefix <prefix>` targets `<prefix>/share/jupyter/kernels`. See
-[Optional Jupyter compatibility](jupyter.md) for the independent-namespace and
-Host-RPC limitations.
-
 ## CLI
 
 ```bash
@@ -366,9 +349,6 @@ openai4s run "…"   # one Code-as-Action task in-process, no daemon
 openai4s setup --profile standard          # build Python + R
 openai4s setup --profile standard --update # sync Python + R, no pruning
 openai4s setup                             # build all four environments
-openai4s jupyter describe               # inspect optional bridge availability
-openai4s jupyter export ./kernel-specs  # pure-stdlib KernelSpec export
-openai4s jupyter install                # install user KernelSpecs
 ```
 
 `openai4s run` exits with a status a script can branch on:

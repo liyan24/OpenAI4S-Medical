@@ -54,5 +54,4 @@
 
 - [系统架构](../../docs/architecture.md)
 - [安全模型](../../docs/security.md)
-- [Jupyter 与内核行为](../../docs/jupyter.md)
 - [Web 运行时](../../docs/webapp.md)

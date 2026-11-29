@@ -1,6 +1,6 @@
 """One artifact, four retrievals, four envelopes.
 
-The reference walkthrough writes the responses of four independent UniProt
+The reference walkthrough writes the responses of four independent OpenAlex
 searches into a single raw artifact and attached ``records[0]["provenance"]``
 to it. That envelope describes exactly one request — so three of the four
 accessions sat inside a file whose whole purpose is to preserve their evidence
@@ -34,10 +34,10 @@ ACCESSIONS = ["P69905", "P68871", "P02042", "P02100"]
 def _envelope(accession: str) -> dict:
     """The shape `host.science.search` really returns, minus the payload."""
     return {
-        "database": "uniprot",
-        "source": "UniProtKB",
+        "database": "openalex",
+        "source": "OpenAlex",
         "retrieved_at": "2026-07-23T00:00:00Z",
-        "request_url": ("https://rest.uniprot.org/uniprotkb/search?query=" + accession),
+        "request_url": ("https://api.openalex.org/works?search=" + accession),
         "query": accession,
         "filters": {},
         "normalization_version": 1,
@@ -81,19 +81,19 @@ def test_the_walkthrough_checks_every_accession_before_it_saves():
 
 
 def test_every_accession_is_traceable_from_the_stored_artifact(store, tmp_path):
-    raw = tmp_path / "raw_uniprot.json"
+    raw = tmp_path / "raw_openalex.json"
     raw.write_text("[]", encoding="utf-8")
     frame_id = store.new_frame(kind="turn")
 
     aggregate = {
         "kind": "aggregate",
-        "database": "uniprot",
+        "database": "openalex",
         "queries": ACCESSIONS,
         "sources": [_envelope(accession) for accession in ACCESSIONS],
     }
     record = store.record_cell_artifact(
         path=str(raw),
-        filename="raw_uniprot.json",
+        filename="raw_openalex.json",
         content_type="application/json",
         size_bytes=2,
         checksum="a" * 64,
@@ -123,13 +123,13 @@ def test_every_accession_is_traceable_from_the_stored_artifact(store, tmp_path):
 def test_a_single_envelope_cannot_account_for_four_accessions(store, tmp_path):
     """The control. Without it, the test above passes on the broken form too if
     the loop that builds the list is ever quietly reduced to one element."""
-    raw = tmp_path / "raw_uniprot.json"
+    raw = tmp_path / "raw_openalex.json"
     raw.write_text("[]", encoding="utf-8")
     frame_id = store.new_frame(kind="turn")
 
     record = store.record_cell_artifact(
         path=str(raw),
-        filename="raw_uniprot.json",
+        filename="raw_openalex.json",
         content_type="application/json",
         size_bytes=2,
         checksum="b" * 64,

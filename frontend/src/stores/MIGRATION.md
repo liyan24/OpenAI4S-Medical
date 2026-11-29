@@ -143,8 +143,6 @@ Do not edit the table by hand independently of `S_FIELD_META` in
 | `_artifactLoadReq` | `artifacts._artifactLoadReq` | dynamic | 8381 | no |
 | `_thumbCache` | `artifacts._thumbCache` | dynamic | 8429 | yes |
 | `_editorAC` | `artifacts._editorAC` | dynamic | 9484 | yes |
-| `_molView` | `artifacts._molView` | dynamic | 9615 | yes |
-| `_molViewer` | `artifacts._molViewer` | dynamic | 9613 | yes |
 
 ## `ui`
 

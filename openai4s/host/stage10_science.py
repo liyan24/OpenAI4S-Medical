@@ -1,9 +1,9 @@
-"""Stage 10 ClinVar, PubMed, and ClinicalTrials.gov connectors.
+"""Stage 10 PubMed and ClinicalTrials.gov connectors.
 
 These sources stay out of the default catalog.  Enabling
-``stage10_scientific_connectors`` adds them to the same envelope as UniProt,
-with pagination, a short response cache, honest empty/429/schema errors, and
-an Artifact-shaped provenance payload.
+``stage10_scientific_connectors`` adds them to the same envelope as arXiv and
+OpenAlex, with pagination, a short response cache, honest empty/429/schema
+errors, and an Artifact-shaped provenance payload.
 """
 
 from __future__ import annotations
@@ -29,14 +29,6 @@ from openai4s.host.science import (
 )
 
 STAGE10_DATABASES: tuple[ScienceDatabase, ...] = (
-    ScienceDatabase(
-        "clinvar",
-        "ClinVar",
-        "Clinically observed variants, accessions, and interpretation summaries.",
-        ("biology",),
-        "variant",
-        "Variant accession (VCV/RCV), rs id, gene, or ClinVar text query.",
-    ),
     ScienceDatabase(
         "pubmed",
         "PubMed",
@@ -218,79 +210,6 @@ def _ncbi(params: Mapping[str, Any]) -> str:
     query.setdefault("tool", "openai4s")
     query.setdefault("retmode", "json")
     return f"{_NCBI}/{query.pop('op')}?{urllib.parse.urlencode(query)}"
-
-
-def search_clinvar(
-    service: Any,
-    query: str,
-    limit: int,
-    cursor: str,
-    filters: Mapping[str, Any],
-    timeout: float,
-):
-    del cursor, filters
-    search_url = _ncbi(
-        {
-            "op": "esearch.fcgi",
-            "db": "clinvar",
-            "term": query,
-            "retmax": limit,
-            "retstart": 0,
-        }
-    )
-    cache_key = f"clinvar:{search_url}"
-    cached = _cached_search(service, cache_key)
-    if cached is not None:
-        return cached
-    responses = getattr(service, "_responses", None)
-    before = len(responses) if isinstance(responses, list) else 0
-    search = _json(service, search_url, timeout)
-    result = search.get("esearchresult") if isinstance(search, dict) else None
-    raw_ids = result.get("idlist") if isinstance(result, dict) else None
-    if not isinstance(result, dict) or not isinstance(raw_ids, list):
-        raise ScienceConnectorError("ClinVar returned an unexpected search schema")
-    ids = [str(item) for item in raw_ids[:limit] if item]
-    if not ids:
-        normalized = ([], "", search_url)
-        _store_cached_search(
-            cache_key, normalized, _cache_observations(service, before)
-        )
-        return normalized
-    summary_url = _ncbi({"op": "esummary.fcgi", "db": "clinvar", "id": ",".join(ids)})
-    summary = _json(service, summary_url, timeout)
-    payload = summary.get("result") if isinstance(summary, dict) else None
-    if not isinstance(payload, dict):
-        raise ScienceConnectorError("ClinVar returned an unexpected summary schema")
-    records = []
-    for uid in ids:
-        row = payload.get(uid)
-        if not isinstance(row, dict):
-            continue
-        accession = _string(row.get("accession") or row.get("accession_version") or uid)
-        if not accession:
-            continue
-        title = _string(row.get("title") or row.get("variation_set_name") or accession)
-        records.append(
-            _record(
-                accession,
-                title,
-                f"https://www.ncbi.nlm.nih.gov/clinvar/variation/{urllib.parse.quote(uid)}/",
-                "variant",
-                {
-                    "uid": uid,
-                    "accession": accession,
-                    "gene": _string(row.get("genes") or row.get("gene_sort")),
-                    "clinical_significance": _string(
-                        row.get("clinical_significance")
-                        or row.get("germline_classification")
-                    ),
-                    "review_status": _string(row.get("review_status")),
-                },
-            )
-        )
-    normalized = (records[:limit], "", search_url)
-    _store_cached_search(cache_key, normalized, _cache_observations(service, before))
-    return normalized
 
 
 def search_pubmed(
@@ -598,7 +517,6 @@ def write_search_artifact(workspace: Path, result: Mapping[str, Any]) -> dict[st
 
 
 SEARCHERS = {
-    "clinvar": search_clinvar,
     "pubmed": search_pubmed,
     "clinicaltrials": search_clinicaltrials,
 }

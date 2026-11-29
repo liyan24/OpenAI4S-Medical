@@ -5,13 +5,7 @@ export const THEME_STORAGE_KEY = "os-theme";
 
 export type ApplyThemeOpts = { instant?: boolean };
 
-type MolViewer = {
-  setBackgroundColor: (color: string) => void;
-  render?: () => void;
-};
-
 type HostWindow = Window & {
-  S?: { _molViewer?: MolViewer };
   t?: (key: string, interpolated?: string) => string;
   tOptional?: (key: string) => string | null;
   hint?: (message: string) => void;
@@ -57,18 +51,6 @@ export function themeIsDark(): boolean {
   }
 }
 
-function rethemeMolViewer(dark: boolean): void {
-  try {
-    const viewer = hostWindow().S?._molViewer;
-    if (viewer && viewer.setBackgroundColor) {
-      viewer.setBackgroundColor(dark ? "#1c1c19" : "white");
-      if (viewer.render) viewer.render();
-    }
-  } catch {
-    /* viewer gone or not yet mounted (F-18) */
-  }
-}
-
 export function refreshThemeToggle(): void {
   const dark = themeIsDark();
   const name = dark ? "sun" : "moon";
@@ -108,7 +90,6 @@ export function applyTheme(mode: string, opts?: ApplyThemeOpts): void {
   root.setAttribute("data-theme", dark ? "dark" : "light");
   root.style.colorScheme = dark ? "dark" : "light";
   refreshThemeToggle();
-  rethemeMolViewer(dark);
   if (opts && opts.instant) {
     requestAnimationFrame(() => {
       try {

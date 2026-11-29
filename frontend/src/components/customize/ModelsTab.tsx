@@ -13,6 +13,7 @@ import {
   refreshKeyBanner,
 } from "../../features/customize/host";
 import {
+  HIDDEN_MODEL_PROTOCOLS,
   loopbackModelBase,
   modelProtocolOptions,
   protocolLabelOf,
@@ -22,11 +23,12 @@ import {
   type LocalDiscovery,
   type ProtocolOption,
 } from "../../features/customize/models";
+import { getRoutingCatalog, type RoutingCatalog } from "../../features/routing";
 import { CapabilityBadges } from "../onboarding/CapabilityBadges";
+import { ModelCatalog } from "./RoutingCatalog";
 import { useAlive } from "./use-timer-lease";
 import { useTabRead } from "./hooks";
 import { Empty, Hdr, IconGhost, Pill, Subhead } from "./ui";
-import { VolcenginePanel } from "./vendors/volcengine";
 
 type Profile = Record<string, unknown>;
 
@@ -96,6 +98,8 @@ export function ModelsTab() {
     protocols: unknown[];
   }>({ profiles: [], active_id: "", protocols: [] });
   const [live, setLive] = useState<LiveModel | null>(null);
+  const [catalog, setCatalog] = useState<RoutingCatalog>({ models: [], specialists: [] });
+  const [catalogErr, setCatalogErr] = useState("");
   const [discovery, setDiscovery] = useState<LocalDiscovery | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanErr, setScanErr] = useState<string | null>(null);
@@ -114,9 +118,10 @@ export function ModelsTab() {
       // driven by `.env` has no profiles at all, and this tab then said "No
       // models configured yet" while every turn ran on the environment's
       // model. Best-effort: an unreadable config must not hide the profiles.
-      const [next, conf] = await Promise.all([
+      const [next, conf, routing] = await Promise.all([
         api("/model-profiles"),
         api("/config/llm").catch(() => null),
+        getRoutingCatalog().catch((cause: unknown) => cause),
       ]);
       if (!current()) return;
       setData({
@@ -125,6 +130,11 @@ export function ModelsTab() {
         protocols: asList(next.protocols),
       });
       setLive(readLiveModel(conf));
+      if (routing instanceof Error) setCatalogErr(t("routing.catalog.loadFailed", apiErrorText(routing)));
+      else {
+        setCatalog(routing as RoutingCatalog);
+        setCatalogErr("");
+      }
     },
     setErr,
   );
@@ -144,7 +154,7 @@ export function ModelsTab() {
   const startEdit = (p: Profile) => {
     setEditing(p);
     setName(asString(p.name));
-    setProvider(protocolIds.has(asString(p.provider)) ? asString(p.provider) : asString(p.provider));
+    setProvider(HIDDEN_MODEL_PROTOCOLS.has(asString(p.provider)) ? "chatgpt" : asString(p.provider));
     setBaseUrl(asString(p.base_url));
     setModel(asString(p.model));
     setApiKey("");
@@ -180,8 +190,14 @@ export function ModelsTab() {
   return (
     <div>
       <Hdr title={t("cust.tab.models")} sub={t("cust.models.subtitle2")} />
-      <Subhead>{t("cust.volc.title")}</Subhead>
-      <VolcenginePanel />
+      {catalogErr ? <div class="timeline-error" role="alert">{catalogErr}</div> : null}
+      <ModelCatalog
+        models={catalog.models}
+        onModelSaved={(id, description) => setCatalog((current) => ({
+          ...current,
+          models: current.models.map((model) => model.id === id ? { ...model, description } : model),
+        }))}
+      />
       <Subhead>{t("cust.models.local.title")}</Subhead>
       <div class="cust-sub">{t("cust.models.local.desc")}</div>
       <div class="form-actions">
@@ -238,7 +254,7 @@ export function ModelsTab() {
               {p.label}
             </option>
           ))}
-          {editing && !protocolIds.has(asString(editing.provider)) ? (
+          {editing && !HIDDEN_MODEL_PROTOCOLS.has(asString(editing.provider)) && !protocolIds.has(asString(editing.provider)) ? (
             <option value={asString(editing.provider)} disabled data-legacy="true">
               {asString(editing.provider) || "—"}
             </option>

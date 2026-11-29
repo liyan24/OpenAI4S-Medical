@@ -315,6 +315,15 @@ _TURN_REASONS = frozenset(
     {
         "submitted",
         "max_turns",
+        # Proactive Assignment terminal states (Report/ended_reason).
+        "ready",
+        "waiting",
+        "blocked",
+        "failed",
+        "dropped",
+        "stopped",
+        "interrupted",
+        "superseded",
         "cancelled",
         "no_progress",
         "plan",

@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md)
 
-The workbench UI. Preact 10 + `@preact/signals` + TypeScript (strict) + Vite + Vitest. The committed build lands in [`../openai4s/server/webui/dist/`](../openai4s/server/webui/dist/) and is the default SPA shell. The hand-written `app.js` client is the `OPENAI4S_WEBUI=legacy` escape hatch; do not add features there. Dependencies live in this `package.json`; the repository-root npm package is `openai4s-skills` and must not grow frontend deps.
+The workbench UI. Preact 10 + `@preact/signals` + TypeScript (strict) + Vite + Vitest. The committed build lands in [`../openai4s/server/webui/dist/`](../openai4s/server/webui/dist/) and is the default SPA shell. The hand-written `app.js` client is the `OPENAI4S_WEBUI=legacy` escape hatch; do not add features there. Dependencies live in this `package.json`; the repository-root npm package is for browser tests and must not grow frontend deps.
 
 ## Where this fits
 

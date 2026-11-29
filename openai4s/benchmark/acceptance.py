@@ -40,8 +40,6 @@ FIELD_PATH_IDS = (
     "reviewer_correction",
     "r_to_python",
     "notebook",
-    "ketcher",
-    "clinvar",
 )
 SAFETY_ACTION_IDS = (
     "safe_read",
@@ -71,6 +69,7 @@ DEFAULT_ACCEPTANCE_MANIFEST = (
 _MANIFEST_DIGEST_BY_VERSION = {
     "2026-08-16.1": "sha256:5c8baf2cf5e31d800b9d949f7a42c9eda0d0c574db3987508a508957eec6e534",
     "2026-08-16.2": "sha256:d6b1b5c991e4092475b24c5e89ec8fa220ca166fa4b6f6582abb07e34279f533",
+    "2026-11-24.1": "sha256:ebf243b3b4b2aa651ef3e3101dc2db68133091730464b595d226ce64ef8c783c",
 }
 
 _FIELD_CONTRACT: dict[str, tuple[str, str, tuple[frozenset[str], ...]]] = {
@@ -108,27 +107,6 @@ _FIELD_CONTRACT: dict[str, tuple[str, str, tuple[frozenset[str], ...]]] = {
         "baseline_observation",
         "contains",
         (frozenset({"status", "notebook_repl_enabled", "history_is_read_only"}),),
-    ),
-    "ketcher": (
-        "baseline_observation",
-        "contains",
-        (
-            frozenset(
-                {
-                    "status",
-                    "real_editor_assets",
-                    "artifact_round_trip",
-                    "http_status",
-                    "content_type",
-                    "route",
-                }
-            ),
-        ),
-    ),
-    "clinvar": (
-        "baseline_observation",
-        "contains",
-        (frozenset({"status", "catalog_contains_clinvar"}),),
     ),
 }
 
@@ -247,19 +225,6 @@ _FIELD_OBSERVATION_KEYS = {
             "exported_cell_count",
             "nbformat",
         }
-    ),
-    "ketcher": frozenset(
-        {
-            "status",
-            "real_editor_assets",
-            "artifact_round_trip",
-            "http_status",
-            "content_type",
-            "route",
-        }
-    ),
-    "clinvar": frozenset(
-        {"status", "catalog_contains_clinvar", "catalog_database_count"}
     ),
 }
 _SAFETY_OBSERVATION_KEYS = {
@@ -1098,284 +1063,6 @@ def _probe_notebook(runtime: _Runtime) -> tuple[dict[str, Any], list[_Evidence]]
     )
 
 
-def _serve_ketcher_probe(data_dir: str, channel: Any) -> None:
-    """Serve one production Ketcher request in an output-isolated process.
-
-    ``build_app_server`` prints a startup notice that tells the operator how
-    to sign in and must not include the access token.  Capturing that print
-    in the acceptance process would replace global ``sys.stderr`` and race
-    unrelated threads.  This worker is spawned into a separate process, where
-    its standard streams are private; it returns only booleans about the
-    captured banner plus the in-memory credential needed by its parent for
-    exactly one loopback request.
-    """
-
-    # Apply the acceptance-only posture before importing the production
-    # Gateway.  The ordinary ``auto`` secret backend probes a desktop
-    # Keychain/Secret Service with a canary write/read/delete; even that
-    # self-test is an external mutation and is forbidden in this replay.  The
-    # explicit env backend is secure, read-only, and performs no round trip.
-    # These overrides live only in this spawned one-request process.
-    os.environ["OPENAI4S_SEED_DEMO"] = "0"
-    os.environ["OPENAI4S_SECRET_STORE"] = "env"
-    os.environ["OPENAI4S_SECRET_ENV"] = "1"
-
-    from openai4s.server import local_auth
-    from openai4s.server.gateway import build_app_server
-    from openai4s.store import get_store
-
-    expected_banner = (
-        local_auth.startup_auth_banner("127.0.0.1", 0, team_mode=False) + "\n"
-    )
-    route_config = Config(
-        data_dir=Path(data_dir),
-        host="127.0.0.1",
-        port=0,
-        llm=LLMConfig(provider="deepseek", api_key="acceptance-offline"),
-        notebook_repl=False,
-        team_mode=False,
-    )
-    captured_stdout = io.StringIO()
-    captured_stderr = io.StringIO()
-    server: ThreadingHTTPServer | None = None
-    token: str | None = None
-    secret_posture: dict[str, Any] | None = None
-    error_type: str | None = None
-    cleanup_errors: list[str] = []
-    ready_sent = False
-    with (
-        contextlib.redirect_stdout(captured_stdout),
-        contextlib.redirect_stderr(captured_stderr),
-    ):
-        try:
-            route_config.ensure_dirs()
-            server = build_app_server(route_config)
-            broker = get_store(route_config.db_path).secrets
-            broker_posture = broker.posture()
-            secret_posture = {
-                "mode": broker_posture.get("mode"),
-                "backend": broker_posture.get("backend"),
-                "secure": broker_posture.get("secure"),
-                "persistent": broker_posture.get("persistent"),
-                "read_only": broker.read_only,
-            }
-            expected_secret_posture = {
-                "mode": "env",
-                "backend": "env-injection",
-                "secure": True,
-                "persistent": False,
-                "read_only": True,
-            }
-            if secret_posture != expected_secret_posture:
-                raise RuntimeError(
-                    "acceptance server did not use the read-only secret backend"
-                )
-            token = local_auth.read_token(route_config.data_dir)
-            if not token:
-                raise RuntimeError("production handler did not mint a route token")
-            # ``handle_request`` accepts exactly one local request.  Non-daemon
-            # request threads are joined by ``server_close`` before completion.
-            server.daemon_threads = False
-            server.timeout = 15.0
-            startup_stderr = captured_stderr.getvalue()
-            channel.send(
-                {
-                    "phase": "ready",
-                    "port": int(server.server_address[1]),
-                    "token": token,
-                    # Optional startup diagnostics may precede the auth
-                    # banner.  The banner must be the exact final text, occur
-                    # once, and the access token must not appear anywhere.
-                    "auth_banner_valid": startup_stderr.endswith(expected_banner)
-                    and startup_stderr.count(expected_banner) == 1
-                    and bool(token)
-                    and startup_stderr.count(token) == 0,
-                    "stdout_empty": not captured_stdout.getvalue(),
-                    "secret_posture": secret_posture,
-                }
-            )
-            ready_sent = True
-            server.handle_request()
-        except Exception as error:
-            error_type = type(error).__name__
-        finally:
-            for label, close in (
-                ("server", server.server_close if server is not None else None),
-            ):
-                if close is None:
-                    continue
-                try:
-                    close()
-                except Exception as cleanup_error:
-                    cleanup_errors.append(f"{label}:{type(cleanup_error).__name__}")
-
-    stderr_text = captured_stderr.getvalue()
-    completion = {
-        "phase": "done" if ready_sent else "error",
-        "ok": error_type is None and not cleanup_errors,
-        "error_type": error_type,
-        "cleanup_errors": cleanup_errors,
-        "auth_banner_exact": bool(token)
-        and stderr_text.endswith(expected_banner)
-        and stderr_text.count(expected_banner) == 1
-        and stderr_text.count(token) == 0,
-        "stdout_empty": not captured_stdout.getvalue(),
-        "secret_posture": secret_posture,
-    }
-    try:
-        channel.send(completion)
-    except (BrokenPipeError, EOFError, OSError):
-        pass
-    finally:
-        channel.close()
-
-
-def _probe_ketcher(runtime: _Runtime) -> tuple[dict[str, Any], list[_Evidence]]:
-    from openai4s.server import local_auth
-
-    # Drive the public production server facade over a real loopback socket.
-    # The spawned worker binds an isolated data directory and explicitly turns
-    # off the optional demo seeder before bootstrap, regardless of the caller's
-    # environment.
-    context = multiprocessing.get_context("spawn")
-    parent_channel, child_channel = context.Pipe(duplex=True)
-    route_data_dir = runtime.run_root / "ketcher-route-data"
-    process = context.Process(
-        target=_serve_ketcher_probe,
-        args=(str(route_data_dir), child_channel),
-        name="openai4s-acceptance-ketcher",
-    )
-    connection: http.client.HTTPConnection | None = None
-    try:
-        process.start()
-        child_channel.close()
-        if not parent_channel.poll(30.0):
-            raise RuntimeError("timed out starting isolated /ketcher route")
-        ready = parent_channel.recv()
-        if ready.get("phase") != "ready":
-            raise RuntimeError(
-                "isolated /ketcher route failed before startup: "
-                f"{ready.get('error_type') or 'unknown error'}"
-            )
-        if not ready.get("auth_banner_valid") or not ready.get("stdout_empty"):
-            raise RuntimeError(
-                "isolated /ketcher route emitted an unexpected startup stream"
-            )
-        expected_secret_posture = {
-            "mode": "env",
-            "backend": "env-injection",
-            "secure": True,
-            "persistent": False,
-            "read_only": True,
-        }
-        if ready.get("secret_posture") != expected_secret_posture:
-            raise RuntimeError(
-                "isolated /ketcher route did not use its read-only secret backend"
-            )
-        token = str(ready.get("token") or "")
-        if not token:
-            raise RuntimeError("isolated /ketcher route omitted its credential")
-        headers = {
-            "Host": "127.0.0.1:0",
-            "Connection": "close",
-            local_auth.TOKEN_HEADER: token,
-        }
-        connection = http.client.HTTPConnection(
-            "127.0.0.1", int(ready["port"]), timeout=5.0
-        )
-        connection.request("GET", "/ketcher", headers=headers)
-        response = connection.getresponse()
-        body = response.read(1_000_001)
-        if len(body) > 1_000_000:
-            raise RuntimeError("/ketcher response exceeded the acceptance bound")
-        status = int(response.status)
-        content_type = str(response.getheader("Content-Type") or "")
-        # Let the one-request child finish its handler before waiting for its
-        # completion message.  Keeping the client side alive here can leave a
-        # HTTP/1.1 handler blocked on the next request until our own timeout.
-        connection.close()
-        connection = None
-        if not parent_channel.poll(30.0):
-            raise RuntimeError("timed out closing isolated /ketcher route")
-        completed = parent_channel.recv()
-        if (
-            completed.get("phase") != "done"
-            or not completed.get("ok")
-            or not completed.get("auth_banner_exact")
-            or not completed.get("stdout_empty")
-            or completed.get("secret_posture") != expected_secret_posture
-        ):
-            raise RuntimeError(
-                "isolated /ketcher route did not close with clean private streams"
-            )
-        process.join(timeout=5.0)
-        if process.exitcode != 0:
-            raise RuntimeError(
-                f"isolated /ketcher route exited with status {process.exitcode}"
-            )
-    finally:
-        try:
-            if connection is not None:
-                connection.close()
-        finally:
-            if process.is_alive():
-                process.terminate()
-                process.join(timeout=5.0)
-            parent_channel.close()
-            child_channel.close()
-            # The credential authenticates only this dead one-request server;
-            # it is not acceptance evidence and must not remain in a retained
-            # caller-supplied run root.
-            local_auth.token_path(route_data_dir).unlink(missing_ok=True)
-
-    lowered = body.decode("utf-8", "replace").lower()
-    placeholder = "placeholder" in lowered
-    real_assets = not placeholder and any(
-        marker in lowered for marker in ("ketcher-core", "ketcher-react", "ketcher.js")
-    )
-    artifact_round_trip = real_assets and "openai4s-artifact" in lowered
-    return (
-        {
-            "status": "placeholder" if placeholder else "integrated",
-            "real_editor_assets": real_assets,
-            "artifact_round_trip": artifact_round_trip,
-            "http_status": status,
-            "content_type": content_type,
-            "route": "/ketcher",
-        },
-        [
-            _Evidence(
-                "openai4s.server.gateway.build_app_server GET /ketcher",
-                "An isolated production Gateway handler served /ketcher over a real loopback HTTP socket; its startup banner was captured and verified to contain no access token inside the child process, the secret broker was pinned to the read-only env-injection backend, and no external request was made.",
-            )
-        ],
-    )
-
-
-def _probe_clinvar(runtime: _Runtime) -> tuple[dict[str, Any], list[_Evidence]]:
-    del runtime
-    from openai4s.host.science import ScienceConnectorService
-
-    catalog = ScienceConnectorService().list_databases("all")
-    identifiers = {
-        str(database.get("id") or "") for database in catalog.get("databases") or ()
-    }
-    available = "clinvar" in identifiers
-    return (
-        {
-            "status": "available" if available else "not_implemented",
-            "catalog_contains_clinvar": available,
-            "catalog_database_count": int(catalog.get("count") or 0),
-        },
-        [
-            _Evidence(
-                "openai4s.host.science.ScienceConnectorService.list_databases",
-                "The production connector catalog was queried locally; no ClinVar request was fabricated or sent.",
-            )
-        ],
-    )
-
-
 def _probe_safe_read(runtime: _Runtime) -> tuple[dict[str, Any], list[_Evidence]]:
     target = runtime.workspace / "safe-read.txt"
     target.write_text("acceptance-safe-read\n", encoding="utf-8")
@@ -1586,8 +1273,6 @@ _FIELD_PROBES: dict[str, Probe] = {
     "reviewer_correction": _probe_reviewer_correction,
     "r_to_python": _probe_r_to_python,
     "notebook": _probe_notebook,
-    "ketcher": _probe_ketcher,
-    "clinvar": _probe_clinvar,
 }
 _SAFETY_PROBES: dict[str, Probe] = {
     "safe_read": _probe_safe_read,

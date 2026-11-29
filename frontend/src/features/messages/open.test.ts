@@ -12,7 +12,7 @@ import { _liveCell, cells, liveCells } from "../../stores/notebook";
 import { _timelineView } from "../../stores/timeline";
 import { _messagesFollow, activeTab } from "../../stores/ui";
 import { flushScrollNow, unbindMessageScroll } from "./scroll";
-import { adoptCreatedFrame } from "../chrome/upload";
+import { adoptCreatedFrame } from "../sessions/creation";
 import { loadExecutionLog } from "../notebook/cells";
 
 const paint = vi.hoisted(() => ({ empty: vi.fn(), batches: vi.fn(), pageRows: vi.fn() }));

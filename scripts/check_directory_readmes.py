@@ -22,7 +22,7 @@ EXCLUDED_PREFIXES = (
 # boundary files remain maintained and checked; only generated recipe
 # descendants are excluded, so deleting the bilingual boundary pair cannot
 # make the directory disappear from this gate.
-PINNED_COLLECTION_ROOTS = (PurePosixPath("skills/bioskills"),)
+PINNED_COLLECTION_ROOTS = ()
 PINNED_COLLECTION_BOUNDARY_FILES = frozenset(
     {"COLLECTION.json", "LICENSE", "MANIFEST.json", "README.md", "README_zh.md"}
 )
@@ -78,6 +78,8 @@ def _source_files() -> set[PurePosixPath]:
         if not raw:
             continue
         path = PurePosixPath(raw)
+        if not (ROOT / path).exists():
+            continue
         if not _excluded(path):
             files.add(path)
     return files

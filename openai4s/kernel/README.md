@@ -54,5 +54,4 @@ For each worker, the manager must be the only party that reads frames. The worke
 
 - [System architecture](../../docs/architecture.md)
 - [Security model](../../docs/security.md)
-- [Jupyter and kernel behavior](../../docs/jupyter.md)
 - [Web runtime](../../docs/webapp.md)

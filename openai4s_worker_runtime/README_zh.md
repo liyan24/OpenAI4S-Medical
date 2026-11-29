@@ -24,4 +24,3 @@
 
 - [主 worker runtime](../openai4s_compute_provider/README_zh.md)
 - [Compute 后端](../openai4s/compute/README_zh.md)
-- [包边界](../docs/package-architecture.md)

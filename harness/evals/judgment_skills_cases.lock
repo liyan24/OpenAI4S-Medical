@@ -1,8 +1,8 @@
 {
   "algorithm": "sha256",
   "encoding": "utf-8",
-  "n_test": 100,
+  "n_test": 43,
   "serialization": "json.dumps(test_cases_sorted_by_id, ensure_ascii=False, separators=(',', ':')) with keys id,lang,category,query,gold,notes,split",
-  "sha256": "41ffd39a4049aa3fca9e3eaf0fa9a67879d88e907feaa78bc3b486af2771856f",
+  "sha256": "e268cdca2be1278bdee41e2fec4a6113137c57a9f2b130be459ab8cf3e476a80",
   "split_seed": 20260920
 }

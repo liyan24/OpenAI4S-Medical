@@ -12,16 +12,16 @@ from __future__ import annotations
 
 from openai4s.host_dispatch import _step_end
 
-_LEXICAL = [{"name": "single-cell-rna-analysis"}, {"name": "figure-composer"}]
+_LEXICAL = [{"name": "tcm-his-schema"}, {"name": "figure-composer"}]
 _SUGGESTIONS = [
-    {"name": "proteinmpnn", "p_fit": 0.81, "confidence": 0.7, "template_version": "1"}
+    {"name": "tcm-rws-stats", "p_fit": 0.81, "confidence": 0.7, "template_version": "1"}
 ]
 
 
 def test_capability_off_projection_is_unchanged() -> None:
     output, summary = _step_end("search_skills", "skill", _LEXICAL, True)
-    assert output == {"skills": ["single-cell-rna-analysis", "figure-composer"]}
-    assert summary == "single-cell-rna-analysis, figure-composer"
+    assert output == {"skills": ["tcm-his-schema", "figure-composer"]}
+    assert summary == "tcm-his-schema, figure-composer"
     # No experimental keys appear on the default path, at all.
     assert "semantic_status" not in output
     assert "semantic_suggestions" not in output
@@ -34,8 +34,8 @@ def test_wrapped_result_keeps_lexical_names_and_carries_suggestions() -> None:
         "semantic_suggestions": _SUGGESTIONS,
     }
     output, summary = _step_end("search_skills", "skill", payload, True)
-    assert output["skills"] == ["single-cell-rna-analysis", "figure-composer"]
-    assert summary == "single-cell-rna-analysis, figure-composer"
+    assert output["skills"] == ["tcm-his-schema", "figure-composer"]
+    assert summary == "tcm-his-schema, figure-composer"
     assert output["semantic_status"] == "ok"
     assert output["semantic_suggestions"] == _SUGGESTIONS
 
@@ -61,6 +61,6 @@ def test_unavailable_status_still_shows_the_lexical_hits() -> None:
         "semantic_suggestions": [],
     }
     output, summary = _step_end("search_skills", "skill", payload, True)
-    assert output["skills"] == ["single-cell-rna-analysis", "figure-composer"]
-    assert summary == "single-cell-rna-analysis, figure-composer"
+    assert output["skills"] == ["tcm-his-schema", "figure-composer"]
+    assert summary == "tcm-his-schema, figure-composer"
     assert output["semantic_status"] == "unavailable"

@@ -742,3 +742,17 @@ def test_streamed_parallel_calls_without_index_stay_separate(monkeypatch):
             meta={"type": "function", "index": 1},
         ),
     ]
+
+
+def test_empty_assistant_messages_are_dropped_from_the_wire():
+    from openai4s.llm.messages import _openai_messages
+
+    wire = _openai_messages(
+        [
+            {"role": "user", "content": "task"},
+            {"role": "assistant", "content": ""},
+            {"role": "assistant", "content": "real answer"},
+        ]
+    )
+    assert [message["role"] for message in wire] == ["user", "assistant"]
+    assert wire[1]["content"] == "real answer"

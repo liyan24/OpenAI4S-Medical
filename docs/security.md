@@ -269,7 +269,7 @@ These limits are known and left for a later version:
   HTTP 500. `restart_kernel` on a live worker reports success, and the next
   Cell is refused. A pending environment change applied at the start of an
   Agent turn fails that turn.
-- Recovery replay, the Jupyter bridge, and benchmark steps let the typed
+- Recovery replay and benchmark steps let the typed
   `EgressBoundaryUnavailable` propagate as an ordinary error rather than
   projecting it.
 - A cluster allocation is released the first time a Cell is refused for this
@@ -1040,8 +1040,8 @@ Copies of the original state can remain outside that row:
   migration does not read them. Stop the daemon and run `VACUUM` when those
   leftover bytes have to be gone.
 - Any backup taken outside this process.
-- `openai4s_tape.json`, written while `OPENAI4S_RECORD_TAPE` is set. The
-  recorder stores the raw arguments.
+- Legacy `openai4s_tape.json` files written by older versions can store raw
+  arguments.
 - A session package exported before the upgrade. The export copies
   `args_preview` as stored and is not rewritten later.
 

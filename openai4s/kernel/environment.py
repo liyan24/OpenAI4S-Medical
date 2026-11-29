@@ -227,9 +227,8 @@ def build_kernel_environment(
     # On WSL the inherited PATH ends in the whole Windows PATH, so `which
     # python`/`which git` inside a Cell can resolve to a Windows .exe reached
     # over the interop bridge the sandbox exists to close. Doing it here rather
-    # than only in the CLI entrypoint covers every kernel spawn: the Jupyter
-    # KernelSpec bridge, the harness and in-process embedders never call
-    # `openai4s.cli.main.main()`.
+    # than only in the CLI entrypoint covers every kernel spawn: the harness
+    # and in-process embedders never call `openai4s.cli.main.main()`.
     from openai4s.security.wsl import is_wsl, linux_path
 
     env["PATH"] = linux_path(path) if is_wsl() else path

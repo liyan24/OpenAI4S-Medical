@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md)
 
-F-20 workbench chrome: team mode, the modal focus trap, the ⌘K palette, upload / mic, layout density, and column resizers. Team modals go through `openModalEl` / `closeModalEl` (the old IIFEs bypassed the trap). Palette Artifact hits follow M-03 (session first, then exact `version_id`).
+F-20 workbench chrome: team mode, the modal focus trap, the ⌘K palette, mic, layout density, and column resizers. Team modals go through `openModalEl` / `closeModalEl` (the old IIFEs bypassed the trap). Palette Artifact hits follow M-03 (session first, then exact `version_id`).
 
 ## Files
 
@@ -26,5 +26,3 @@ F-20 workbench chrome: team mode, the modal focus trap, the ⌘K palette, upload
 | [`resizer.i18n.test.ts`](resizer.i18n.test.ts) | The resizer tooltip is never the bare key `resizer.drag`, and follows the dictionary load and a language switch. |
 | [`team.test.ts`](team.test.ts) | Identity chip, admin panel, guest redirect, trap on team modals, audit times from epoch milliseconds, a late directory read not repainting over a newer one, admin section headings in the interface language. |
 | [`team.ts`](team.ts) | Team IIFEs. `/auth/me` probe; admin/files modals use the trap. Only the latest directory read renders, and it alone moves the Upload target. Admin section headings come from a local zh/en table. |
-| [`upload.test.ts`](upload.test.ts) | Selection-time destination, the four-clause batch match, single flight, retry supersession, 64-failure bound. |
-| [`upload.ts`](upload.ts) | File input / paste / drop uploads, `UPLOAD_STATE`, the first-session single flight, and the send barrier's `waitForPendingUploads`. |

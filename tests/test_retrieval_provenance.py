@@ -26,23 +26,24 @@ from openai4s.config import Config
 from openai4s.host.science import NORMALIZATION_VERSION, ScienceConnectorService
 from openai4s.store import get_store
 
-_UNIPROT = {
+_OPENALEX = {
+    "meta": {"next_cursor": None},
     "results": [
         {
-            "primaryAccession": "P69905",
-            "proteinDescription": {
-                "recommendedName": {"fullName": {"value": "Hemoglobin subunit alpha"}}
-            },
-            "organism": {"scientificName": "Homo sapiens", "taxonId": 9606},
-            "sequence": {"length": 142},
+            "id": "https://openalex.org/W69905",
+            "display_name": "Hemoglobin research",
+            "doi": "https://doi.org/10.1234/hemoglobin",
+            "publication_year": 2025,
+            "type": "article",
+            "authorships": [{"author": {"display_name": "Ada Researcher"}}],
         }
-    ]
+    ],
 }
 
 
 def _service(payload=None, *, calls=None):
     """A connector over a deterministic upstream, so this stays offline."""
-    body = json.dumps(payload if payload is not None else _UNIPROT)
+    body = json.dumps(payload if payload is not None else _OPENALEX)
 
     def fetch(url, _fmt, _timeout, _max_chars):
         if calls is not None:
@@ -65,17 +66,17 @@ def store(tmp_path):
 def test_a_search_reports_when_it_was_retrieved():
     """A database is a moving target; without this, a result that changed and
     an analysis that changed look the same."""
-    provenance = _service().search("uniprot", "hemoglobin", limit=1)["provenance"]
+    provenance = _service().search("openalex", "hemoglobin", limit=1)["provenance"]
 
     assert provenance["retrieved_at"] > 0
-    assert provenance["database"] == "uniprot"
-    assert provenance["source"] == "UniProtKB"
+    assert provenance["database"] == "openalex"
+    assert provenance["source"] == "OpenAlex"
     assert provenance["query"] == "hemoglobin"
     assert provenance["request_url"].startswith("https://")
 
 
 def test_the_envelope_hashes_what_upstream_actually_returned():
-    provenance = _service().search("uniprot", "hemoglobin", limit=1)["provenance"]
+    provenance = _service().search("openalex", "hemoglobin", limit=1)["provenance"]
 
     assert len(provenance["response_sha256"]) == 64
     assert provenance["responses"], "the individual responses are kept too"
@@ -84,17 +85,17 @@ def test_the_envelope_hashes_what_upstream_actually_returned():
 
 def test_identical_upstream_bytes_hash_identically():
     """Or the hash cannot answer "is this the same data"."""
-    first = _service().search("uniprot", "x", limit=1)["provenance"]
-    second = _service().search("uniprot", "x", limit=1)["provenance"]
+    first = _service().search("openalex", "x", limit=1)["provenance"]
+    second = _service().search("openalex", "x", limit=1)["provenance"]
     assert first["response_sha256"] == second["response_sha256"]
 
 
 def test_changed_upstream_bytes_change_the_hash():
     """The case the hash exists for: a rerun that quietly returns something
     else must not look like a rerun that returns the same thing."""
-    before = _service().search("uniprot", "x", limit=1)["provenance"]
-    after = _service({"results": [{"primaryAccession": "P68871"}]}).search(
-        "uniprot", "x", limit=1
+    before = _service().search("openalex", "x", limit=1)["provenance"]
+    after = _service({"results": [{"id": "https://openalex.org/W68871"}]}).search(
+        "openalex", "x", limit=1
     )["provenance"]
     assert before["response_sha256"] != after["response_sha256"]
 
@@ -102,7 +103,7 @@ def test_changed_upstream_bytes_change_the_hash():
 def test_the_normalization_version_travels_with_the_record():
     """Same upstream bytes shaped by a different normalizer is not the same
     evidence, and a reader has no other way to tell."""
-    provenance = _service().search("uniprot", "x", limit=1)["provenance"]
+    provenance = _service().search("openalex", "x", limit=1)["provenance"]
     assert provenance["normalization_version"] == NORMALIZATION_VERSION
 
 
@@ -111,7 +112,7 @@ def test_every_upstream_request_is_recorded_not_only_the_last():
     all of them are named, so the envelope keeps each in the order made."""
     calls: list[str] = []
     service = _service(calls=calls)
-    envelope = service.search("uniprot", "hemoglobin", limit=1)["provenance"]
+    envelope = service.search("openalex", "hemoglobin", limit=1)["provenance"]
 
     assert len(envelope["responses"]) == len(
         calls
@@ -135,20 +136,20 @@ def test_one_search_never_inherits_another_s_provenance():
     """The buffer is per-call; leaking across searches would attribute one
     query's evidence to another."""
     service = _service()
-    first = service.search("uniprot", "a", limit=1)["provenance"]
-    second = service.search("uniprot", "b", limit=1)["provenance"]
+    first = service.search("openalex", "a", limit=1)["provenance"]
+    second = service.search("openalex", "b", limit=1)["provenance"]
 
     assert len(first["responses"]) == len(second["responses"])
     assert second["query"] == "b"
 
 
 def test_the_filters_that_shaped_the_query_are_recorded():
-    """`organism_id=9606` is part of what was asked; a request URL alone does
+    """`year_from=2024` is part of what was asked; a request URL alone does
     not survive a normalizer change."""
     provenance = _service().search(
-        "uniprot", "hemoglobin", limit=1, filters={"organism_id": "9606"}
+        "openalex", "hemoglobin", limit=1, filters={"year_from": 2024}
     )["provenance"]
-    assert provenance["filters"] == {"organism_id": "9606"}
+    assert provenance["filters"] == {"year_from": 2024}
 
 
 # --------------------------------------------------------------------------
@@ -158,7 +159,7 @@ def test_the_filters_that_shaped_the_query_are_recorded():
 
 def test_an_artifact_records_the_retrieval_it_was_derived_from(store, tmp_path):
     """The scorecard clause. Before this there was no column to put it in."""
-    result = _service().search("uniprot", "hemoglobin", limit=1)
+    result = _service().search("openalex", "hemoglobin", limit=1)
     project = store.create_project(name="p")["project_id"]
     root = store.new_frame(project_id=project, kind="turn", status="done")
     path = tmp_path / "analysis.csv"
@@ -177,7 +178,7 @@ def test_an_artifact_records_the_retrieval_it_was_derived_from(store, tmp_path):
     )
 
     stored = json.loads(store.version_meta(meta["version_id"])["source"])
-    assert stored["source"] == "UniProtKB"
+    assert stored["source"] == "OpenAlex"
     assert stored["retrieved_at"] == result["provenance"]["retrieved_at"]
     assert stored["response_sha256"] == result["provenance"]["response_sha256"]
 
@@ -208,7 +209,7 @@ def test_an_artifact_without_a_retrieval_stores_nothing_rather_than_empty(
 def test_the_stored_envelope_is_canonical_so_two_can_be_compared(store, tmp_path):
     """Two versions derived from the same retrieval must compare equal as
     text; key ordering is not a difference in evidence."""
-    result = _service().search("uniprot", "x", limit=1)
+    result = _service().search("openalex", "x", limit=1)
     project = store.create_project(name="p")["project_id"]
     root = store.new_frame(project_id=project, kind="turn", status="done")
 
@@ -277,11 +278,11 @@ def test_two_different_responses_do_not_share_a_hash(store):
     identical evidence. Here the two bodies differ only in whitespace and in an
     invalid byte that decoding collapses onto U+FFFD.
     """
-    canonical = json.dumps(_UNIPROT).encode("utf-8")
-    reflowed = json.dumps(_UNIPROT, indent=4).encode("utf-8")
+    canonical = json.dumps(_OPENALEX).encode("utf-8")
+    reflowed = json.dumps(_OPENALEX, indent=4).encode("utf-8")
 
-    first = _raw_service([canonical]).search("uniprot", "hemoglobin", limit=1)
-    second = _raw_service([reflowed]).search("uniprot", "hemoglobin", limit=1)
+    first = _raw_service([canonical]).search("openalex", "hemoglobin", limit=1)
+    second = _raw_service([reflowed]).search("openalex", "hemoglobin", limit=1)
 
     assert (
         first["provenance"]["responses"][0]["sha256"]
@@ -293,16 +294,16 @@ def test_two_different_responses_do_not_share_a_hash(store):
 def test_the_recorded_length_is_what_arrived(store):
     """The byte count was the length of the *normalised* string, which for a
     reformatted JSON body is not the number of bytes that crossed the wire."""
-    body = json.dumps(_UNIPROT).encode("utf-8")
-    result = _raw_service([body]).search("uniprot", "hemoglobin", limit=1)
+    body = json.dumps(_OPENALEX).encode("utf-8")
+    result = _raw_service([body]).search("openalex", "hemoglobin", limit=1)
     assert result["provenance"]["responses"][0]["bytes"] == len(body)
 
 
 def test_the_hash_matches_the_raw_body(store):
     import hashlib
 
-    body = json.dumps(_UNIPROT).encode("utf-8")
-    result = _raw_service([body]).search("uniprot", "hemoglobin", limit=1)
+    body = json.dumps(_OPENALEX).encode("utf-8")
+    result = _raw_service([body]).search("openalex", "hemoglobin", limit=1)
     assert (
         result["provenance"]["responses"][0]["sha256"]
         == hashlib.sha256(body).hexdigest()
@@ -313,7 +314,7 @@ def test_a_transport_that_cannot_describe_the_wire_says_so(store):
     """A fetch that returns only a string has no raw bytes to offer. Recording
     a content hash under the same key as a response hash would present a
     weaker claim as the stronger one."""
-    result = _service().search("uniprot", "hemoglobin", limit=1)
+    result = _service().search("openalex", "hemoglobin", limit=1)
     assert result["provenance"]["responses"][0]["hashed"] == "decoded_content"
     assert result["provenance"]["responses"][0]["sha256"]
 

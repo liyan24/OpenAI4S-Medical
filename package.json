@@ -1,7 +1,8 @@
 {
-  "name": "@pku-yuangroup/openai4s-skills",
+  "name": "openai4s-browser-tests",
   "version": "0.3.0",
-  "description": "Install the OpenAI4S Skill library (618 scientific recipes) into Claude Code, OpenAI4S, or any directory.",
+  "description": "Browser test dependencies for OpenAI4S.",
+  "private": true,
   "keywords": [
     "openai4s",
     "skills",
@@ -19,23 +20,6 @@
   "bugs": {
     "url": "https://github.com/PKU-YuanGroup/OpenAI4S/issues"
   },
-  "bin": {
-    "openai4s-skills": "tools/skills-installer/cli.mjs"
-  },
-  "files": [
-    "tools/skills-installer/",
-    "skills/",
-    "!skills/**/__pycache__",
-    "!skills/**/*.py[cod]",
-    "LICENSE"
-  ],
-  "engines": {
-    "node": ">=18"
-  },
-  "scripts": {
-    "test": "node tools/skills-installer/selftest.mjs"
-  },
-  "dependencies": {},
   "devDependencies": {
     "playwright": "1.63.0"
   }

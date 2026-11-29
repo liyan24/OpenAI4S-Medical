@@ -1,6 +1,6 @@
 """Which platforms this program runs on, declared in one place.
 
-The frozen platform matrix (docs/v02-decisions.md, 8.5) is: macOS arm64 stable,
+The platform support matrix is: macOS arm64 stable,
 Linux server/browser beta, **Windows unsupported and fails closed**.
 
 "Fails closed" is the load-bearing half, and it is not what the code did. A

@@ -28,12 +28,6 @@ export { customizeOpen, customizeTab, customizeGeneration, nestedEditor } from "
 export type { NestedEditor } from "./state";
 export { openCust, custTab, closeCust } from "./actions";
 export { telemetryRow } from "./telemetry";
-export { startVolcengineKeyPolling } from "./volcengine";
-export {
-  VOLC_KEY_POLL_FIRST_MS,
-  VOLC_KEY_POLL_EVERY_MS,
-  VOLC_KEY_POLL_MAX,
-} from "./volcengine";
 
 export type WindowBag = Record<string, unknown>;
 

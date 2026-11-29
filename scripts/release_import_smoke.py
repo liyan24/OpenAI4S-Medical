@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import importlib
 import importlib.metadata
-import json
 import os
 import subprocess
 import sys
@@ -20,7 +19,6 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MIN_CURATED_SKILLS = 20
-MIN_COLLECTION_SKILLS = 561
 MIN_BENCHMARK_WORKFLOWS = 16
 REQUIRED_BENCHMARK_WORKFLOW_IDS = frozenset({"tool-bringup"})
 
@@ -31,22 +29,13 @@ def _require(path: Path, label: str) -> None:
 
 
 def _check_skill_catalog(skills_dir: Path) -> int:
-    _require(skills_dir / "bioskills" / "COLLECTION.json", "bioSkills marker")
-    _require(skills_dir / "bioskills" / "LICENSE", "bioSkills license")
-    _require(skills_dir / "bioskills" / "MANIFEST.json", "bioSkills manifest")
     curated = sorted(skills_dir.glob("*/SKILL.md"))
-    collection = sorted((skills_dir / "bioskills").glob("*/SKILL.md"))
     if len(curated) < MIN_CURATED_SKILLS:
         raise RuntimeError(
             f"installed skill catalog is incomplete: {len(curated)} curated "
             f"skill(s) at {skills_dir}"
         )
-    if len(collection) < MIN_COLLECTION_SKILLS:
-        raise RuntimeError(
-            f"installed bioSkills collection is incomplete: {len(collection)} "
-            f"recipe(s) at {skills_dir / 'bioskills'}"
-        )
-    return len(curated) + len(collection)
+    return len(curated)
 
 
 def _check_discoverable_catalog(cfg: object, expected_count: int) -> None:
@@ -99,7 +88,6 @@ def main() -> int:
         "openai4s.server.gateway",
         "openai4s.storage.actions",
         "openai4s.tools.registry",
-        "openai4s.adapters.jupyter",
         "openai4s_compute_provider",
         "openai4s_worker_runtime",
     )
@@ -119,11 +107,6 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="openai4s-release-smoke-") as temp:
         cfg = Config(data_dir=Path(temp))
-        # Counted separately: a single total lets the 561-recipe collection
-        # satisfy the floor on its own, so a wheel that dropped every curated
-        # Skill would still report a healthy catalog. The collection is a
-        # required runtime resource, not an optional add-on whose absence turns
-        # its own completeness check off.
         skill_count = _check_skill_catalog(cfg.skills_dir)
         _check_discoverable_catalog(cfg, skill_count)
 
@@ -150,40 +133,6 @@ def main() -> int:
         )
         if completed.returncode != 0 or "serve" not in completed.stdout:
             raise RuntimeError("installed `python -m openai4s --help` smoke failed")
-
-        deployment = subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                "-m",
-                "skills.retrosynthesis_planning.model_deployment",
-                "list",
-            ],
-            cwd=temp,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=30,
-        )
-        try:
-            checkpoints = json.loads(deployment.stdout)
-        except json.JSONDecodeError as exc:
-            raise RuntimeError(
-                "installed checkpoint registry did not return JSON"
-            ) from exc
-        if not isinstance(checkpoints, list):
-            raise RuntimeError("installed checkpoint registry did not return a list")
-        variants = {item.get("name") for item in checkpoints if isinstance(item, dict)}
-        if deployment.returncode != 0 or variants != {
-            "pistachio",
-            "uspto50k",
-            "uspto-full",
-        }:
-            raise RuntimeError(
-                "installed `python -m skills.retrosynthesis_planning."
-                "model_deployment list` smoke failed"
-            )
 
     requirements = importlib.metadata.requires("openai4s") or []
     core = [

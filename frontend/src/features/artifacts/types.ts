@@ -95,9 +95,6 @@ export type VersionResolve =
 export const TEXT_EXT =
   /\.(md|markdown|txt|text|rst|log|py|ipynb|r|jl|js|ts|sh|bash|zsh|yaml|yml|toml|ini|cfg|conf|env|tex|bib|xml|css|sql|c|cc|cpp|h|hpp|java|go|rs|rb|php|fasta|fa|fastq|nwk|nb)$/i;
 
-/** app.js:8415 */
-export const MOL_EXT = /\.(pdb|cif|mmcif|ent|xyz|mol|mol2|sdf|gro)$/i;
-
 /** B-06 / M-03 default page size. First screen ≤ 50. */
 export const FILES_PAGE_SIZE = 50;
 /** B-06 hard cap. */

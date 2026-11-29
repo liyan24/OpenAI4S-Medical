@@ -1,7 +1,7 @@
 """Reading a reference file inside a Skill — from a cell and from the tool plane.
 
-`admet_genetic`'s SKILL.md says to read `references/data_contracts.md` before
-running the pipeline. The read path existed and was allowlist-aware, but its
+A Skill's SKILL.md can require reading `references/data_contracts.md` before
+running its pipeline. The read path existed and was allowlist-aware, but its
 only spelling was `host.skills.read(...)` from inside a Python cell: no native
 control tool mapped to `skills_read`, so an agent working purely in the tool
 plane — a delegated child that never runs a cell, most of all — structurally

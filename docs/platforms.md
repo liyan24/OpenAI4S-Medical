@@ -1,12 +1,12 @@
 # Supported platforms
 
-The frozen matrix ([`v02-decisions.md`](v02-decisions.md), 8.5). This page says
+This page says
 what the code enforces today, and names the gates that are not yet met —
 a support claim nobody has to take on faith is the only kind worth publishing.
 
 | Platform | Tier | Kernel | OS sandbox | Gate |
 | --- | --- | --- | --- | --- |
-| macOS (Apple Silicon) | **stable** | runs | Seatbelt, enforced and smoke-tested nightly | Developer ID signing + notarization via `scripts/notarize_macos_dmg.sh`; the release workflow uploads a DMG only with `macos_asset=notarized`, otherwise omits it. **No release has met this gate:** v0.3.0's image is an ad-hoc-signed preview, built locally and attached outside the workflow ([D11](v03-decisions.md)), and so was v0.2.0's. The tier describes the code; Gatekeeper blocks the preview's first launch |
+| macOS (Apple Silicon) | **stable** | runs | Seatbelt, enforced and smoke-tested nightly | Developer ID signing + notarization via `scripts/notarize_macos_dmg.sh`; the release workflow uploads a DMG only with `macos_asset=notarized`, otherwise omits it. **No release has met this gate:** v0.3.0's image is an ad-hoc-signed preview, built locally and attached outside the workflow, and so was v0.2.0's. The tier describes the code; Gatekeeper blocks the preview's first launch |
 | macOS (Intel) | stable | runs | Seatbelt | the `.dmg` is Apple Silicon only; install from PyPI |
 | Linux (x86_64 / arm64) | **beta** | runs | bubblewrap, enforced | full filesystem/egress boundary runs in every CI (`harness/smoke/linux_sandbox.py`); private-PID Python/R interrupt is a separate job that allows raw networking; the release workflow does not re-execute the full smoke until multiple scheduled greens pass |
 | Windows (native) | **unsupported** | **refused** | none exists | not planned; use WSL2, which reports as Linux |
@@ -132,8 +132,8 @@ both. The tiers differ in what has been *proven*:
   distribution promise on top of the technical one. No release has met that
   gate yet. v0.2.0 and v0.3.0 each carry an ad-hoc-signed preview image, and
   v0.3.0's was built locally and attached outside the release workflow, because
-  the Developer ID and notary credentials do not exist
-  ([D11](v03-decisions.md)). The tier therefore rests on the technical half:
+  the Developer ID and notary credentials do not exist.
+  The tier therefore rests on the technical half:
   Seatbelt enforced and smoke-tested nightly, and a PyPI install on either
   architecture. `scripts/notarize_macos_dmg.sh` is the sign →
   `notarytool submit --wait` → staple → `stapler validate` → `spctl` path.

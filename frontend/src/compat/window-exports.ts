@@ -44,7 +44,6 @@ export const CONTRACT_GLOBAL_NAMES = [
   "openAnnotations",
   "openConversation",
   "openCust",
-  "openKetcher",
   "openPinPop",
   "openViewer",
   "outstandingAdmissions",
@@ -132,8 +131,8 @@ export {
 // F-17: window.parseTable / window.renderSheet are assigned by bootArtifacts() in features/artifacts.
 // F-19: window.openCust / window.custTab / window.telemetryRow are assigned by bootCustomize() in features/customize.
 // F-20: window.openModalEl / closeModalEl / trapModalKeydown / openPalette /
-// closePalette / applyLayout / setLayout / uploadFiles / micDictate
-// are assigned by bootChrome() in features/chrome (imported from main.tsx).
+// closePalette / applyLayout / setLayout / micDictate are assigned by
+// bootChrome() in features/chrome (imported from main.tsx).
 // F-12: window.ac / edacTeardown / bindEditorAutocomplete are assigned by
 // features/autocomplete (imported from main.tsx).
 // F-11: window.send / buildStepCard / renderAttachmentProblems /
@@ -144,7 +143,6 @@ export {
 //   toggleExecutedCode / showProvenance / renderProvenanceInto /
 //   renderNotebook are assigned by bootExecution() in features/execution.
 // M-01: first-run wizard is mounted by bootOnboarding() in features/onboarding.
-// F-18: window.molecule / renderAnnotatableImage / annotationStatus /
-//   annotationIsHeld / openAnnotations / loadAnnotations / renderPins /
-//   openPinPop / openKetcher / renderLocatorComments assigned by
-//   bootIslands() in islands (imported from main.tsx).
+// F-18: window.renderAnnotatableImage / annotationStatus / annotationIsHeld /
+//   openAnnotations / loadAnnotations / renderPins / openPinPop /
+//   renderLocatorComments assigned by bootIslands() in islands (imported from main.tsx).

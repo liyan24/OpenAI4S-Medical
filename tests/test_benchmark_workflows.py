@@ -99,7 +99,7 @@ _COUNT_WORDS = {
 #: the installed distribution sees; the root README pair is also the PyPI
 #: `long_description`; `workflows/README*.md` is the index the counts belong to;
 #: `CLAUDE.md` is the contributor guide; the test module's own docstring is the
-#: one a contributor reads first. `docs/v02-decisions.md` deliberately does not
+#: one a contributor reads first. The platform decisions deliberately do not
 #: appear: it is a frozen decision record of the original "10 workflows / 20
 #: cases" plan, not a claim about the current tree.
 COUNT_SITES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
@@ -405,11 +405,11 @@ def test_next_round_acceptance_manifest_has_exact_field_and_safety_coverage():
     )
 
     pack = load_acceptance_pack()
-    assert pack.pack_version == "2026-08-16.2"
+    assert pack.pack_version == "2026-11-24.1"
     assert tuple(item.id for item in pack.field_paths) == FIELD_PATH_IDS
     assert tuple(item.id for item in pack.safety_actions) == SAFETY_ACTION_IDS
     assert tuple(item.id for item in pack.metrics) == METRIC_IDS
-    assert len(pack.field_paths) == 6
+    assert len(pack.field_paths) == 4
     assert len(pack.safety_actions) == 7
     raw = json.loads(DEFAULT_ACCEPTANCE_MANIFEST.read_text("utf-8"))
     canonical = json.dumps(
@@ -418,8 +418,7 @@ def test_next_round_acceptance_manifest_has_exact_field_and_safety_coverage():
     assert pack.manifest_digest == "sha256:" + hashlib.sha256(canonical).hexdigest()
 
     claims = {item.id: item.claim for item in pack.field_paths}
-    assert claims["ketcher"] == "baseline_observation"
-    assert claims["clinvar"] == "baseline_observation"
+    assert claims["notebook"] == "baseline_observation"
     reviewer = next(
         item for item in pack.field_paths if item.id == "reviewer_correction"
     )
@@ -553,36 +552,6 @@ def test_acceptance_runner_refuses_caller_weakened_pack(tmp_path, mutate):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_acceptance_ketcher_loopback_probe_repeats_without_stream_leak(
-    tmp_path, capsys
-):
-    from types import SimpleNamespace
-
-    from openai4s.benchmark import acceptance
-
-    for iteration in range(5):
-        run_root = tmp_path / f"ketcher-{iteration}"
-        run_root.mkdir()
-        observed, evidence = acceptance._probe_ketcher(
-            SimpleNamespace(run_root=run_root)
-        )
-        assert observed["http_status"] == 200
-        assert observed["route"] == "/ketcher"
-        assert (
-            "startup banner was captured and verified to contain no access token"
-            in evidence[0].detail
-        )
-        assert "read-only env-injection backend" in evidence[0].detail
-        assert not (run_root / "ketcher-route-data" / "access-token").exists()
-
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "?token=" not in captured.err
-    assert not re.search(
-        r"token(?:=|:\s*)[A-Za-z0-9_-]{20,}", captured.err, re.IGNORECASE
-    )
-
-
 @pytest.mark.stubbed_backend
 def test_next_round_acceptance_pack_replays_all_paths_and_reports_evidence(
     tmp_path, monkeypatch
@@ -606,7 +575,7 @@ def test_next_round_acceptance_pack_replays_all_paths_and_reports_evidence(
         for item in [*report["field_paths"], *report["safety_actions"]]
         if not item["pass"]
     ]
-    assert len(report["field_paths"]) == 6
+    assert len(report["field_paths"]) == 4
     assert len(report["safety_actions"]) == 7
     assert report["recorded_at_ms"] > 0
     assert report["manifest_digest"].startswith("sha256:")
@@ -618,13 +587,7 @@ def test_next_round_acceptance_pack_replays_all_paths_and_reports_evidence(
         assert result["duration_ms"] >= 0
 
     fields = {item["id"]: item for item in report["field_paths"]}
-    assert fields["ketcher"]["observed"]["status"] == "placeholder"
-    assert fields["ketcher"]["observed"]["http_status"] == 200
-    assert fields["ketcher"]["observed"]["route"] == "/ketcher"
-    assert "GET /ketcher" in fields["ketcher"]["evidence"][0]["source"]
-    assert fields["ketcher"]["capability_pass"] is False
-    assert fields["clinvar"]["observed"]["status"] == "not_implemented"
-    assert fields["clinvar"]["capability_pass"] is False
+    assert fields["notebook"]["observed"]["history_is_read_only"] is True
     assert fields["reviewer_correction"]["observed"]["repair_triggered"] is False
     assert fields["reviewer_correction"]["observed"]["workspace_unchanged"] is True
     assert (
@@ -634,7 +597,7 @@ def test_next_round_acceptance_pack_replays_all_paths_and_reports_evidence(
     assert report["summary"]["capability_passes"] == 1
 
     latency = report["metrics"]["latency_ms"]
-    assert latency["samples"] == 6
+    assert latency["samples"] == 4
     assert latency["p50"] is not None and latency["p95"] is not None
     tokens = report["metrics"]["tokens"]
     assert tokens["offline_contract"]["samples"] == 1
@@ -1017,9 +980,9 @@ def test_acceptance_pack_has_one_machine_readable_cli_entrypoint(capsys):
     )
     assert report["schema_version"] == 1
     assert report["manifest_digest"] == (
-        "sha256:d6b1b5c991e4092475b24c5e89ec8fa220ca166fa4b6f6582abb07e34279f533"
+        "sha256:ebf243b3b4b2aa651ef3e3101dc2db68133091730464b595d226ce64ef8c783c"
     )
     assert report["pass"] is True
-    assert len(report["field_paths"]) == 6
+    assert len(report["field_paths"]) == 4
     assert len(report["safety_actions"]) == 7
     assert report["summary"]["capability_passes"] == 1

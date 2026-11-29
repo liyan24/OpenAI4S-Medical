@@ -3,7 +3,6 @@
 Opt-in, anonymous telemetry. **Off by default**: with no consent recorded,
 nothing here opens a socket, resolves a name, or starts a thread.
 
-The frozen decision ([`docs/v02-decisions.md`](../../docs/v02-decisions.md)) is
 "counts and enumerations only — zero free text", to be enforced by "an
 allowlist … asserting the outgoing payload contains no key outside it".
 

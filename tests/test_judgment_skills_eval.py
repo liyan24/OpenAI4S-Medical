@@ -84,11 +84,11 @@ def test_module_scope_never_resolves_the_real_data_dir(
 
 
 def test_dataset_schema_and_counts(cases: list[dict]) -> None:
-    assert 180 <= len(cases) <= 220
+    assert 60 <= len(cases) <= 100
     zh = [c for c in cases if c["lang"] == "zh"]
     en = [c for c in cases if c["lang"] == "en"]
-    assert 90 <= len(zh) <= 110
-    assert 90 <= len(en) <= 110
+    assert 30 <= len(zh) <= 50
+    assert 30 <= len(en) <= 50
     no_skill = [c for c in cases if c["category"] == "no_skill"]
     assert len(no_skill) / len(cases) >= 0.20
     ids = [c["id"] for c in cases]

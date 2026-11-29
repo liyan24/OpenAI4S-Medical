@@ -26,7 +26,6 @@ _WHEEL_REQUIRED = frozenset(
         "openai4s/server/webui/theme-bootstrap.js",
         "openai4s/server/webui/app.js",
         "openai4s/server/webui/style.css",
-        "openai4s/server/webui/vendor/3Dmol-min.js",
         "openai4s/server/webui/dist/index.html",
         "openai4s_compute_provider/__init__.py",
         "openai4s_worker_runtime/__init__.py",
@@ -36,12 +35,6 @@ _WHEEL_REQUIRED = frozenset(
         "envs/struct.yml",
         "skills/example_stats/SKILL.md",
         "skills/example_stats/kernel.py",
-        "skills/bioskills/COLLECTION.json",
-        "skills/bioskills/LICENSE",
-        "skills/bioskills/MANIFEST.json",
-        "skills/bioskills/README.md",
-        "skills/bioskills/README_zh.md",
-        "skills/bioskills/bio-structural-biology-structure-validation/SKILL.md",
         "skills/remote-compute-nvidia/provider.json",
         "skills/remote-compute-nvidia/provider.py",
     }
@@ -50,14 +43,7 @@ _WHEEL_REQUIRED = frozenset(
 _COLLECTION_BOUNDARY_FILES = frozenset(
     {"COLLECTION.json", "MANIFEST.json", "README.md", "README_zh.md"}
 )
-REQUIRED_COLLECTIONS: dict[str, dict[str, str | int]] = {
-    "skills/bioskills": {
-        "id": "bioskills",
-        "skill_count": 561,
-        "upstream_commit": "d91ed3d563019e649dc854c56ccd62551359488a",
-        "manifest_sha256": "e1747551da95e9320368d4d4f7002d3b9708a808d0b9b0f117e36ed66968530b",
-    }
-}
+REQUIRED_COLLECTIONS: dict[str, dict[str, str | int]] = {}
 _SDIST_REQUIRED = frozenset(
     {
         ".github/CODE_OF_CONDUCT.md",
@@ -67,7 +53,6 @@ _SDIST_REQUIRED = frozenset(
         ".github/SECURITY.md",
         "docs/release-validation.md",
         "pyproject.toml",
-        "scripts/import_bioskills.py",
         "scripts/release_import_smoke.py",
         "scripts/setup_envs.sh",
         "scripts/source_secret_scan.py",

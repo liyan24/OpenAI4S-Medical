@@ -23,7 +23,6 @@ compromised kernel or arbitrary changes to kernel filesystem semantics.
 
 | File | Responsibility |
 | --- | --- |
-| [`dataset_import.py`](dataset_import.py) | Native-only selected Zenodo file import with source verification and an immediate Artifact receipt. |
 | [`__init__.py`](./__init__.py) | Public compatibility facade: re-exports the tool classes, registry helpers, native specs, schema helpers, and the batch limits. |
 | [`artifacts.py`](./artifacts.py) | Artifact tools: list them, register an existing file, look up exact metadata or an exact version. Restoring a historical version is approval-gated. |
 | [`background.py`](./background.py) | Submit, list, peek at and interrupt independent background Python-cell workers. This is job orchestration, not a shell runtime. |
@@ -51,6 +50,7 @@ compromised kernel or arbitrary changes to kernel filesystem semantics.
 | [`native.py`](./native.py) | Turns declared tools into portable, provider-neutral `ToolSpec` metadata, and checks that every function name is legal on every supported provider. |
 | [`network_access.py`](./network_access.py) | Asks a human to widen the Host-owned outbound-domain policy by exactly one domain. |
 | [`progress.py`](./progress.py) | Todo read/write, approved-plan read and step updates, and the constrained review-status control. |
+| [`proactive.py`](./proactive.py) | Doctor-scoped proactive status, suggestion acceptance, and Ticket stop controls. Status is approval-free and read-only; accept/stop require approval, declare runtime mutation, use `proactive` resource keys, and screen untrusted output. The classes are appended to `TOOL_TYPES` without moving `FILE_TOOL_TYPES`. |
 | [`read_text_file.py`](./read_text_file.py) | Bounded UTF-8 line-window reads inside the workspace, including the response contract for a binary file. Two bounds, because `limit` counts lines and says nothing about their length: the file is streamed under a byte budget rather than read whole and sliced, and the retained window has a character ceiling of its own. When either bites, the reply also reports what was scanned against the file's real size, so `total_lines` cannot be read as a total when it is not one. |
 | [`registry.py`](./registry.py) | The single place built-in tools are instantiated, in order. It resolves a call to a tool, validates it, executes an ordered batch under the per-turn cap, formats the results, and finalizes them into one bounded observation. The legacy fenced tool-block parser also lives here. |
 | [`remote_capabilities.py`](./remote_capabilities.py) | Reports remote GPU capability status. Registering a capability requires a structured probe to succeed first, and then a human approval. `accelerator_status` reports the other half separately: local GPUs, the configured SSH GPU hosts and model-backend readiness are independent states, the candidate routes are listed in a fixed probe order without one being selected, and a registered SSH host is durable configuration rather than a live reachability probe. |
@@ -70,7 +70,7 @@ compromised kernel or arbitrary changes to kernel filesystem semantics.
 
 ## Adding or changing a tool
 
-[`project_files.py`](./project_files.py) reads, lists and searches the current project's attached local folder through the existing confined file boundary. A bounded binary import copies one stable input into the session workspace with SHA-256 source provenance; project inputs are never written.
+[`project_files.py`](./project_files.py) is retained only because `host_dispatch.py` still imports its permission helpers; its five `Project*Tool` classes are no longer registered and the `project_import_file` host method is refused for every caller, because OpenHisAI4S takes data from the HIS database and TCM knowledge graph rather than from local folders.
 
 - Put the schema, side-effect declarations, permission target, resource keys, and the behavior itself on a named `Tool` subclass; instantiate it only through `registry.py:TOOL_TYPES`. Never add a module-level tool singleton: the lowercase names the compatibility facades export are `get_tool(...)` lookups of the registered instance, and a fresh instance of the right class is a tool the registry has never seen, so it carries no permission wiring at all.
 - Never call `execute()` directly on model-originated input. Go in through `invoke()`/`HostDispatcher`, or the security and audit envelope is simply skipped.

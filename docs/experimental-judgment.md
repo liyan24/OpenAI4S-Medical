@@ -4,9 +4,7 @@
 (`jev-1.13.0`). Bring your own TypeSafe API key. The service is hosted in the
 United States.
 
-This is the operator guide for the in-tree semantic judgment layer. A
-maintainer who needs to delete the experiment should follow
-[experimental-judgment-removal.md](experimental-judgment-removal.md). Flag
+This is the operator guide for the in-tree semantic judgment layer. Flag
 names and environment variables are also listed in
 [configuration.md](configuration.md). Outbound data is summarised in
 [security.md](security.md).
@@ -582,8 +580,7 @@ recorded for W5.
 ### W5 — 2026-09-21
 
 Merged `w5-a-docs-release` (`3cdb34d9` → `3e8001c7`): this document became
-the operator guide, and `docs/experimental-judgment-removal.md` and
-`docs/release-notes-judgment.md` were added, with sections in
+the operator guide, and `docs/release-notes-judgment.md` was added, with sections in
 `configuration.md`, `security.md`, `skills.md` and both root READMEs.
 
 Release verification. Every standalone CI gate that can run on this machine

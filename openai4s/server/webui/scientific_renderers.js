@@ -15,7 +15,7 @@
   "use strict";
 
   const LOCAL_RENDERER_IDS = new Set([
-    "molecule-3d", "chemistry-2d", "genome-track", "sequence", "msa",
+    "genome-track", "sequence", "msa",
     "table", "image", "pdf", "html-preview", "latex", "markdown", "text",
     "download",
   ]);
@@ -255,47 +255,6 @@
     return match ? match[1].trim() : "";
   }
 
-  function parseMolfile(text) {
-    const firstRecord = String(text == null ? "" : text).split(/^\$\$\$\$/m, 1)[0];
-    const lines = normalizeLines(firstRecord);
-    if (lines.length < 4 || /V3000/i.test(lines[3] || "")) return null;
-    const countLine = lines[3] || "";
-    let atomCount = Number.parseInt(countLine.slice(0, 3).trim(), 10);
-    let bondCount = Number.parseInt(countLine.slice(3, 6).trim(), 10);
-    if (!Number.isFinite(atomCount) || !Number.isFinite(bondCount)) {
-      const counts = countLine.trim().split(/\s+/);
-      atomCount = Number.parseInt(counts[0], 10); bondCount = Number.parseInt(counts[1], 10);
-    }
-    if (!Number.isFinite(atomCount) || !Number.isFinite(bondCount) || atomCount < 1 || atomCount > 2000 || bondCount > 4000) return null;
-    const atoms = [];
-    for (let index = 0; index < atomCount; index += 1) {
-      const line = lines[4 + index] || "";
-      const pieces = line.trim().split(/\s+/);
-      const x = Number.parseFloat(line.slice(0, 10).trim() || pieces[0]);
-      const y = Number.parseFloat(line.slice(10, 20).trim() || pieces[1]);
-      const element = (line.slice(31, 34).trim() || pieces[3] || "C").replace(/[^A-Za-z]/g, "").slice(0, 3) || "C";
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-      atoms.push({ x, y, element });
-    }
-    const bonds = [];
-    for (let index = 0; index < bondCount; index += 1) {
-      const line = lines[4 + atomCount + index] || "";
-      const pieces = line.trim().split(/\s+/);
-      const a = Number.parseInt(line.slice(0, 3).trim() || pieces[0], 10) - 1;
-      const b = Number.parseInt(line.slice(3, 6).trim() || pieces[1], 10) - 1;
-      const order = Number.parseInt(line.slice(6, 9).trim() || pieces[2], 10) || 1;
-      if (a >= 0 && b >= 0 && a < atoms.length && b < atoms.length) bonds.push({ a, b, order: Math.max(1, Math.min(3, order)) });
-    }
-    return { title: (lines[0] || "Molecule").trim() || "Molecule", atoms, bonds };
-  }
-
-  function smilesLines(text) {
-    return normalizeLines(text).map((line) => line.trim()).filter((line) => line && line[0] !== "#").slice(0, 200).map((line, index) => {
-      const fields = line.split(/\s+/);
-      return { smiles: fields[0].slice(0, 2000), name: fields.slice(1).join(" ").slice(0, 240) || `molecule_${index + 1}` };
-    });
-  }
-
   const LATEX_SYMBOLS = Object.freeze({
     alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", theta: "θ", lambda: "λ", mu: "μ",
     pi: "π", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", omega: "ω", Delta: "Δ", Sigma: "Σ", Omega: "Ω",
@@ -352,11 +311,9 @@
     parseFasta,
     parseFastq,
     parseGenome,
-    parseMolfile,
     parseSequence,
     residueClass,
     rendererIdFromDescriptor,
-    smilesLines,
     latexPlain,
     latexPreview,
   });

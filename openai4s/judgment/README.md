@@ -29,7 +29,7 @@ and the UI path also requires a current-version disclosure acknowledgement.
 | [`validate.py`](validate.py) | `parse_response`: exact id set, matching types, in-range probabilities; any violation is `invalid_response` with no partial adoption. |
 | [`registry.py`](registry.py) | Template registry (`register_template` / `get_template`) and the builtin `system.probe` connection-test template. |
 | [`settings.py`](settings.py) | Settings surface for the gateway and doctor: `status` / `update` / `probe_connection`, TypeSafe key via SecretBroker (never env, never echoed), and an egress *report* of whether `api.typesafe.ai` is already authorized. Does not add an egress group. |
-| [`templates/`](templates/) | Skill-suggestion question templates (`skills.suggest`) and the generated bioSkills area index. |
+| [`templates/`](templates/) | Skill-suggestion question templates (`skills.suggest`). |
 | [`shadow.py`](shadow.py) | Bounded safety-shadow queue: two daemon workers, drop-when-full, `judgment_shadow` audit without raw code, `stats()`. Each gate hands over the Config it screened with; the switch and the job read that run's data dir, and with no Config the shadow stays off. |
 | [`task_mode_shadow.py`](task_mode_shadow.py) | Bounded background channel for `task_mode.classify` shadow records. Never changes `resolve_task_mode` returns and never logs the raw request. Reads the data dir of the run whose Config `resolve_task_mode` was given, never the process default; with no Config it stays off. |
 | [`llm_backend.py`](llm_backend.py) | Optional `LlmBackend`: the configured main model answers the same typed questions via `chat()`. Selected only by `OPENAI4S_JUDGMENT_PROVIDER=llm`; never a silent TypeSafe fallback. Results carry `calibrated=False`. |

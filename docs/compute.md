@@ -5,8 +5,7 @@ Model-weight-bound work runs its heavy step on a remote GPU, not the local kerne
 > **Where this fits.** `host.compute` is the **ComputeProvider** surface (jobs:
 > stage → run → harvest). It is one of several platform-integration kinds —
 > ComputeProvider, ModelEndpointProvider, LabProvider, Worker Runtime, and
-> Transport — whose boundaries and implementation status are defined in
-> [`docs/package-architecture.md`](package-architecture.md). Only the compute
+> Transport. Only the compute
 > providers below (`byoc:*`, `ssh:*`) are implemented today (model endpoints
 > are partial: the registry exists, the scoped inference kernel is not yet
 > wired); SLURM/Kubernetes/Modal/lab providers are **future** and must not be
@@ -148,7 +147,7 @@ the data dir or set `OPENAI4S_INSTALL_ID` to a stable value before using BYOC.
 
 `openai4s_compute_provider` ships a confinement probe and an `expect_confined` mode, and the host now supplies the boundary that probe looks for: [`security/byoc_confinement.py`](../openai4s/security/byoc_confinement.py) builds a Seatbelt profile on macOS and a bubblewrap invocation on Linux, and [`compute/manager.py`](../openai4s/compute/manager.py) wraps the helper in it. The two travel together — whenever the host wraps, it also passes `expect_confined=1` and the anchor the probe compares against (`OPENAI4S_HOST_HOME_DEV`, the real home's device id; the netns anchor this replaces is now only a fallback for a host a release behind). Still do not read "the helper ran" as "the helper was confined" — read `confinement_status()`, which answers from the same self-test every other surface uses.
 
-The boundary is the **filesystem** one: `$HOME` is replaced, writes are confined to the job's stage directory, and on macOS the keychain services are denied as well, since `security find-generic-password` asks securityd rather than reading a file. **Network isolation is a separate capability and is not enabled** (`network_isolated: false`): a helper whose job is calling a provider's REST API cannot live in an empty netns without a host egress proxy. `host.compute` remains **Prototype** — but for the reason in [`docs/v02-decisions.md`](v02-decisions.md), that no specific cloud GPU provider has been named production-grade, not because the boundary is unbuilt.
+The boundary is the **filesystem** one: `$HOME` is replaced, writes are confined to the job's stage directory, and on macOS the keychain services are denied as well, since `security find-generic-password` asks securityd rather than reading a file. **Network isolation is a separate capability and is not enabled** (`network_isolated: false`): a helper whose job is calling a provider's REST API cannot live in an empty netns without a host egress proxy. `host.compute` remains **Prototype** because no specific cloud GPU provider has been named production-grade, not because the boundary is unbuilt.
 
 `OPENAI4S_COMPUTE_CONFINEMENT` mirrors `OPENAI4S_KERNEL_SANDBOX`'s vocabulary:
 
@@ -156,7 +155,7 @@ The boundary is the **filesystem** one: `$HOME` is replaced, writes are confined
 - `enforce` — refuse `byoc:*` ops on a host that cannot establish a verified boundary (no `bwrap`/`sandbox-exec`, a failing self-test, or an unsupported platform), and refuse on every op rather than only at submit. Fail closed rather than pretend.
 - `off` — skip the wrapping entirely, by explicit configuration. This is **no longer the same as `auto`**: `auto` confines wherever it can.
 
-The confined helper that stages, runs, and harvests each job is the **worker runtime** package [`openai4s_compute_provider`](../openai4s_compute_provider) — shared by every `byoc:*` provider. Despite its name it is a worker runtime, not a provider registry; it is kept under that legacy name for import compatibility (see [`docs/package-architecture.md`](package-architecture.md)). Its import-time secret-scrubbing guarantees are documented in [`docs/security.md`](security.md).
+The confined helper that stages, runs, and harvests each job is the **worker runtime** package [`openai4s_compute_provider`](../openai4s_compute_provider) — shared by every `byoc:*` provider. Despite its name it is a worker runtime, not a provider registry; it is kept under that legacy name for import compatibility. Its import-time secret-scrubbing guarantees are documented in [`docs/security.md`](security.md).
 
 ## 2 · `host.fold` / `host.score_mutations` — purpose-built science services over SSH
 

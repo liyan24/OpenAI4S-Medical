@@ -201,8 +201,8 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: false
-      - name: Install dev, science, and chemistry dependencies
-        run: uv sync --locked --extra science --extra chemistry
+      - name: Install dev and science dependencies
+        run: uv sync --locked --extra science
       # The browser matrix and the Python support matrix already ran on the push
       # to `main` that this tag points at, and cost more than the rest of the
       # release combined. So they are proven from GitHub's own check runs *pinned

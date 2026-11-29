@@ -9,6 +9,7 @@ filesystem mutation are visible in one class instead of being scattered across
 from __future__ import annotations
 
 import shutil
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,17 @@ class SkillService:
         from openai4s.host import resource_allowlist
 
         self._allowed_skills = resource_allowlist.narrow(self._allowed_skills, allowed)
+
+    @contextmanager
+    def temporary_allowed_skills(self, allowed: object):
+        """Apply a server-owned routing scope and restore it after one turn."""
+
+        previous = self._allowed_skills
+        self._allowed_skills = allowed
+        try:
+            yield
+        finally:
+            self._allowed_skills = previous
 
     def _permits(self, name: str) -> bool:
         from openai4s.host import resource_allowlist
@@ -174,10 +186,9 @@ class SkillService:
         # limit slice, NOT to the sliced result. Scoring still happens over the
         # whole corpus, so a permitted skill keeps the rank it earned -- but
         # filtering a global top-5 afterwards is how a Specialist got nothing:
-        # with 561 collection recipes in the same lexical index, none of the
-        # two skills it is allowed appear in the top 5 for "protein structure
-        # prediction and design pipeline", where before the import it got
-        # `proteinmpnn`. `_filter` stays as the belt-and-braces pass so this
+        # many collection recipes in the same lexical index, none of the
+        # skills it is allowed may appear in the global top slice.
+        # `_filter` stays as the belt-and-braces pass so this
         # method still cannot return a row `_permits` would reject.
         return self._filter(
             self.loader.search(
@@ -205,12 +216,7 @@ class SkillService:
         return self._judgment_service
 
     def _suggest_catalog(self) -> Any:
-        from openai4s.judgment.templates.skills import (
-            AreaBucket,
-            SkillCandidate,
-            SuggestCatalog,
-            load_area_index,
-        )
+        from openai4s.judgment.templates.skills import SkillCandidate, SuggestCatalog
 
         selected: list[Any] = []
         for skill in self.loader.skills(include_disabled=True).values():
@@ -238,29 +244,6 @@ class SkillService:
             else:
                 curated.append(candidate)
 
-        member_names = {item.name for item in members}
-        raw_areas = load_area_index().get("areas") or {}
-        areas = []
-        for area_id in sorted(raw_areas):
-            info = raw_areas[area_id]
-            if not isinstance(info, dict):
-                continue
-            kept = tuple(
-                str(name)
-                for name in info.get("members") or []
-                if str(name) in member_names
-            )
-            if not kept:
-                continue
-            areas.append(
-                AreaBucket(
-                    area_id=str(area_id),
-                    label=str(info.get("label") or area_id),
-                    description=str(info.get("description") or ""),
-                    members=kept,
-                )
-            )
-
         collections = []
         for collection in self.loader.collections().values():
             count = sum(1 for item in members if item.collection == collection.id)
@@ -274,7 +257,7 @@ class SkillService:
                 SkillCandidate(
                     name=collection.id,
                     description=text,
-                    version=str((load_area_index().get("version") or "")),
+                    version="",
                     collection=collection.id,
                     doc="",
                 )
@@ -283,7 +266,7 @@ class SkillService:
         return SuggestCatalog(
             curated=tuple(curated),
             collections=tuple(collections),
-            areas=tuple(areas),
+            areas=(),
             by_name=by_name,
         )
 

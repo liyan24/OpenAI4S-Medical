@@ -53,5 +53,4 @@ Python 的 [`host.compute` SDK](../sdk/compute.py) 把每次调用变成一个 `
 
 - [远程计算](../../docs/compute.md)
 - [安全模型](../../docs/security.md)
-- [包边界](../../docs/package-architecture.md)
 - [Worker runtime](../../openai4s_compute_provider/README_zh.md)

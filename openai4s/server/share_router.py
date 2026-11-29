@@ -39,7 +39,6 @@ _STATIC_WHITELIST = frozenset(
         "share.js",
         "share.css",
         "scientific_renderers.js",
-        "vendor/3Dmol-min.js",
     }
 )
 

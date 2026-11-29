@@ -123,11 +123,10 @@ Global stylesheet. Class names are not renamed. Token holes, the dark comma leak
 | `frontend/index.html` head | `<link rel="stylesheet" href="/static/style.css" />` | Same sheet as legacy. Vite `npm run dev` proxies `/static` to :8760 for fonts. |
 ## F-20 team surface + workbench chrome
 
-Team IIFEs, the modal focus trap kernel, ⌘K palette, upload / notes / mic, layout density, column resizers. Team modals now go through the trap (the old IIFEs bypassed it). Palette Artifact hits follow M-03.
+Team IIFEs, the modal focus trap kernel, ⌘K palette, notes / mic, layout density, column resizers. Team modals now go through the trap (the old IIFEs bypassed it). Palette Artifact hits follow M-03. Composer attachments, paste/drop uploads and the legacy `/uploads` client are intentionally not ported.
 
 | Old (`openai4s/server/webui/app.js`) | New | Semantics kept |
 | --- | --- | --- |
-| upload 10899-10907; paste 13414-13418; drop 13420-13423 | `features/chrome/upload.ts` `uploadFiles` | FileReader → `/uploads`; creates a frame if `currentId` is empty (`sub` + `loadSessions` + `openConversation` gated with `isReady`). |
 | notes 10909-10914 | `features/chrome/notes.ts` | `effProject` from `S.project` else the current session's `project_id`. Empty / no-project copy via existing i18n keys. |
 | micDictate 10919-10932 | `features/chrome/mic.ts` | `SpeechRecognition` / `webkitSpeechRecognition`; toggle stop; `interimResults` + `continuous`; append onto `#composer`. |
 | applyLayout 10936-10937; setLayout 11225 | `features/chrome/layout.ts` | Body classes `layout-compact` / `layout-wide`; key `os-layout`; comfortable is the absence of both. |
@@ -174,9 +173,9 @@ Version cache, Files grid, renderer catalog, and the ten scientific renderer glu
 | `artUrl` 8577 | `cache.ts` `artUrl` | Unpinned: `/artifacts/{id}?_={bust}`. `_exactVersion`: `/artifacts/versions/{vid}` — never latest. |
 | `scientificRenderers` 8578 | `catalog.ts` `scientificRenderers` | `window.OpenAI4SScientificRenderers \|\| null`. Empty-value defense kept. |
 | `loadRendererCatalog` / `artifactRendererDescriptor` / `compatibilityRendererDescriptor` 8580-8635 | `catalog.ts` | Descriptor `version_id` must match the requested version or the promise rejects (no silent latest). Missing runtime → `renderer_id: "download"`. |
-| `renderArtifactBody` + 10 renderer glues 8637-8962 | `renderers.ts` | Sequence / MSA / genome / chemistry-2d / latex / markdown / table / text / download / sheet. image / pdf / html-preview / molecule-3d call F-18 islands through `isReady`. PDF stays `sandbox=""`; HTML starts inert and the scoped preview service upgrades it after a validated grant. |
+| `renderArtifactBody` + renderer glues 8637-8962 | `renderers.ts` | Sequence / MSA / genome / latex / markdown / table / text / download / sheet, plus image / pdf / html-preview. Molecular and chemical rendering is intentionally not ported. PDF stays `sandbox=""`; HTML starts inert and the scoped preview service upgrades it after a validated grant. |
 | `renderSheet` / `sheetShape` / `appendSheetShape` 8771-8802 | `sheet.ts` | Cap 5000×100; union of keys; `nb.table.*` hidden-copy reused. Window export for smoke. |
-| `parseMolPoints` / `molSvg` / thumbs 8414-8490 | `thumbs.ts` | CA backbone preference, 500-point cap, spectrum XY SVG. |
+| text / data / image thumbs 8414-8490 | `thumbs.ts` | Bounded per-version preview cache and LRU. Molecular thumbnails are intentionally not ported. |
 | `artifact_created` 5314-5346 | `events.ts` `artifactCreatedSideEffects` | After F-06 upsert: `syncArtifactVersion(art, true)`, open-Viewer refresh, live-cell `figures` push, project Files reload. `nbRender` only if `isReady`. |
 | `openViewer` 9437 | `ui.ts` `openViewer` / `presentViewer` | Unpinned rows set `dockArtifact` and open latest. A provided `version_id` is resolved exactly (F-20 ⌘K forwards it as-is); missing exact → stale/not-found, never latest. |
 | Files search / filter / Load more / deep link (M-03) | `files-index.ts` `deeplink.ts` `components/artifacts/FilesPanel.tsx` | Filename `q`, `content_type`, `origin=uploaded\|generated`, page 50 via B-06 only. Filter fingerprint drops the previous cursor. `?artifact=&version_id=`: omit version → latest; provided version **never** silent-falls-back to latest; missing exact → stale/not-found. ⌘K: session first, then exact Viewer. |
@@ -353,19 +352,16 @@ New UI on the F-17 table artifact viewer. `openai4s/server/webui/app.js` is not 
 | renderer catalog `table` capabilities (server `renderers.py`) | `features/table/catalog.ts` `tableCatalogPosture` | Pass-through of `profile`/`export`/`parquet`. Flag-off advertises only `view`. Parquet is never inferred from a filename. |
 ## F-18 imperative islands
 
-Command-style islands that F-17 left as `isReady` / `callWindow` glues: 3Dmol lazy inject, image annotator, dock Viewer chrome / versions / editor, Ketcher iframe, PDF/html-preview sandbox. Components still only host `#dock-viewer`; the islands own the DOM. `stores/` is imported, not edited. `window-exports.ts` only gained a lane-additions comment.
+Command-style islands that F-17 left as `isReady` / `callWindow` glues: image annotator, dock Viewer chrome / versions / editor, PDF/html-preview sandbox. Components still only host `#dock-viewer`; the islands own the DOM. Molecular viewers and the Ketcher editor are intentionally not ported.
 
 | Old (`openai4s/server/webui/app.js`) | New | Semantics kept |
 | --- | --- | --- |
-| `_molTeardown` 9610-9619 | `islands/mol.ts` `molTeardown` | `clear()` then `WEBGL_lose_context` on the live canvas; nulls `_molViewer` / `_molView` (F-05 artifacts store). |
-| `molecule` 9622-9673 | `islands/mol.ts` `molecule` | Lazy `<script src="/static/vendor/3Dmol-min.js">`. **No static import, no CDN fallback.** The deleted-CDN comment at 9665-9672 is kept next to the tag. Degraded path is coordinates as `<pre>`. Theme colors `#1c1c19` / `white`. CA-only cartoon uses trace + spheres. |
 | image annotator 9149-9429 + helpers 8965-8993 | `islands/annot.ts` | Width-based zoom, pan-while-zoomed, pin `%` positions, `annotationStatus` (`reserved`/`pending` → pending; unknown ≠ open), held pins not deletable (`data-annotation-status`, `data-held-by-turn`). Admission tracker stays F-11. |
-| `openArtifact` / `renderViewer` / editor / versions 9430-9609 | `islands/viewer.ts` | Menu / edit / fullscreen / download / close. `_molTeardown` before rebuild. `edacTeardown` then `bindEditorAutocomplete`. Diff `textContent`. Retrieval-source panel is read-only. M-03 deep-link copy + stale-version banner from F-17 kept. |
+| `openArtifact` / `renderViewer` / editor / versions 9430-9609 | `islands/viewer.ts` | Menu / edit / fullscreen / download / close. `edacTeardown` then `bindEditorAutocomplete`. Diff `textContent`. Retrieval-source panel is read-only. M-03 deep-link copy + stale-version banner from F-17 kept. |
 | PDF iframe 8663 | `islands/frames.ts` + `renderers.ts` `renderPdfGlue` | **Audit hardening:** `sandbox=""` (same empty token as html-preview). No `allow-scripts` / `allow-forms`. |
 | html-preview iframe 8664 | `frames.ts` + `artifacts/preview.ts` | Starts with `sandbox=""` and an app-origin preview. A validated Host-bound grant upgrades to the alternate loopback origin; failures keep the noscript note. Exact-version selections remain pinned. |
-| `openKetcher` 10834 + workbench 8918 | `islands/ketcher.ts` | iframe `src` is app-origin `/ketcher` (optional `?artifact_id=`). `allow="clipboard-read; clipboard-write"`. **No sandbox** — `/ketcher` is first-party, served with embeddable headers (`frame-ancestors 'self'`). |
 | `renderLocatorComments` 10835-10897 | `islands/locator.ts` | PDF page controls rewrite `#page=`; HTML selector; POST locator annotations. |
-| window names | `islands/index.ts` `bootIslands` | Overwrites F-05 stubs (`molecule`, `renderAnnotatableImage`, `annotationStatus`, `annotationIsHeld`, `openAnnotations`, `loadAnnotations`, `renderPins`, `openPinPop`, …). `main.tsx` adds one import. |
+| window names | `islands/index.ts` `bootIslands` | Overwrites F-05 stubs (`renderAnnotatableImage`, `annotationStatus`, `annotationIsHeld`, `openAnnotations`, `loadAnnotations`, `renderPins`, `openPinPop`, …). `main.tsx` adds one import. |
 ## M-02 Dashboard attention cards
 
 New UI (not a port of `app.js`). The dashboard did not aggregate cross-session needs-attention; B-05 `GET /api/v1/attention` is the source of truth. `openai4s/server/webui/app.js` is untouched.

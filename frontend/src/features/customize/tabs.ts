@@ -6,15 +6,15 @@
  */
 
 export const CUST_TABS = [
-  "general",
-  "skills",
+  "models",
   "specialists",
+  "skills",
   "connectors",
   "compute",
   "permissions",
   "network",
   "memory",
-  "models",
+  "general",
 ] as const;
 
 export type CustTab = (typeof CUST_TABS)[number];

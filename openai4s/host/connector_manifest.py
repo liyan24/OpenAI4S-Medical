@@ -1,7 +1,7 @@
 """What each science connector depends on from its upstream API.
 
 A connector adapter reaches into a public API's JSON along specific paths --
-UniProt's `results[].primaryAccession`, OpenAlex's `results[].id`. When the API
+OpenAlex's `results[].id`, ClinicalTrials.gov's study `nctId`. When the API
 renames or restructures a field, the adapter does not crash; it silently drops
 records or returns them with empty titles, and nobody notices until a result
 set looks thin. The manifest is the declaration of those paths, so that the
@@ -31,7 +31,7 @@ from typing import Any
 
 #: A path is a tuple of steps. A string is an object key; the sentinel EACH
 #: means "descend into every element of this array". So
-#: ("results", EACH, "primaryAccession") is "for each result, its accession".
+#: ("results", EACH, "id") is "for each result, its stable identifier".
 EACH = object()
 
 Path = tuple
@@ -94,7 +94,7 @@ class ConnectorManifest:
 
     id: str
     #: A query that should always return at least one record. Stable and boring
-    #: on purpose: "insulin" will be in UniProt for as long as UniProt exists.
+    #: on purpose: "CRISPR" will remain well represented in OpenAlex.
     probe_query: str
     #: Paths without which the connector returns nothing useful.
     required: tuple[Path, ...]
@@ -129,49 +129,17 @@ class ConnectorManifest:
         return {"required": missing_required, "expected": missing_expected}
 
 
-#: Every source gets a manifest; the three the frozen decision names get a live
-#: canary. The required set is deliberately minimal -- the container and the id,
-#: the two things whose loss makes the connector return nothing -- because a
-#: canary that alarms on an optional field going missing is a canary that gets
-#: muted.
+#: Every remaining source gets a manifest. OpenAlex keeps the scheduled live
+#: canary; arXiv and PubMed need structural checks beyond these JSON paths, and
+#: the Stage 10 sources stay out of the default scheduled canary set. Required
+#: paths remain deliberately minimal so an optional-field change cannot mute
+#: the canary with false alarms.
 MANIFESTS: tuple[ConnectorManifest, ...] = (
     ConnectorManifest(
-        id="zenodo",
-        probe_query="hyperspectral",
-        required=(
-            ("hits", "hits", EACH, "id"),
-            ("hits", "hits", EACH, "metadata", "title"),
-            ("hits", "hits", EACH, "metadata", "resource_type", "type"),
-        ),
-        expected=(
-            ("hits", "hits", EACH, "doi"),
-            ("hits", "hits", EACH, "metadata", "license", "id"),
-            ("hits", "hits", EACH, "files", EACH, "checksum"),
-        ),
-    ),
-    ConnectorManifest(
-        id="uniprot",
-        probe_query="insulin",
-        required=(("results", EACH, "primaryAccession"),),
-        expected=(
-            (
-                "results",
-                EACH,
-                "proteinDescription",
-                "recommendedName",
-                "fullName",
-                "value",
-            ),
-            ("results", EACH, "organism", "scientificName"),
-        ),
-        canary=True,
-    ),
-    ConnectorManifest(
-        id="pdb",
-        probe_query="hemoglobin",
-        required=(("result_set", EACH, "identifier"),),
-        expected=(("result_set", EACH, "score"),),
-        canary=True,
+        id="arxiv",
+        probe_query="electron",
+        required=(),  # arXiv returns Atom XML, not JSON; checked structurally elsewhere.
+        expected=(),
     ),
     ConnectorManifest(
         id="openalex",
@@ -184,49 +152,28 @@ MANIFESTS: tuple[ConnectorManifest, ...] = (
         canary=True,
     ),
     ConnectorManifest(
-        id="ensembl",
+        id="pubmed",
         probe_query="BRCA2",
-        required=((EACH, "id"),),
-        expected=((EACH, "type"),),
-    ),
-    ConnectorManifest(
-        id="chembl",
-        probe_query="aspirin",
-        required=(("molecules", EACH, "molecule_chembl_id"),),
-        expected=(("molecules", EACH, "pref_name"),),
-    ),
-    ConnectorManifest(
-        id="pubchem",
-        probe_query="aspirin",
-        required=(("PropertyTable", "Properties", EACH, "CID"),),
-        expected=(("PropertyTable", "Properties", EACH, "Title"),),
-    ),
-    ConnectorManifest(
-        id="arxiv",
-        probe_query="electron",
-        required=(),  # arXiv returns Atom XML, not JSON; checked structurally elsewhere.
+        # ESummary records are keyed by the dynamic PMIDs returned by ESearch;
+        # a static path cannot describe that two-response contract honestly.
+        required=(),
         expected=(),
     ),
     ConnectorManifest(
-        id="string",
-        probe_query="TP53",
-        required=((EACH, "stringId_A"), (EACH, "stringId_B")),
-        expected=(
-            (EACH, "preferredName_A"),
-            (EACH, "preferredName_B"),
-            (EACH, "score"),
-            (EACH, "pscore"),
+        id="clinicaltrials",
+        probe_query="BRCA",
+        required=(
+            ("studies", EACH, "protocolSection", "identificationModule", "nctId"),
         ),
-    ),
-    ConnectorManifest(
-        id="bindingdb",
-        probe_query="P11802",
-        required=(("getLindsByUniprotsResponse", "affinities", EACH, "monomerid"),),
         expected=(
-            ("getLindsByUniprotsResponse", "affinities", EACH, "query"),
-            ("getLindsByUniprotsResponse", "affinities", EACH, "smile"),
-            ("getLindsByUniprotsResponse", "affinities", EACH, "affinity_type"),
-            ("getLindsByUniprotsResponse", "affinities", EACH, "affinity"),
+            (
+                "studies",
+                EACH,
+                "protocolSection",
+                "identificationModule",
+                "briefTitle",
+            ),
+            ("studies", EACH, "protocolSection", "statusModule", "overallStatus"),
         ),
     ),
 )

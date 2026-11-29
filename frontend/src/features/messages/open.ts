@@ -556,7 +556,7 @@ export async function openConversation(
       if (viewer) viewer.innerHTML = "";
     }
     callLane("closeAnnotDraft"); callLane("closeAnnotPop"); callLane("updateAnnotBadge");
-    callLane("edacTeardown"); callLane("_molTeardown"); renderDockTabs();
+    callLane("edacTeardown"); renderDockTabs();
   }
   openedFrameId.value = fid;
   // Deliberately not awaited: a session must open even where the route is missing.

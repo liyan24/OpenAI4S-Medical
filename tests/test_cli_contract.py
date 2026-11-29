@@ -101,30 +101,6 @@ def test_console_and_module_entrypoints_target_the_same_main():
             ["setup", "--only", "r", "--dry-run"],
             {"cmd": "setup", "only": "r", "dry_run": True},
         ),
-        (
-            ["jupyter", "describe", "--json"],
-            {"cmd": "jupyter", "jupyter_action": "describe", "json": True},
-        ),
-        (
-            ["jupyter", "export", "/tmp/specs", "--language", "r"],
-            {
-                "cmd": "jupyter",
-                "jupyter_action": "export",
-                "language": "r",
-                "output": Path("/tmp/specs"),
-                "replace": False,
-            },
-        ),
-        (
-            ["jupyter", "install", "--prefix", "/tmp/prefix", "--replace"],
-            {
-                "cmd": "jupyter",
-                "jupyter_action": "install",
-                "language": "all",
-                "prefix": Path("/tmp/prefix"),
-                "replace": True,
-            },
-        ),
     ],
 )
 def test_subcommands_and_arguments_parse_compatibly(argv, expected):
@@ -153,9 +129,6 @@ def test_setup_only_accepts_each_documented_environment(name):
         (["setup", "--help"], "--only"),
         (["setup", "--help"], "--dry-run"),
         (["benchmark", "--help"], "--acceptance"),
-        (["jupyter", "describe", "--help"], "--json"),
-        (["jupyter", "export", "--help"], "--language"),
-        (["jupyter", "install", "--help"], "--prefix"),
         (["inspect-package", "--help"], "--json"),
     ],
 )
@@ -178,7 +151,7 @@ def test_root_help_lists_every_supported_subcommand_through_python_m():
     assert proc.returncode == 0, proc.stderr
     assert (
         "{serve,status,doctor,verify-package,inspect-package,diagnostics,stop,url,"
-        "run,init,setup,benchmark,env,jupyter,share,cluster,user,relay}" in proc.stdout
+        "run,init,setup,benchmark,env,share,cluster,user,relay}" in proc.stdout
     )
     for command in (
         "serve",
@@ -205,7 +178,6 @@ def test_root_help_lists_every_supported_subcommand_through_python_m():
         "run",
         "init",
         "setup",
-        "jupyter",
         "share",
         # Team-mode accounts are managed on the server, daemon or not; an
         # admin who cannot find `user` in --help cannot bootstrap login.

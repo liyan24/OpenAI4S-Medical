@@ -49,23 +49,17 @@ def test_python_manifest_covers_claude_science_portable_baseline():
         "  - pillow",
         "  - pysocks",
         "  - socksio",
-        "  - rdkit",
         "  - pip",
-        "      - scanpy[harmony]==1.11.5",
-        '      - scikit-misc==0.5.2; platform_machine != "aarch64"',
-        "      - pydeseq2==0.5.4",
         "      - pypdfium2==5.9.0",
     }
     assert required <= lines
 
 
-def test_python_manifest_does_not_pip_install_the_numpy1_abi_rdkit():
-    """RDKit must come from conda-forge, never the pip `rdkit-pypi` wheel.
-
-    `rdkit-pypi` is frozen at 2022.9.5 and is built against the NumPy 1.x C ABI.
-    This manifest leaves numpy unpinned, so conda resolves NumPy 2.x — and any
-    RDKit call that crosses into NumPy then hard-crashes the kernel worker.
-    """
+def test_python_manifest_excludes_vertical_science_packages():
+    """The single-cell / cheminformatics / protein-LM stacks were removed with
+    the OpenHisAI4S cleanup: this deployment is driven by the HIS database and
+    the TCM knowledge graph, so the default kernel env carries only the general
+    statistics/plotting stack."""
     spec = (_REPO / "envs" / "python.yml").read_text(encoding="utf-8")
     # comments may name it (to explain why it is banned); dependency lines may not.
     deps = [
@@ -73,8 +67,9 @@ def test_python_manifest_does_not_pip_install_the_numpy1_abi_rdkit():
         for line in spec.splitlines()
         if line.split("#", 1)[0].strip().startswith("- ")
     ]
-    assert not [d for d in deps if d.startswith("- rdkit-pypi")]
-    assert "- rdkit" in deps
+    for removed in ("- rdkit", "- anndata", "- leidenalg", "- umap-learn"):
+        assert removed not in deps
+    assert not any("scanpy" in d or "fair-esm" in d or "pydeseq2" in d for d in deps)
 
 
 def test_r_manifest_covers_claude_science_and_reporting_baseline():

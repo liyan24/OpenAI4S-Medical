@@ -11,7 +11,8 @@ Preact 视图容器。每个 F 系列车道只改自己的 `components/<area>/`�
 | 目录 | 职责 |
 | --- | --- |
 | [`artifacts/`](artifacts/) | F-17 Files dock（M-03 搜索 / 过滤 / 分页 / 深链）。 |
-| [`customize/`](customize/) | F-19 Customize 模态：九个 tab，以及火山 / DataPro / 豆包 vendor 卡。 |
+| [`customize/`](customize/) | F-19 Customize 模态：九个 tab，以及路由模型/专家目录。 |
 | [`dashboard/`](dashboard/) | F-13 仪表盘 / 工作台外壳（冻结 id、`#composer-hint`、断连横幅）。 |
+| [`routing/`](routing/) | SVG 任务网络 dock 面板，支持样例运行和样例图。 |
 | [`attention/`](attention/) | M-02 仪表盘「需要处理」卡片（`#dash-attention`）。 |
 | [`onboarding/`](onboarding/) | M-01 首次运行向导遮罩与三态能力 badge。 |

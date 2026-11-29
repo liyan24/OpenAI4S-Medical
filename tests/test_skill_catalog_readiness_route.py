@@ -52,10 +52,10 @@ def bundled(tmp_path):
     # A collection declares itself with COLLECTION.json; the loader no longer
     # knows any directory name. Registering the marker is what makes the four
     # members below one catalog entry instead of four peers.
-    collection = skills_dir / "bioskills"
+    collection = skills_dir / "bundle"
     collection.mkdir()
     (collection / "COLLECTION.json").write_text(
-        json.dumps({"id": "bioskills", "prompt_line": "bioskills: {count} recipes"}),
+        json.dumps({"id": "bundle", "prompt_line": "bundle: {count} recipes"}),
         encoding="utf-8",
     )
     _write_skill(collection, "bio-example", "")
@@ -125,7 +125,7 @@ def test_the_catalogue_route_carries_requirements_and_readiness(bundled, monkeyp
     assert rows["bio-example"]["capabilities"]["network"]["declaration"] == "legacy"
 
     assert plain["collection"] is None
-    assert rows["bio-example"]["collection"] == "bioskills"
+    assert rows["bio-example"]["collection"] == "bundle"
 
 
 def test_readiness_is_not_enabledness_on_the_wire(bundled, monkeypatch):
@@ -201,7 +201,7 @@ def test_a_loader_without_readiness_is_answered_rather_than_guessed(bundled):
                 {
                     "name": "gpu-skill",
                     "requirements": ["quantum-annealer"],
-                    "collection": "bioskills",
+                    "collection": "bundle",
                 }
             ]
 
@@ -213,4 +213,4 @@ def test_a_loader_without_readiness_is_answered_rather_than_guessed(bundled):
     assert row["requirements"] == ["quantum-annealer"]
     assert row["readiness"]["state"] == UNKNOWN
     assert row["readiness"]["unverifiable"] == ["quantum-annealer"]
-    assert row["collection"] == "bioskills"
+    assert row["collection"] == "bundle"

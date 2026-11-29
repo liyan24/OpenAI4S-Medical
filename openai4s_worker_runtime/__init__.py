@@ -5,8 +5,7 @@ The legacy package name says "compute provider", but what it actually contains
 is a stdlib-only *worker runtime*: the ``ByocProvider``/``ExecResult`` contract,
 the fd-3 control channel + auth handshake + stdout scrubber, the resident
 process lifecycle (prologue, oneshot, repl), and import-time secret scrubbing.
-See ``docs/package-architecture.md`` (Worker Runtime section) and the Option-4
-decision in ``docs/refactor-plan.md`` section E.
+This package is the worker-runtime compatibility boundary.
 
 This module is a pure re-export alias — it defines nothing of its own and
 changes no behavior:

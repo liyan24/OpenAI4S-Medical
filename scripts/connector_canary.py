@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ask the three named public APIs whether they still return what we parse.
+"""Ask the enabled public APIs whether they still return what we parse.
 
     python scripts/connector_canary.py            # check the live canary sources
     python scripts/connector_canary.py --json     # machine-readable result
@@ -51,7 +51,8 @@ sys.path.insert(0, str(ROOT))
 from openai4s.host.connector_manifest import CANARY_IDS, MANIFEST_BY_ID  # noqa: E402
 
 #: A canary source id -> the science database id it queries.
-_DATABASE = {"uniprot": "uniprot", "pdb": "pdb", "openalex": "openalex"}
+_DATABASE = {manifest_id: manifest_id for manifest_id in MANIFEST_BY_ID}
+_STAGE10_DATABASES = frozenset({"pubmed", "clinicaltrials"})
 
 _RETRIES = 3
 _BACKOFF_S = 2.0
@@ -140,7 +141,9 @@ def check_source(
     for attempt in range(_RETRIES):
         captured.clear()
         result: Any = None
-        service = ScienceConnectorService(fetch=capturing)
+        service = ScienceConnectorService(
+            fetch=capturing, stage10=manifest_id in _STAGE10_DATABASES
+        )
         try:
             result = service.search(
                 database,

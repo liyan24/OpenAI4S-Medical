@@ -8,27 +8,9 @@ forgotten one. Anything with an owner outside the codebase — a credential, a
 registry account, a machine — belongs here rather than in a comment nobody
 greps for.
 
-Work that is *planned* rather than pending lives in
-[`docs/next-version-progress.md`](next-version-progress.md); that document
-is a factual record of the v0.3 plan and is validated by
-`tests/test_progress_document.py`. This file is for loose ends.
+
 
 ## Publishing
-
-- [x] **Publish `@pku-yuangroup/openai4s-skills` to npm.**
-      [Version 0.2.0 is public](https://www.npmjs.com/package/@pku-yuangroup/openai4s-skills/v/0.2.0)
-      and is the registry's `latest` tag. It uses released `v0.2.0` source
-      (`c5e80a38306e`) with the organization package name and npm command
-      wording adapted; all 603 Skill payloads remain unchanged. The 16
-      installer self-tests, package check and source secret scan pass.
-      The registry tarball matches the verified candidate: SHA256
-      `c4c31b56e34e8d73c1fe73ee8a2c7246f7e9654c1e3ee0cec4138f449be94d47`.
-      A fresh npm cache in an empty directory outside any checkout ran
-      `npx @pku-yuangroup/openai4s-skills@0.2.0 list --offline` successfully:
-      42 curated + 561 bioSkills, 2,212 packaged files / 6.4 MiB. Organization
-      installation docs are synchronized. The current source tree has 618
-      Skills; `single-cell-rna-analysis` is not part of npm 0.2.0 and its
-      documentation retains the GitHub installation path.
 
 - [ ] **Freeze the six retrosynthesis production datasets.** All six entries
       in `skills/retrosynthesis_planning/scenarios/test_cases/database_sources.json`

@@ -34,7 +34,6 @@ vi.mock("../../i18n", () => ({
   onLanguageChange: () => undefined,
 }));
 vi.mock("./use-timer-lease", () => ({ useAlive: () => mocks.alive }));
-vi.mock("./vendors/volcengine", () => ({ VolcenginePanel: () => null }));
 vi.mock("../../features/customize/actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../features/customize/actions")>()),
   custTab: () => undefined,

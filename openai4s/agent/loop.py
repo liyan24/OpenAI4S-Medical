@@ -363,7 +363,6 @@ class Agent:
     delegated_cell_hooks_factory: Callable[[str], object] | None = field(
         default=None, repr=False
     )
-    _recorder: object | None = field(default=None, repr=False)
     # persistent R kernel for ```r cells — spawned lazily on first use,
     # retargeted when host.env.use() picks an R-only env, shut down with the run
     _r_kernel: object | None = field(default=None, repr=False)
@@ -387,7 +386,6 @@ class Agent:
     def __post_init__(self) -> None:
         if self.max_turns is None:
             self.max_turns = self.cfg.max_turns
-        is_root = False
         if self.dispatcher is None:
             # Build the dispatcher first so we can share its store with the
             # delegation runner (single backbone per process).
@@ -396,7 +394,6 @@ class Agent:
             # its delegation subtree nests under it ( topology). Children
             # already receive frame_id from the delegation runner.
             if self.frame_id is None:
-                is_root = True
                 self.frame_id = self.dispatcher.store.new_frame(
                     kind="turn", model=self.cfg.llm.model, depth=self.delegate_depth
                 )
@@ -435,13 +432,6 @@ class Agent:
         # a ThreadPoolExecutor and is therefore run-scoped; ``run()`` recreates
         # it after teardown when this Agent instance is reused.
         self._ensure_delegation_runner()
-        # replay: only the ROOT agent records a tape (children replay as
-        # part of the parent's flow, not independently).
-        if is_root and self.cfg.record_tape:
-            from openai4s.replay import TapeRecorder
-
-            self._recorder = TapeRecorder(self.cfg.tape_path)
-            self.dispatcher.recorder = self._recorder
         self.dispatcher.set_capability_scope(self.frame_id)
         # The allowlist-aware view, not the raw corpus. The attribute name
         # stays `_skill_loader` because tests assert on it by name; only the
@@ -1539,7 +1529,7 @@ class Agent:
         }
 
     def _close_run(self) -> None:
-        """Release run-scoped runtimes and persist the optional replay tape."""
+        """Release run-scoped runtimes."""
         self._shutdown_r_kernel()
         recorder = self._generation_recorder
         self._generation_recorder = None
@@ -1576,11 +1566,6 @@ class Agent:
                 ):
                     self.dispatcher._delegate_fn = None
                     self.dispatcher.steer_fns = {}
-        if self._recorder is not None:
-            try:
-                self._recorder.flush()  # type: ignore[attr-defined]
-            except Exception:  # noqa: BLE001
-                pass
 
     def _ensure_delegation_runner(self) -> None:
         """Install this run's delegation facade and executor when needed."""

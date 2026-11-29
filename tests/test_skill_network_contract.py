@@ -313,7 +313,7 @@ def test_legacy_collection_skill_does_not_gain_authorization_from_new_fields():
         raw_text=raw,
         name="bio-example",
         directory="bio-example",
-        collection="bioskills",
+        collection="bundle",
         source="bundled",
     )
     assert cap.declaration == "legacy"
@@ -801,13 +801,6 @@ def test_literature_review_is_host_only_and_example_stats_needs_no_network():
     # test: `domains` is a tuple of hosts, never a URL to sanitise.
     assert any(domain == "api.openalex.org" for domain in lit.network.domains)
     assert stats.network.mode == "none"
-    af = loader.get("alphafold2")
-    assert af is not None
-    assert af.network.mode == "raw_required"
-    bio = loader.get("bio-structural-biology-structure-validation")
-    assert bio is not None
-    assert bio.network.declaration == "legacy"
-    assert bio.network.mode == "unknown"
 
 
 def test_remote_sandbox_status_is_unproven():

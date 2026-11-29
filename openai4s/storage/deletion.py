@@ -480,6 +480,7 @@ class SessionDeletionRepository:
                 "host_call_log",
                 "frame_steps",
                 "plans",
+                "routing_graphs",
                 "background_exec_receipts",
             ):
                 self._delete_counted(deleted_rows, table, frame_where, frames)

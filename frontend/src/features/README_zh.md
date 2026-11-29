@@ -5,12 +5,19 @@
 按车道划分的功能模块。每个 F 系列工作项只在自己的子目录里加文件，不改其他车道的文件。
 按车道划分的领域模块。F-08 加入纯函数内核；后续工作项在旁边加 `components/<area>/` 和 `islands/`，对 `stores/`（F-05）只 import、不改本体。
 
+## 文件
+
+| 文件 | 职责 |
+| --- | --- |
+| [`routing.ts`](routing.ts) | 类型化的 `/routing/catalog`、`/routing/graph/{frame_id}`、`/routing/examples`、`/routing/run` 客户端及目录/图响应解析。 |
+| [`routing.test.ts`](routing.test.ts) | 用 HTTP fixture 覆盖目录数据、说明 PATCH、会话图、三个样例和样例运行。 |
+
 ## 子目录
 
 | 目录 | 职责 |
 | --- | --- |
 | [`csv/`](csv/) | RFC-4180 风格 CSV/TSV 解析。收敛 parseDelimited / csvFields / parseTable。 |
-| [`customize/`](customize/) | F-19 Customize 的 tab 状态机、定时器租约、API 客户端、vendor 辅助函数。 |
+| [`customize/`](customize/) | F-19 Customize 的 tab 状态机、定时器租约、API 客户端和模型协议目录。 |
 | [`md/`](md/) | renderMd / mdInline / esc 全链，以及统一的 mdHighlight 扫描器。 |
 | [`messages/`](messages/) | F-10 消息流：分帧历史、Markdown 双节点、StreamingPre、rAF 滚动。 |
 | [`scrub/`](scrub/) | publicText 凭证涂抹。 |
@@ -18,7 +25,7 @@
 | [`stream/`](stream/) | appendLiveOutput 的 1MB 截断。 |
 | [`theme/`](theme/) | 浅色/深色/跟随系统。运行时的唯一真值源是 `data-theme`。 |
 | [`icons/`](icons/) | sessions 与 chrome 图标辅助函数共用的唯一线性图标表，以及覆盖所有已绘制图标名的测试。 |
-| [`chrome/`](chrome/) | F-20：团队面、模态焦点陷阱、⌘K palette、上传/笔记/麦克风、布局、列宽拖拽。 |
+| [`chrome/`](chrome/) | F-20：团队面、模态焦点陷阱、⌘K palette、麦克风、布局、列宽拖拽。 |
 | [`ws/`](ws/) | WebSocket 游标协议、handler 注册表、`connectWS`。 |
 | [`artifacts/`](artifacts/) | F-17 Files + 版本缓存 + 科学渲染器胶水（M-03）。 |
 | [`notebook/`](notebook/) | Notebook 面板：cell 合并/live 协议、按 producing_cell_id 键控的 CellList、kernel chips/REPL。 |

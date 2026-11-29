@@ -82,16 +82,9 @@ CORE_PACKAGES: list[tuple[str, str]] = [
 # These are large / slow / may lack wheels on the newest CPython; the user (or
 # agent) installs them explicitly, then restarts the kernel.
 OPTIONAL_PACKAGES: list[dict] = [
-    {"name": "logomaker", "import": "logomaker", "note": "sequence logos"},
-    {"name": "anndata", "import": "anndata", "note": "single-cell containers"},
-    {"name": "scanpy", "import": "scanpy", "note": "single-cell RNA-seq"},
-    {"name": "umap-learn", "import": "umap", "note": "UMAP embedding"},
-    {"name": "rdkit", "import": "rdkit", "note": "cheminformatics"},
     {"name": "numba", "import": "numba", "note": "JIT acceleration"},
     {"name": "torch", "import": "torch", "note": "PyTorch (large)"},
     {"name": "transformers", "import": "transformers", "note": "HF models"},
-    {"name": "gseapy", "import": "gseapy", "note": "gene-set enrichment"},
-    {"name": "pysam", "import": "pysam", "note": "SAM/BAM/VCF"},
 ]
 
 # Live progress, read by GET /api/environments/status.

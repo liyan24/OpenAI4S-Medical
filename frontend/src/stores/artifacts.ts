@@ -37,10 +37,6 @@ export const _artifactLoadReq = field(() => 0);
 export const _thumbCache = field(() => Object.create(null) as Record<string, unknown>);
 /** S._editorAC — app.js:9484 */
 export const _editorAC = field(() => null as unknown);
-/** S._molView — app.js:9615 */
-export const _molView = field(() => null as unknown);
-/** S._molViewer — app.js:9613 */
-export const _molViewer = field(() => null as unknown);
 
 export const artifactsSignals = {
   artifacts,
@@ -60,6 +56,4 @@ export const artifactsSignals = {
   _artifactLoadReq,
   _thumbCache,
   _editorAC,
-  _molView,
-  _molViewer,
 };

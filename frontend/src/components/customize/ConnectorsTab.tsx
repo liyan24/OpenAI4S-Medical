@@ -3,7 +3,6 @@ import { t } from "../../i18n";
 import { api, apiErrorText } from "../../features/customize/api";
 import { refreshCustTab } from "../../features/customize/actions";
 import { nestedEditor } from "../../features/customize/state";
-import { DATAPRO_CONNECTOR_ID } from "../../features/customize/vendors";
 import {
   asList,
   asString,
@@ -13,31 +12,25 @@ import {
 import { markCustomizeLoaded } from "../../features/customize/load";
 import { useOptimisticToggle, useTabRead } from "./hooks";
 import { Hdr, IconGhost, Pill, Subhead, Toggle } from "./ui";
-import { DataProCard } from "./vendors/datapro";
+
+function isVolcengineConnector(item: Record<string, unknown>): boolean {
+  const id = asString(item.id || item.connector_id).toLowerCase();
+  return id.includes("volcengine") || id.includes("datapro");
+}
 
 export function ConnectorsTab() {
   const [err, setErr] = useState<string | null>(null);
   const [conns, setConns] = useState<Record<string, unknown>[]>([]);
   const [directory, setDirectory] = useState<Record<string, unknown>[]>([]);
-  const [datapro, setDatapro] = useState<{
-    config: Record<string, unknown> | null;
-    error: unknown;
-  }>({ config: null, error: null });
   const [name, setName] = useState("");
   const [cmd, setCmd] = useState("");
 
   useTabRead(
     "connectors",
     async (current) => {
-      const [d, dp] = await Promise.all([
-        api("/connectors"),
-        api("/datapro/config")
-          .then((config) => ({ config, error: null as unknown }))
-          .catch((error) => ({ config: {} as Record<string, unknown>, error })),
-      ]);
+      const d = await api("/connectors");
       if (!current()) return;
       setConns(asList(d.connectors) as Record<string, unknown>[]);
-      setDatapro(dp);
       markCustomizeLoaded();
       try {
         const dir = await api("/connectors/directory");
@@ -56,16 +49,15 @@ export function ConnectorsTab() {
   return (
     <div>
       <Hdr title={t("cust.tab.connectors")} sub={t("cust.connectors.desc")} />
-      <DataProCard config={datapro.config} configError={datapro.error} />
       {conns
-        .filter((k) => k.connector_id !== DATAPRO_CONNECTOR_ID)
+        .filter((k) => !isVolcengineConnector(k))
         .map((k) => (
           <ConnectorRow key={asString(k.connector_id)} k={k} />
         ))}
       <Subhead>{t("cust.connectors.fromDirectory")}</Subhead>
       {directory.map((item) => {
         if (
-          item.id === DATAPRO_CONNECTOR_ID ||
+          isVolcengineConnector(item) ||
           conns.some((k) => k.connector_id === item.id)
         ) {
           return null;

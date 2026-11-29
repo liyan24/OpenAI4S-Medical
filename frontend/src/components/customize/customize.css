@@ -178,13 +178,6 @@
   height: 40px;
   padding: 0 14px;
 }
-/* Vendor cards (DataPro, Doubao search) are a surface-soft band, no outline. */
-#cust .datapro-card {
-  border: 0;
-  border-radius: var(--radius-card, 12px);
-  background: var(--bg-100, #f5f0e8);
-  padding: 20px;
-}
 #cust .cust-nested {
   position: absolute;
   inset: 0;
@@ -221,6 +214,20 @@
   margin-bottom: 12px;
   font-size: 13px;
   color: var(--text-300, inherit);
+}
+#cust .routing-description-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+#cust .routing-description-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+#cust .routing-model-description {
+  white-space: pre-wrap;
 }
 @media (max-width: 900px) {
   #cust .modal-head {

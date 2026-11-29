@@ -1001,12 +1001,12 @@ _MATPLOTLIB_MODULES = (
 
 
 @pytest.mark.parametrize(
-    ("mode", "guards_off"),
-    [("repl", False), ("repl", True), ("jupyter", False)],
+    ("guards_off", "provenance_off"),
+    [(False, False), (True, False), (False, True)],
     ids=["guards-and-provenance", "provenance-only", "guards-only"],
 )
 def test_a_cell_that_never_plots_never_loads_matplotlib(
-    tmp_path, monkeypatch, mode, guards_off
+    tmp_path, monkeypatch, guards_off, provenance_off
 ):
     """Importing matplotlib builds its font list, and under an enforced
     sandbox every Kernel gets an empty private MPLCONFIGDIR, so that import
@@ -1021,9 +1021,12 @@ def test_a_cell_that_never_plots_never_loads_matplotlib(
         monkeypatch.setenv("OPENAI4S_GUARDS_OFF", "1")
     else:
         monkeypatch.delenv("OPENAI4S_GUARDS_OFF", raising=False)
-    monkeypatch.delenv("OPENAI4S_PROVENANCE_OFF", raising=False)
+    if provenance_off:
+        monkeypatch.setenv("OPENAI4S_PROVENANCE_OFF", "1")
+    else:
+        monkeypatch.delenv("OPENAI4S_PROVENANCE_OFF", raising=False)
 
-    with Kernel(dispatcher=_echo_dispatcher, cwd=str(tmp_path), mode=mode) as kernel:
+    with Kernel(dispatcher=_echo_dispatcher, cwd=str(tmp_path), mode="repl") as kernel:
         assert kernel.execute("x = 1")["error"] is None
         probe = kernel.execute(
             "import sys\n"

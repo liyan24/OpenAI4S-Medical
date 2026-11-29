@@ -47,23 +47,6 @@ export async function commitTitle(): Promise<void> {
   }
 }
 
-export function addToMessageMenu(anchor: Element): void {
-  openMenu(anchor, [
-    { label: t("composer.menu.attachFiles"), icon: "plus", onClick: () => $("#file-input")?.click() },
-    {
-      label: t("composer.menu.yourFiles"),
-      icon: "files",
-      onClick: () => {
-        callLane("setActiveTab", "files");
-      },
-    },
-    { label: t("composer.menu.requestReview"), icon: "eye-context", onClick: () => void requestReview() },
-    { label: t("composer.menu.saveAsSkill"), icon: "book", onClick: () => void saveCurrentAsSkill() },
-    { sep: true },
-    { label: t("composer.menu.contextUsage"), icon: "circle-dot", onClick: () => void showContextUsage() },
-  ]);
-}
-
 export async function showContextUsage(): Promise<void> {
   if (!currentId.value) return;
   let frame: Record<string, unknown>;

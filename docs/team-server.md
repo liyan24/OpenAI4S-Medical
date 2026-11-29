@@ -3,9 +3,7 @@
 [中文说明](team-server_zh.md)
 
 This is the operator's page for the multi-user mode: what to turn on, in
-what order, and what each switch actually exposes. The design decisions
-behind it live in [`team-server-plan.md`](team-server-plan.md); this page
-is what you do.
+what order, and what each switch actually exposes.
 
 Everything here is **off by default**. A default install is the
 single-user workbench it has always been — same routes, same behaviour,

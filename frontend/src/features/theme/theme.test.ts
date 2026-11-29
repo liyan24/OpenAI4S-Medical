@@ -18,7 +18,6 @@ type Harness = {
   systemListeners: Array<() => void>;
   raf: Array<FrameRequestCallback>;
   buttons: Map<string, FakeButton>;
-  mol: { setBackgroundColor: ReturnType<typeof vi.fn>; render: ReturnType<typeof vi.fn> };
 };
 
 type FakeButton = {
@@ -46,11 +45,6 @@ function installHarness(opts: {
   const systemListeners: Array<() => void> = [];
   const raf: Array<FrameRequestCallback> = [];
   const buttons = new Map<string, FakeButton>();
-  const mol = {
-    setBackgroundColor: vi.fn(),
-    render: vi.fn(),
-  };
-
   const documentElement = {
     style,
     setAttribute(name: string, value: string) {
@@ -115,7 +109,6 @@ function installHarness(opts: {
     systemListeners,
     raf,
     buttons,
-    mol,
   };
 
   const fakeDocument = {
@@ -133,10 +126,7 @@ function installHarness(opts: {
     raf.push(cb);
     return raf.length;
   });
-  vi.stubGlobal("window", {
-    matchMedia,
-    S: { _molViewer: mol },
-  });
+  vi.stubGlobal("window", { matchMedia });
 
   return harness;
 }
@@ -254,7 +244,7 @@ describe("F-09 theme", () => {
     });
   });
 
-  describe("instant + 3Dmol + toggle buttons", () => {
+  describe("instant + toggle buttons", () => {
     it("sets data-theme-instant and clears it on the next animation frame", async () => {
       const h = installHarness({ theme: "dark" });
       const api = await loadTheme();
@@ -265,16 +255,6 @@ describe("F-09 theme", () => {
       if (frame === undefined) throw new Error("missing rAF");
       frame(0);
       expect(h.attrs.has("data-theme-instant")).toBe(false);
-    });
-
-    it("rethemes a live 3Dmol viewer with the verbatim colors", async () => {
-      const h = installHarness({ theme: "light" });
-      const api = await loadTheme();
-      api.applyTheme("dark");
-      expect(h.mol.setBackgroundColor).toHaveBeenCalledWith("#1c1c19");
-      expect(h.mol.render).toHaveBeenCalled();
-      api.applyTheme("light");
-      expect(h.mol.setBackgroundColor).toHaveBeenLastCalledWith("white");
     });
 
     it("repaints #dash-theme / #ws-theme with the sun/moon drawing, not just data-icon", async () => {

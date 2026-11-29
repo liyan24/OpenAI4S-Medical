@@ -60,8 +60,8 @@ gateway.py
 | [`artifacts.py`](artifacts.py) | Agent 写出的工作区文件在这里变成带版本的 Artifact。UI 上的编辑、重命名、上传、恢复和提升也走同一个 service，版本每动一次，快照、溯源和广播都跟着对齐。trusted 路径会在登记前流式复制、fsync、原子冻结并验证字节；遇到相同 head 时复用 version，同时保留 observation。 |
 | [`artifact_index.py`](artifact_index.py) | 按 project 分页的 Artifact 索引：`(created_at, artifact_id)` keyset、绑定 `project_id + q + content_type + origin + team scope` 的不透明 cursor，以及只搜 filename 的转义 `LIKE`。旧的 `/projects/{pid}/artifacts` 数组 route 保持不变。 |
 | [`artifact_index_routes.py`](artifact_index_routes.py) | `GET /projects/{pid}/artifact-index`。`RouteSpec` 进入契约清单；filter 变化后沿用旧 cursor 返回 `400 invalid_cursor`。 |
-| [`artifact_workbench.py`](artifact_workbench.py) | Stage 9 正式 Artifact workbench：完整数据集表格查询、版本 diff、PDF/HTML locator、结构摘要，以及 Ketcher 3.7.0 包装页。flag 关闭时不生效。 |
-| [`artifact_workbench.py`](artifact_workbench.py) | Stage 9 正式 Artifact workbench：完整数据集表格查询、版本 diff、PDF/HTML locator、结构摘要，以及 Ketcher 3.7.0 包装页。flag 关闭时不生效。``GET .../table`` 可带可选 ``version_id``，提供时绝不降级 latest。 |
+| [`artifact_workbench.py`](artifact_workbench.py) | Stage 9 正式 Artifact workbench：完整数据集表格查询、版本 diff、PDF/HTML locator、以及结构摘要。flag 关闭时不生效。 |
+| [`artifact_workbench.py`](artifact_workbench.py) | Stage 9 正式 Artifact workbench：完整数据集表格查询、版本 diff、PDF/HTML locator、以及结构摘要。flag 关闭时不生效。``GET .../table`` 可带可选 ``version_id``，提供时绝不降级 latest。 |
 | [`artifact_workbench_routes.py`](artifact_workbench_routes.py) | Stage 9 的五条 Artifact workbench 路由（`/table`、`/diff`、`/structure`、`/pdf-text`、`/html-outline`）。flag 关闭时返回 403。 |
 | [`artifact_workbench_routes.py`](artifact_workbench_routes.py) | Stage 9 Artifact workbench 路由（`/table`、`/table/profile`、`/table/export.csv`、`/diff`、`/structure`、`/pdf-text`、`/html-outline`）。flag 关闭时返回 403。 |
 | [`table_profile.py`](table_profile.py) | 共享表格 query parser（锁定既有 `/table` 五参数契约）、列 profile（type/missing/unique/min/max/mean/histogram，bins≤50，exact unique 做不完则 `approximate:true`）、分块 CSV 导出（单块 1 MiB，总量 32 MiB 超限 413）、profile 的进程 LRU，以及资源验收 manifest 门。统计不入库。 |
@@ -103,6 +103,9 @@ gateway.py
 | [`notebook_lineage.py`](notebook_lineage.py) | Stage 8 正式 live Notebook 开关，以及 host 侧 Python/R 读→version 映射和写 lineage。它不改内核。 |
 | [`stage12_ga.py`](stage12_ga.py) | Stage 12 GA 总开关声明。它不会打开更早的 Stage。 |
 | [`plans.py`](plans.py) | 管理结构化计划的生命周期。planner 的回复先被解析、规范化，草稿和它的 JSON Artifact 落库，公开的审阅形态由此暴露，通过审阅的计划再被带到执行。`plan_mode_request_text` 从计划模式提示中取出用户自己的话，只用于会话标题和 Timeline 标题；模型输入和存储的消息行保留完整提示。实时的 `host.plan_update` 变更仍留在 `HostDispatcher`。 |
+| [`proactive_runtime.py`](proactive_runtime.py) | 主动工单 opt-in 组合根。仅在 enabled 时创建 Engine/EffectExecutor、真实 Assignment handler、无 Tool assessment port、轻量内部投影和三个默认关闭的 shadow Source 调度器。运行循环通过单写者 Engine 执行到期 `sources.poll_once`，用确定性 jitter 计算 wall-clock 下次轮询，隔离单 Source 退避，并以 monotonic 等待。`build_app_server` 启动时调用 `recover()`，每个逾期 Source 只补一次；runner 停止时调用 `close()`。 |
+| [`proactive_routes.py`](proactive_routes.py) | `/proactive/tickets`、建议、accept/stop/resume、Attention resolve、Source 与当前 Policy 的 RouteSpec 适配。写请求要求幂等键和 CAS 输入；领域错误映射 400/403/404/409，默认关闭返回 404。 |
+| [`routing_routes.py`](routing_routes.py) | `/routing/catalog`、`/routing/run`、`/routing/graph/{frame_id}`、`/routing/examples` 的 RouteSpec 适配。复用现有 runner 创建 Session，映射 400/404/409/500，并返回持久化的模型/专家/Skill 执行图。 |
 | [`recovery_control.py`](recovery_control.py) | 投影恢复 journal 与 generation 状态，并组合出当前可行的、经校验和脱敏的恢复 Action 计划。只有在工作区目录树和完整的 bootstrap 清单都在的前提下，它才会说某个 checkpoint 可恢复。 |
 | [`recovery_execution.py`](recovery_execution.py) | 在精确的执行所有权下执行一次恢复 mutation。所有语言候选内核跑在同一个 recovery id 下，遇到第一个未完成的候选就停，最后落一条持久的会话终止事件。 |
 | [`recovery_recipe.py`](recovery_recipe.py) | 把不可变的 Cell 事实、依赖闭包、环境需求、sidecar 和确定性检查编译成一份恢复 recipe。保守是有意为之：影响状态却过不了这些检查的 Cell 会以 `never` 重放步骤的形式留在 recipe 里，于是校验会报 Partial，而不是默默宣称旧命名空间还在。 |
@@ -127,7 +130,7 @@ gateway.py
 | [`share_service.py`](share_service.py) | Web 分享的两阶段发布（DB 状态机 + 不可变版本目录 + `current.json` 指针），带 SnapshotLease 引用计数 GC、崩溃恢复、有效期清扫与撤销。FIFO 准入与隧道客户端由外部注入。 |
 | [`skills.py`](skills.py) | Web Customize 里用户自撰 Skill 文档的生命周期。它管增删改查和导入，管 UI 读的那份目录投影，也管能力的启用。 |
 | [`file_area.py`](file_area.py) | 团队文件区的路径策略（M1-8）：`OPENAI4S_DATA_ROOTS` 列出唯一可达的目录，一切操作都过同一个解析器，包含检查作用在**解析后**的路径上——先解 symlink 和 `..`——所以任何写法的外部路径都过不去，"在白名单外"与"不存在"答同一句话。上传目标再加一条纯文件名规则（无分隔符、无 dot-dot、不许 symlink 跳转），上传能创建文件却不能用来逃逸。 |
-| [`file_routes.py`](file_routes.py) | `GET /files`、`GET /files/download`、`POST /files/upload`，经校验的 `RouteSpec` 表。上传是真流式：网关的整体预读对这条路径单独跳过，处理器把 `rfile` 按 1 MiB 块拷进同目录临时文件再原子 `os.replace`——512 MiB 不经过 daemon 内存，截断的 body 也不会在最终名字下留半个文件。guest 在这里什么都不能读（D3：仅回放）。 |
+| [`file_routes.py`](file_routes.py) | `GET /files`、`GET /files/download`，经校验的 `RouteSpec` 表。上传路由已随输入面清理移除：团队文件区现在是只读的。guest 在这里什么都不能读（D3：仅回放）。 |
 | [`team_auth.py`](team_auth.py) | 团队模式认证（`OPENAI4S_TEAM_MODE`）：`os_user` 登录 cookie；按（用户名, ip）的令牌桶限速——在 PBKDF2 计算**之前**消耗令牌，所以限速同时约束了攻击者能让 daemon 做多少哈希功；以及 loopback CLI 的 service 身份，让服务器上的管理 CLI 继续用 daemon 访问令牌而不冒充任何真人账号。当 trusted proxy 拓扑让所有客户端都呈现为 loopback peer 时，gateway 会禁用该机器身份。每次登录结果都写审计（INV-12）。 |
 | [`team_routes.py`](team_routes.py) | 认证路由（`/auth/login`、`/auth/logout`、`/auth/me`），按 `kernel_routes` 的形态组织：一张经校验的 `RouteSpec` 表，运行时分发和契约清单读同一份。两种模式下都确定性应答——团队模式关闭时返回稳定的"已禁用"形状，契约捕获冻结的正是它。Set-Cookie 走 `_send` 带消毒的 header 通道；原始会话 token 只存在于该头和客户端 cookie jar 里。 |
 | [`titles.py`](titles.py) | 在后台根据第一条消息生成会话标题。模型配置延迟绑定，持久化和广播都做了防竞态处理。 |
@@ -143,7 +146,7 @@ gateway.py
 
 | 目录 | 职责 |
 | --- | --- |
-| [`webui/`](webui/) | Gateway 静态树：来自 [`../../frontend/`](../../frontend/) 的提交 Vite `dist/`（默认 SPA 外壳）、共享经典脚本（`style.css`、`theme-bootstrap.js`、`scientific_renderers.js`、`favicon.js`）、自带的 3Dmol/Ketcher/字体、卫星页，以及冻结的 `index.html` + `app.js` 逃生舱（`OPENAI4S_WEBUI=legacy`）。第三方库只存在于 `webui/vendor/`：3Dmol 负责三维结构，另有钉住的 Ketcher 3.7.0 独立版在 Stage 9 打开时提供二维结构编辑。向 `3Dmol.org` 的 CDN 重试那条路已被删除，因为它会在持有会话 Cookie 的页面里悄悄执行第三方脚本；自带的那份渲染不了的分子现在直接退回纯文本展示——这本来就是 CDN 那条路失败时的同一个结果。只读的分享查看器是 `webui/share/` 下另一个独立客户端。 |
+| [`webui/`](webui/) | Gateway 静态树：来自 [`../../frontend/`](../../frontend/) 的提交 Vite `dist/`（默认 SPA 外壳）、共享经典脚本（`style.css`、`theme-bootstrap.js`、`scientific_renderers.js`、`favicon.js`）、自带的字体、卫星页，以及冻结的 `index.html` + `app.js` 逃生舱（`OPENAI4S_WEBUI=legacy`）。分子/化学 vendor 包（3Dmol、Ketcher）已随垂直科学清理移除。只读的分享查看器是 `webui/share/` 下另一个独立客户端。 |
 
 ## 修改注意事项
 

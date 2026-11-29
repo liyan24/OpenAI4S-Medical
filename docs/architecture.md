@@ -935,21 +935,6 @@ the newest draft revision plus the structured live-Cell lifecycle.
 
 The selected conda env is **persisted per-session** in `frames.runtime_env` and used on the next lazy start. Each worker generation has a durable UUID, parent identity, bootstrap/environment manifests, state, and activity timestamps; an optional idle TTL never releases an active, approval-paused, recovery, or background session. Mind the persistence boundary: **workspace files persist** across a restart, but **in-memory Python/R variables do not** unless a verified recovery recipe rebuilds them.
 
-## Optional Jupyter adapter
-
-[`adapters/jupyter/`](../openai4s/adapters/jupyter) is a standalone ecosystem
-adapter, not another core runtime. Its pure-stdlib layer describes, exports, and
-installs standard `openai4s-python` / `openai4s-r` KernelSpecs. When one is
-launched, the bridge lazily imports the optional `ipykernel`/ZeroMQ stack and
-maps Jupyter execute/stream/error/interrupt/shutdown messages onto the existing
-Python or R `Kernel` manager. The manager/worker JSON-line protocol is unchanged.
-
-The adapter intentionally owns an independent namespace and has no
-`HostDispatcher`: it does not attach to a Web session, expose Host RPC, capture
-Gateway Artifacts, or participate in the Action Ledger/recovery pipeline. Core
-imports and daemon startup still succeed when Jupyter is absent. See
-[Optional Jupyter compatibility](jupyter.md).
-
 ## Checkpoint, recovery, export, and renderer status
 
 The domain foundations and their primary product controls are implemented;
@@ -961,7 +946,7 @@ state:
 | Action Timeline | Append-only ledger, redacted/field-bounded projection, maximum-500 latest windows with older/newer cursors, `GET /frames/{id}/action-timeline`, safe Timeline cards with runtime/queue status, and an explicit UI control that pages backward from the first loaded ordinal. | Incremental WS action replay remains limited; the browser keeps a bounded recent window while preserving the latest actions. |
 | Checkpoint / branch / revert | SQLite repositories, workspace content-addressed snapshots, immutable checkpoints, conflict-aware revert preview/apply/undo, visible branch activation, and one shared append-only history projector for provider messages, UI conversation, and Notebook Cells. New checkpoints atomically capture full plan/review/memory state; activation restores that state together with workspace, Artifact heads, environment and policy. Every durable Cell and user-message boundary best-effort captures an internal cursor checkpoint. | Old checkpoints without the structured state sidecar remain usable but activation reports `Partial` and preserves live plan/review/memory instead of guessing. The default workbench offers "branch from this question" on stored user messages that carry an exact cursor checkpoint while `fork_from_message` is enabled; the new branch stays inactive until activated explicitly. Assistant-message fork is not wired. |
 | Kernel recovery | Python and R generations persist versioned bootstrap manifests. The exact worker records interpreter/runtime, prefix, complete installed-package manifest, locale, SDK/provenance/Host protocol versions and a content hash. `POST /frames/{id}/recovery/actions/{restore\|retry\|restart_fresh}` performs exact FIFO admission, build-first candidate restore, CAS/Artifact validation, replay-safety checks, state validation, and atomic publish. | A checkpoint with prior Cells still defaults to `namespace_coverage=unverified`; without an explicit replay/symbol coverage recipe it ends Partial. Python Skill-load events originate in the same interpreter as the untrusted Cell, so they cannot prove which sidecar executed: observing one marks sidecar capture failed and automatic restore refuses that generation. Frozen-sidecar replay remains available only for independently trusted manifests. Arbitrary namespace objects are never serialized or claimed as restored. |
-| Notebook / Jupyter compatibility | Deterministic Python and R `.ipynb` generation, a stable ZIP bundle, visible download, pure-stdlib KernelSpec export/install, and an optional standalone `ipykernel` wire bridge over the unchanged Python/R manager protocol. | Separate single-notebook selectors remain API-only. The Jupyter bridge has an independent namespace and does not expose Web-session sharing, Host RPC, Gateway artifacts/ledger/recovery, rich display/comm, debugger, completion, inspection, or history. |
+| Notebook export | Deterministic Python and R `.ipynb` generation, a stable ZIP bundle, and a visible download. | Separate single-notebook selectors remain API-only. |
 | Scientific renderers | Safe catalog/selection routes bind image/table/3D molecule/2D chemistry/genome/sequence/MSA/PDF/LaTeX/text/download descriptors to immutable Artifact versions; dedicated chemistry, genome, sequence/MSA and LaTeX components consume those descriptors in the UI. | Renderer availability remains data- and browser-dependent; unsupported kinds fall back to a safe metadata/download view and never execute Artifact content. |
 
 These boundaries are intentionally usable independently: completing Gateway

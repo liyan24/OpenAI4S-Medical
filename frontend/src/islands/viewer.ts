@@ -31,7 +31,6 @@ import { hint, openMenu, type MenuItem } from "../features/sessions/chrome";
 import { ago } from "../features/sessions/dom";
 import { $, el, ghostIconBtn, icon } from "./dom";
 import { callWindow, translate } from "./host";
-import { molTeardown } from "./mol";
 
 type DiffPanel = HTMLElement & { _diffRequest?: number };
 
@@ -359,7 +358,7 @@ export async function showVersions(a: ArtifactRow): Promise<void> {
   if (!body) return;
   body.innerHTML = "";
   // The modal body is shared: another artifact's versions, the fullscreen
-  // preview, Ketcher and the project view all clear it and paint their own.
+  // preview and the project view all clear it and paint their own.
   // A read paints only while a node this view put there is still attached,
   // so A's late list cannot land in B's modal (where "Restore" acts on A).
   let shown: HTMLElement = el("div", "dock-empty", translate("common.loading"));
@@ -524,7 +523,6 @@ export function renderViewer(): void {
     decorateViewerWithProvenance();
     return;
   }
-  molTeardown();
   const body = el("div", "viewer-body");
   v.appendChild(body);
   if (_editing.value === a.id && !a._exactVersion) {

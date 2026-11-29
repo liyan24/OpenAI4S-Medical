@@ -5,12 +5,9 @@
  * drifted Chinese literal. Admission id is minted HERE and stored BEFORE the
  * request goes out.
  *
- * The dispatch discipline below is the shipped app.js one: one preparation
- * owner per (frameId, projectId, openGen); a draft that belongs to the
- * composer that started this call; the shared first-session creation promise
- * that Attach and Send both adopt; and an upload barrier taken as the LAST
- * await before the POST. After that barrier every use of the frame id is the
- * pinned dispatch id, never whatever `currentId` happens to hold.
+ * The dispatch discipline below uses one preparation owner per
+ * (frameId, projectId, openGen), a draft owned by the composer that started
+ * the call, and a pinned dispatch id rather than rereading `currentId`.
  */
 
 import { LANG, onLanguageChange, planModePayload, t } from "../../i18n/runtime";
@@ -35,16 +32,7 @@ import {
   planStatus,
   running,
 } from "../../stores/stream";
-import {
-  UPLOAD_STATE,
-  UPLOAD_WAIT_LIMIT_MS,
-  createUploadSession,
-  pendingUploadsFor,
-  uploadFailureMatches,
-  waitForPendingUploads,
-  type UploadCreation,
-  type UploadResult,
-} from "../chrome/upload";
+import { createSession } from "../sessions/creation";
 import { loadSkillsCatalog } from "../autocomplete/catalog";
 import { acHoldSend, acPending } from "../autocomplete/composer";
 import { effProject } from "../customize/host";
@@ -101,14 +89,6 @@ type SendPreparation = {
 };
 
 let sendPreparing: SendPreparation | null = null;
-
-/** Barrier answer: `waitForPendingUploads`, or the stall timer's refusal. */
-type UploadBarrierResult = {
-  ok: boolean;
-  frameId: string | null;
-  failures: UploadResult[];
-  stalled?: boolean;
-};
 
 function annotationId(an: Annotation | null | undefined): string {
   return String((an && (an.id || an.annotation_id)) || "");
@@ -201,8 +181,8 @@ export async function send(text?: string | null, opts?: { execute?: boolean }): 
   const sourceFrameId = currentId.value || null;
   const sourceProjectId = effProject() || project.value || null;
   const sourceOpenGen = _openGen.value || 0;
-  // One preparation owner. Repeated Enter while FileReader is still working
-  // must not wake two identical sends when the same upload promise settles.
+  // One preparation owner prevents duplicate sends during catalog or session
+  // creation preflight.
   const activePreparation = sendPreparing;
   if (
     activePreparation &&
@@ -210,9 +190,6 @@ export async function send(text?: string | null, opts?: { execute?: boolean }): 
     activePreparation.projectId === sourceProjectId &&
     activePreparation.openGen === sourceOpenGen
   ) {
-    // Say why. Returning silently here made a slow (or stuck) upload look like
-    // a dead composer: Enter did nothing and nothing explained it.
-    hint(t("upload.pendingSend"), false, true);
     return;
   }
   const preparation: SendPreparation = {
@@ -247,7 +224,6 @@ export async function send(text?: string | null, opts?: { execute?: boolean }): 
     }
   }
   let dispatchFrameId = sourceFrameId;
-  let dispatchCreation: UploadCreation | null = null;
   let dispatchOpenGen = sourceOpenGen;
   try {
     // Catalog preflight can be cold. A draft and its pinned annotations belong
@@ -261,85 +237,14 @@ export async function send(text?: string | null, opts?: { execute?: boolean }): 
     ) {
       return;
     }
-    // Upload and send share the same first-session creation promise. Without
-    // that single flight, selecting a file and pressing Enter can create two
-    // frames and bind the bytes and message to different workspaces.
     if (!dispatchFrameId) {
-      // A failed initial upload has no frame to bind to because creating that
-      // frame may itself have failed. Refuse THIS Enter so it cannot silently
-      // create a clean frame and ask the agent to list files that never
-      // arrived -- then consume the failure, the same policy as the bound path
-      // below. Left latched, every later Enter in this project's empty
-      // composer (plain text included) was refused with the stale upload
-      // error until the user re-attached.
-      const priorFailure = [...UPLOAD_STATE.failures].find((failure) =>
-        uploadFailureMatches(failure, null, sendProjectId),
-      );
-      if (priorFailure) {
-        const failed = priorFailure.results && priorFailure.results[0];
-        hint(t("upload.failed", apiErrorText(failed && failed.error)), true);
-        [...UPLOAD_STATE.failures].forEach((previous) => {
-          if (uploadFailureMatches(previous, null, sendProjectId)) {
-            UPLOAD_STATE.failures.delete(previous);
-          }
-        });
-        return;
-      }
-      dispatchCreation = createUploadSession(sendProjectId);
-      dispatchFrameId = await dispatchCreation;
-      // The shared creation adopts the frame it created and opens it
-      // (loadSessions + openConversation) AFTER publishing the id. Dispatching
-      // before that finished let openConversation's reset -- closeTurnTicket,
-      // enableComposer(true), a hidden Stop, a wiped #messages and a bumped
-      // _openGen -- land in the middle of the turn this send had just
-      // started; with an attachment in flight the bump made the guard below
-      // drop the message silently. Wait for the opening, so the generation
-      // captured next is the one the conversation will keep.
-      await dispatchCreation.opened;
+      const creation = createSession(sendProjectId);
+      dispatchFrameId = await creation;
+      // Opening resets conversation-scoped state and advances the generation.
+      // Finish it before capturing the generation this dispatch must retain.
+      await creation.opened;
     }
     dispatchOpenGen = _openGen.value || 0;
-    // This is the LAST await before the message POST. A FileReader/upload
-    // batch that starts during any earlier preflight is therefore included;
-    // after this barrier JavaScript runs synchronously through fetch().
-    // Announce the wait before taking it. This barrier can span a real upload,
-    // and an unexplained pause is indistinguishable from a broken Send.
-    if (pendingUploadsFor(dispatchFrameId, sendProjectId, dispatchCreation).length) {
-      hint(t("upload.pendingSend"), false, true);
-    }
-    let stallTimer: ReturnType<typeof setTimeout> | undefined;
-    const uploadReady = await Promise.race<UploadBarrierResult>([
-      waitForPendingUploads(dispatchFrameId, sendProjectId, dispatchCreation),
-      // A hung /uploads must not pin the composer forever. Refusing rather
-      // than proceeding keeps the barrier's guarantee -- bytes never silently
-      // trail the turn that talks about them -- while `finally` below releases
-      // the preparation latch so the next Enter is live again.
-      new Promise<UploadBarrierResult>((resolve) => {
-        stallTimer = setTimeout(
-          () => resolve({ ok: false, stalled: true, frameId: dispatchFrameId, failures: [] }),
-          UPLOAD_WAIT_LIMIT_MS,
-        );
-      }),
-    ]);
-    clearTimeout(stallTimer);
-    if (uploadReady.stalled) {
-      hint(t("upload.stalled"), true);
-      return;
-    }
-    if (!uploadReady.ok) {
-      const failure = uploadReady.failures[0];
-      hint(t("upload.failed", apiErrorText(failure && failure.error)), true);
-      // Reported once, then consumed. The refusal exists so this Enter cannot
-      // ask the agent about bytes that never arrived -- it was never meant to
-      // outlive the warning. Left latched, every later Enter in this
-      // conversation returned here, so abandoning the attachment cost the user
-      // their composer for the rest of the session.
-      [...UPLOAD_STATE.failures].forEach((previous) => {
-        if (uploadFailureMatches(previous, dispatchFrameId, sendProjectId)) {
-          UPLOAD_STATE.failures.delete(previous);
-        }
-      });
-      return;
-    }
     // Navigation while preparation was in flight changes who owns the
     // composer. Never send the old draft into the newly opened conversation.
     if (
@@ -355,11 +260,10 @@ export async function send(text?: string | null, opts?: { execute?: boolean }): 
   } finally {
     if (sendPreparing === preparation) sendPreparing = null;
   }
-  // Unreachable: the guard closing the barrier above already returned when
-  // there is no dispatch frame. It is here so the pinned id is a `string` for
-  // every use below, where reading `currentId` again is the bug being fixed.
+  // The guard above returns when there is no dispatch frame. Keep the pinned
+  // id a `string` below rather than rereading `currentId`.
   if (!dispatchFrameId) return;
-  // A choice may have started during the upload/catalog/session preflight.
+  // A choice may have started during the catalog/session preflight.
   // Keep the draft and annotations until that configuration is saved.
   if (composerModelChoicePending()) {
     hint(modelT("model.session.pending"), false, true);
@@ -420,11 +324,9 @@ export async function send(text?: string | null, opts?: { execute?: boolean }): 
     setCancelHidden(false);
     hint(t("toast.running"), false, true);
   }
-  // The textarea remains editable while FileReader/upload is pending. Clear
-  // only the draft that this invocation captured; text typed during that wait
-  // belongs to the next message and must survive. And only when that draft is
-  // what this call sends: a programmatic send (a permission's Continue, a plan
-  // approval) carries its own text, and the user's unrelated draft is theirs.
+  // Clear only the draft this invocation captured; text typed during preflight
+  // belongs to the next message. A programmatic send carries its own text and
+  // leaves the user's unrelated draft alone.
   const composer = $("#composer") as HTMLTextAreaElement | null;
   if (composer && composer.value === composerDraft && composerDraft.trim() === text) composer.value = "";
   grow();
@@ -773,18 +675,7 @@ export function bindComposer(dispatch: ComposerDispatch = send): void {
     // the same text twice.
     let inFlight: Promise<unknown> | null = null;
     const dispatchComposer = (text: string): void => {
-      if (inFlight) {
-        // Dropping the request is right -- one dispatch at a time -- but
-        // dropping it SILENTLY is the "dead composer" this branch's own
-        // preparation latch exists to explain. `send()`'s hint can never fire
-        // from here because the dispatch it guards never happens, so say the
-        // same thing at the point that actually swallowed it, and only when a
-        // pending upload is the reason.
-        if (pendingUploadsFor(currentId.value || null, effProject() || project.value || null, null).length) {
-          hint(t("upload.pendingSend"), false, true);
-        }
-        return;
-      }
+      if (inFlight) return;
       const pending = Promise.resolve(dispatch(text));
       inFlight = pending;
       void pending.finally(() => {

@@ -1,7 +1,7 @@
 """openai4s gateway — full web UI + REST + WebSocket over the stdlib.
 
 This is the merge layer: it serves the rich openai4s-local web UI (dashboard +
-conversation + tabbed right dock + 3Dmol viewer + notebook) and backs it with the
+conversation + tabbed right dock + notebook) and backs it with the
 hybrid AgentEngine (native control tools + persistent science kernels), host SDK,
 and SQLite store.
 
@@ -112,10 +112,12 @@ from openai4s.server import (
     onboarding_routes,
     orchestration_routes,
     package_runtime,
+    proactive_routes,
     project_folder_routes,
     project_history_routes,
     project_listing,
     retrieval_source,
+    routing_routes,
     sandbox_grants,
     team_policy,
     team_routes,
@@ -128,7 +130,6 @@ from openai4s.server.agent_run import WebActionExecutor, WebEventSink
 from openai4s.server.artifact_workbench import (
     ArtifactWorkbenchService,
     format_located_annotations,
-    ketcher_document,
     official_workbench_enabled,
 )
 from openai4s.server.artifacts import (
@@ -214,8 +215,6 @@ from openai4s.server.scientific_review import ScientificReviewService
 from openai4s.server.security_headers import (
     artifact_content_disposition,
     artifact_security_headers,
-    embeddable_security_headers,
-    ketcher_editor_security_headers,
     sandboxed_artifact_security_headers,
     security_headers,
 )
@@ -270,10 +269,6 @@ def _webui_legacy_enabled() -> bool:
     return (os.environ.get("OPENAI4S_WEBUI") or "").strip() == "legacy"
 
 
-#: The only `/static/` path served as a framed document rather than a
-#: subresource: `/ketcher` embeds it, so it needs `frame-ancestors 'self'`
-#: while every other static file keeps the shell's frame denial.
-_FRAMED_STATIC_DOCUMENT = "vendor/ketcher/index.html"
 _SHARE_ASSET_DIR = WEBUI_DIR / "share"
 # Files the read-only share viewer is allowed to serve from memory (loaded once).
 _SHARE_ASSET_NAMES = (
@@ -281,15 +276,14 @@ _SHARE_ASSET_NAMES = (
     "share.js",
     "share.css",
     "scientific_renderers.js",
-    "vendor/3Dmol-min.js",
 )
 
 
 def _load_share_assets() -> dict[str, bytes]:
     """Load the static viewer assets into memory once at startup.
 
-    Viewer JS/CSS live under ``webui/share/``; ``scientific_renderers.js`` and
-    the vendored 3Dmol bundle are reused from ``webui/``.
+    Viewer JS/CSS live under ``webui/share/``; ``scientific_renderers.js`` is
+    reused from ``webui/``.
     """
 
     assets: dict[str, bytes] = {}
@@ -4544,6 +4538,9 @@ class SessionRunner:
             if self._closed:
                 return
             self._closed = True
+        proactive_runtime = getattr(self, "proactive_runtime", None)
+        if proactive_runtime is not None:
+            proactive_runtime.close()
         # Signal these workers before waiting for orchestration components.
         # They are daemon threads by design: a cleanup already blocked in a
         # third-party/kernel close must never turn daemon shutdown into a hang.
@@ -10589,11 +10586,22 @@ class SessionRunner:
         # two are the same string by construction.
         turn_request_id = correlation_id() or new_correlation_id()
         emit = self.hub.emitter(root_frame_id)
+        from openai4s.proactive.execution_context import current_proactive_execution
+
+        proactive_execution = current_proactive_execution()
         with self._session_execution(
             st,
-            owner="agent",
-            owner_id=f"direct-{uuid.uuid4().hex[:12]}",
-            reason="user message",
+            owner="proactive" if proactive_execution is not None else "agent",
+            owner_id=(
+                proactive_execution.assignment_id
+                if proactive_execution is not None
+                else f"direct-{uuid.uuid4().hex[:12]}"
+            ),
+            reason=(
+                "proactive assignment"
+                if proactive_execution is not None
+                else "user message"
+            ),
         ) as execution:
             st.active_auto_mode_run_id = None
             st.guardian_blocked_reason = None
@@ -12762,6 +12770,16 @@ class SessionRunner:
         # structured submission. Refuse before a draft can be stranded in the
         # executing state.
         self.require_standard_profile_readiness()
+        runtime = getattr(self, "proactive_runtime", None)
+        if runtime is not None and runtime.enabled and runtime.executor is not None:
+            handled = runtime.executor.run_plan_approval_if_ticket(
+                root_frame_id,
+                lambda: self.plans.run_execution(
+                    root_frame_id, project_id, model, claimed_plan_id=claimed_plan_id
+                ),
+            )
+            if handled is not None:
+                return handled
         return self.plans.run_execution(
             root_frame_id, project_id, model, claimed_plan_id=claimed_plan_id
         )
@@ -14424,7 +14442,7 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
     # cover the browser; they do not cover a local process.
     #
     # There is no opt-out. `OPENAI4S_REQUIRE_TOKEN=0` turned the gate off on
-    # loopback for exactly one minor release (D1, docs/v03-decisions.md); v0.2.0
+    # loopback for exactly one minor release (D1); v0.2.0
     # was that release, and from 0.3.0 the variable is ignored whatever its
     # value -- `tests/test_auth_exit_matrix.py` drives a daemon started with it
     # and asserts the gate over the wire.
@@ -14457,7 +14475,7 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
     if store.get_setting("network_enabled") == "0":
         os.environ["OPENAI4S_ALLOW_NETWORK"] = "0"
 
-    # Team mode (docs/team-server-plan.md M1): when ON, the team guard below
+    # Team mode: when ON, the team guard below
     # replaces the single-credential token gate — every request resolves to a
     # user (login cookie) or the loopback-CLI service identity before routing.
     # When OFF, `_team_auth` is None and nothing in this block runs (INV-1).
@@ -15192,13 +15210,6 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
             return payload
 
         def _prepare_request_body(self, path: str, method: str) -> None:
-            if path == _API_ROOT + "/files/upload" and method == "POST":
-                # Streamed by the file route itself (M1-8): a 512 MiB upload
-                # must not transit daemon memory, so the pre-read is skipped
-                # and the handler consumes rfile in chunks. The connection is
-                # closed afterwards by _close_on_unread_request_body's
-                # not-ready rule, which is correct for a one-shot upload.
-                return
             is_session_import = (
                 path in (_API_ROOT + "/sessions/import", _API_ROOT + "/sessions/verify")
                 and method == "POST"
@@ -15609,18 +15620,6 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
                 if method == "GET" and path.startswith("/preview/"):
                     self._serve_artifact(path[len("/preview/") :], force_html=True)
                     return
-                if method == "GET" and path == "/ketcher":
-                    # `app.js` reaches this document only as a child frame of
-                    # the workbench, so the shell's DENY / frame-ancestors
-                    # 'none' meant the editor rendered nothing at all. Its own
-                    # script stays same-origin-only.
-                    self._send(
-                        200,
-                        ketcher_document(cfg, parse_qs(parsed.query)),
-                        "text/html; charset=utf-8",
-                        security=embeddable_security_headers(),
-                    )
-                    return
                 # unknown non-API GET -> SPA shell (deep-linking)
                 if method == "GET":
                     self._serve_index()
@@ -15711,16 +15710,7 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
                     return True
                 assert target is not None
                 ctype = _guess_ctype(target.name)
-                # The one static document that is itself framed: `/ketcher`
-                # embeds the vendored editor's entry page. The pinned editor
-                # also needs string compilation for its chemistry bindings.
-                # Everything else keeps the shell's no-eval/frame-denial policy.
-                security = (
-                    ketcher_editor_security_headers()
-                    if rel == _FRAMED_STATIC_DOCUMENT
-                    else None
-                )
-                self._serve_ui_file(target, ctype, security=security)
+                self._serve_ui_file(target, ctype)
                 return True
             return False
 
@@ -16288,6 +16278,12 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
             if compute_session_routes.handle(self, method, sub, q, store, runner):
                 return
             if file_routes.handle(self, method, sub, q, _file_area, _team_auth):
+                return
+            if proactive_routes.handle(
+                self, method, sub, q, store, getattr(runner, "proactive_runtime", None)
+            ):
+                return
+            if routing_routes.handle(self, method, sub, q, store, runner):
                 return
             # Cross-session attention (B-05). Visibility is applied inside
             # the aggregator, before sort/limit, so a handler-level frame
@@ -19146,7 +19142,17 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
                 self._serve_artifact(m.group(1))
                 return
             if sub == "/uploads" and method == "POST":
-                self._json(self._upload(self._body()))
+                # User attachment upload is disabled: this deployment is
+                # driven by the HIS database and TCM knowledge graph. Result
+                # artifacts are still captured/versioned by the cell and
+                # trusted-tool transactions, not uploaded by the user.
+                self._json(
+                    {
+                        "error": "file upload is disabled in this deployment",
+                        "code": "upload_disabled",
+                    },
+                    403,
+                )
                 return
 
             # ---- skills / customize panels ----
@@ -20484,44 +20490,6 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
             except ArtifactOperationError as error:
                 raise GatewayError(error.code, error.message) from error
 
-        def _upload(self, b: dict) -> dict:
-            try:
-                frame_id = b.get("frame_id")
-                if frame_id:
-                    frame = store.get_frame(str(frame_id)) or {}
-                    root = str(frame.get("root_frame_id") or frame_id)
-                    # The session is named in the *body*, so none of the
-                    # path-matching team guards ever saw this route: they
-                    # match on `sub`, and `sub` is just "/uploads". The only
-                    # check here was `_require_session_writable`, whose whole
-                    # body is the import-quarantine test -- so a member could
-                    # POST a colleague's frame id and write bytes into their
-                    # workspace and an artifact row into their session.
-                    #
-                    # Resolved to the canonical root first, because ownership
-                    # is recorded per session and a child frame id would
-                    # otherwise resolve to nothing and check nothing.
-                    identity = getattr(self, "_team_identity", None)
-                    if identity is not None and not team_policy.may_use_session(
-                        store, identity, root
-                    ):
-                        # 404, like every other cross-session refusal here:
-                        # which sessions exist is itself protected.
-                        raise GatewayError(404, "session not found")
-                    self._team_require_session_control(root)
-                    _require_session_writable(
-                        root,
-                        "uploading a Session Artifact",
-                    )
-                return runner.upload_artifact(
-                    b,
-                    broadcast=lambda root_frame_id, event: hub.broadcast(
-                        root_frame_id, event
-                    ),
-                )
-            except ArtifactOperationError as error:
-                raise GatewayError(error.code, error.message) from error
-
         def _delete_artifact(self, artifact_id: str) -> dict:
             try:
                 artifact = store.get_artifact(artifact_id)
@@ -21330,6 +21298,12 @@ def build_app_server(cfg: Config | None = None) -> ThreadingHTTPServer:
             traceback.print_exc()
     hub = WSHub()
     runner = SessionRunner(cfg, hub)
+    runner.proactive_runtime = None
+    if cfg.proactive.enabled:
+        from openai4s.server.proactive_runtime import ProactiveRuntime
+
+        runner.proactive_runtime = ProactiveRuntime(cfg, runner)
+        runner.proactive_runtime.recover()
     # Seed the security-first permission defaults once (idempotent).
     try:
         get_store(cfg.db_path).seed_default_permission_rules()
@@ -21988,7 +21962,7 @@ def _retire_demo_frame(runner: "SessionRunner", frame_id: str) -> None:
 def _seed_demo_session(cfg: Config, runner: "SessionRunner") -> None:
     """Populate the example project with one real, fully-executed session that
     calls live external APIs (UniProt REST, RCSB PDB) and the bundled MCP
-    connector, so the UI (thumbnails, 3Dmol viewer, notebook, provenance) has
+    connector, so the UI (thumbnails, notebook, provenance) has
     working, API-driven data on boot. Idempotent: keyed on the session name, so
     an existing install picks up the upgraded example on the next restart, and
     any demo session from an older version is retired in the process."""
@@ -22085,7 +22059,7 @@ def _seed_demo_session(cfg: Config, runner: "SessionRunner") -> None:
             {
                 "filename": "nif3_structure.pdb",
                 "line": "- **nif3_structure.pdb** — real RCSB structure "
-                "(opens in the 3Dmol viewer)\n",
+                "(downloadable structure file)\n",
                 # Bespoke fallback: a missing structure is a deliberate
                 # skip (Cell 5 writes it only on a successful live RCSB
                 # download), not a crash to send the reader hunting for.

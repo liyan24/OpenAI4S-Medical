@@ -16,6 +16,35 @@ minimal server (`openai4s/server/daemon.py`, `POST /run`) was removed rather
 than documented: nothing imported it and it had none of the gateway's Host,
 Origin, token or header defences.
 
+### Proactive research work orders
+
+All proactive routes live under `/api/v1/proactive` and return `404 proactive_disabled` while `OPENAI4S_PROACTIVE_ENABLED` is off. Caller scope comes from the authenticated execution principal; request JSON cannot select an actor. The implemented surface is:
+
+- `GET /proactive/tickets?status=&cursor=&limit=` and `GET /proactive/tickets/{ticket_id}` for caller-visible Tickets and their Mandate, Assignments, Reports, evidence, and exact Artifact references.
+- `GET /proactive/suggestions?cursor=&limit=` for shadow/manual Decisions awaiting human acceptance.
+- `POST /proactive/requests` to submit one authenticated doctor request (idempotent intake plus its first Eval), then accept the resulting Decision via `POST /proactive/evals/{eval_id}/accept`.
+- `POST /proactive/evals/{eval_id}/accept`, `POST /proactive/tickets/{ticket_id}/stop`, and `POST /proactive/tickets/{ticket_id}/resume` for the corresponding lifecycle mutations. Successful accept/stop/resume responses use 202.
+- `PUT /proactive/policies` for an admin to activate a new canonical Policy version (narrow auto_accept_rules are limited to aggregate sources).
+- `POST /proactive/attentions/{report_id}/resolve` to bind a human resolution to an exact manifest SHA-256.
+- `GET /proactive/sources` for health and cursor revisions without source configuration/cursor bodies, and `GET /proactive/policies/current` for the active canonical Policy and hash.
+
+Each Source health row includes `next_poll_at`, `last_poll_at`, `last_success_at`, `last_error_code`, `last_error_at`, and `consecutive_errors`; timestamps are wall-clock milliseconds. Timer-driven `his_increment`, `literature_watch`, and `data_quality` rows are always shadow and emit only `would_accept` suggestions after the normal Gate/Assessment path. Three consecutive failures make the single health row the deduplicated `source_error` Attention; subsequent failures update that row rather than creating an Attention storm, and a successful poll clears it. Cursor JSON, patient keys, literature query configuration, and connector credentials are never exposed by this route. Startup recovery polls an overdue Source once, regardless of how many intervals were missed.
+
+The resume URL also routes subscription follow-ups by Ticket state. An `open` Ticket in `waiting` or `blocked` accepts a follow-up from its subscriber in the same project and enqueues a new human Assignment; an `ended` Ticket uses resume and increments `resume_count`. Follow-ups to `queued` or `executing` Tickets return `409 state_conflict`. The request can be a string or an object such as `{"request":"Group by syndrome","desired_scope":{"project_id":"p1","department_ids":["a"]}}`. Any project/department scope change returns 202 with `{"error":"scope_expansion_requires_eval","eval":…}` after creating a new explicit doctor-request Trigger and running its Eval. This is a reroute, not execution: the old Ticket and immutable Mandate stay unchanged, and a person must accept the new Decision to create a separate Ticket. A non-subscriber receives 403; legacy `scope_expansion`, state, revision, and idempotency refusals receive 409.
+
+Every write requires `idempotency_key` in the JSON body or an `Idempotency-Key` header. Accept also requires `expected_policy_version`, `expected_trigger_sha256`, and `mandate_ack:true`; stop/resume require `expected_revision` (CAS-checked for ended resume); Attention resolution requires `expected_manifest_sha256`, `resolution`, and `comment`. Resume/follow-up persists a `proactive_inputs` row keyed by actor and client request ID. Replaying the same key and content returns the original Assignment or Eval route without double execution; changing its content returns `409 idempotency_conflict`. Other domain refusals map to 400 for malformed input, 403 for scope/actor refusal, 404 for missing resources, and 409 for revision, policy, manifest, state, or idempotency conflicts. Responses do not include absolute Artifact paths.
+
+### Dynamic model/expert routing
+
+All routing paths live under `/api/v1/routing` and require the normal gateway credential. They expose model/expert metadata and durable execution graphs; they do not expose Shengsuanyun environment values or credentials.
+
+- `GET /routing/catalog` returns `{default_model, models, experts, category_experts}`. Each model includes its description, strengths, category, and name-only discovery availability. Each expert includes its model, capabilities, and exact Skill allowlist.
+- `POST /routing/run` accepts `{request, project_id?}`. The server applies L1 category, L2 expert, and L3 Skill gates, creates a session through the normal project/membership path, executes each expert with its selected model, and returns `{frame_id,status,nodes,edges,statuses,route,created_at,updated_at}`. Composite analysis+visualization/writing tasks add one small, tool-free k3 planning call and support any number of ordered `{expert,model,skill_names,role,objective}` steps. Planning invalid entries are filtered against the model/expert/Skill catalogs; planning failure falls back to deterministic decomposition without cancelling execution.
+- `GET /routing/graph/{frame_id}` returns the latest persisted graph or 404. Team visibility is the same as session replay visibility.
+- `GET /routing/examples` returns four non-executing cohort, visualization, paper, and compound breast-department medication-network examples, each as `{id,request,plan,graph}`. The compound graph shows k3 planning followed by analysis, visualization, and writing models; it uses deterministic offline planning.
+
+Graph nodes share `{id,kind,label,status,detail}` where `kind` is `task|gate|expert|model|skill|artifact` and `status` is `pending|running|done|failed|skipped`. Model and Skill nodes retain their existing `model_id`/`skill_name` fields; step-owned nodes also carry a one-based `step_index`. Every artifact node additionally contains `{filename,content_type,version_id,artifact_ref,artifact_url,model_id,expert_id,skill_name}`. `version_id` and the backward-compatible `artifact_ref` are the same exact immutable Artifact version id; `artifact_url` is the canonical `/api/v1/artifacts/versions/{version_id}` URL, and `skill_name` is the producing step's Skill allowlist array. `model_id` and `expert_id` identify the actual producing step. A step can produce multiple artifact nodes. Pending or skipped placeholders have null version/file metadata; confirmed outputs retain their concrete fields even when their step fails. Edges remain `{from,to,label}`. Invalid JSON/input is 400, an unknown project/graph is 404, a graph identity conflict is 409, and an unexpected routing failure is 500. A failed expert turn is represented in a returned graph with `status:"failed"`; later expert steps are `skipped` so the client can render the failure rather than losing it to a generic HTTP error.
+
 ### Auto Mode API status after Stage 2
 
 Stage 2 implements the versioned storage/read/configuration surface:
@@ -597,8 +626,9 @@ In team mode, project visibility grants the frame GET surfaces below, not
 write authority. Every mutating `/frames/{fid}` request is owner/admin-only;
 the D4 visibility toggle is stricter and remains owner-only, while the
 POST-shaped Revert preview is the explicit read-only exception. Mutating
-Artifact, annotation and share resource routes, plus body-addressed uploads,
-resolve their owning root and enforce the same rule.
+Artifact, annotation and share resource routes resolve their owning root and
+enforce the same rule. The disabled upload routes do not admit a body or create
+a resource.
 
 
 | Method & path | Behavior |
@@ -849,7 +879,13 @@ current lineage response and is not a portable observation ledger.
 | `GET /artifacts/{aid}/html-outline` | Stage 9: `{artifact_id,version_id,elements:[{id,selector,text,…}]}`. |
 | `DELETE /artifacts/{aid}` | Deletes rows + snapshot files → `{"ok":true}` and broadcasts a *bare* `artifact_created`. If an exact version is pinned by a completion delivery, returns `409`; delete the owning session instead so the message/manifest relation is removed atomically. |
 | `GET /artifacts/{ident}` | **Raw bytes** (see §1). |
-| `POST /uploads` | **Base64 JSON upload — not multipart.** Body `{filename?, content_base64` (or `content`, or `content_text`)`, frame_id?, project_id?}`. Supply **exactly one** content field; two is a `400`, because which one is authoritative cannot be guessed. `content_base64`/`content` are strict base64 — whitespace is stripped (line wrapping is transport formatting) and anything else outside the alphabet is a `400`. `content_text` uploads text as UTF-8. A rejected upload writes nothing. This used to decode without `validate=True`, silently discarding stray characters so a corrupted payload decoded to different bytes with no error, and to fall back to storing the raw string's UTF-8 bytes — so a `.npy` that lost one character became an artifact containing base64 text, versioned and checksummed. File lands in the session workspace (or `data_dir/uploads` without `frame_id`), is registered as a versioned artifact (`is_user_upload`), re-upload of the same name in the same frame creates a new version → `{"artifact_id","id","filename"}`. |
+| `POST /uploads` | **Disabled.** Always returns `403` with `{"error":"file upload is disabled in this deployment","code":"upload_disabled"}`. The body is not admitted as user input and no Artifact is created. Internal cell/tool output can still be captured and versioned through the trusted Artifact paths. |
+| `POST /files/upload` | **Removed.** The route no longer exists and returns `404`. The team file area is read-only: `GET /files` and `GET /files/download` remain available under their existing authorization rules. |
+
+The native `science_import_dataset` and five `Project*Tool` declarations are
+removed from the tool registry and capability catalog. Direct Host calls to
+`science_import_dataset` or `project_import_file` fail soft with a disabled
+error instead of importing data.
 
 ### Skills / agents / specialists / connectors
 
@@ -1093,7 +1129,7 @@ chunks and flag-off completion chunks omit `delivery_id`.
 | `branch_reverted` | `branch_id`, `operation_id`, `target_checkpoint_id`, `checkpoint_id`, `undo_checkpoint_id`, `ok`, `requires_kernel_recovery` | Revert committed append-only state; clients must refresh branch/recovery projections. Full previews/checkpoint records stay in the direct REST result and never enter WebSocket. |
 | `branch_projection_restored` | `frame_id`, `branch_id`, `checkpoint_id` | The branch-scoped projection was rebuilt (for example after a Revert); clients holding a stale message/Notebook view must refetch it rather than patch. |
 | `branch_activation_state` | `frame_id`, `root_frame_id`, `branch_id`, `checkpoint_id`, `status`/`state` | Activation of a branch runtime progressed. `status` and `state` carry the same value — a compatibility duplication kept because both spellings are already consumed. |
-| `artifact_created` | **non-uniform — see below** | An artifact was produced, edited, renamed, uploaded, restored, or deleted. |
+| `artifact_created` | **non-uniform — see below** | An artifact was produced, edited, renamed, restored, or deleted. Legacy uploaded artifacts remain readable, but new upload routes are disabled. |
 | `artifact_ref_problems` | `frame_id`, `problems[]` of `{ref, code, message}` (max 8) | One or more `@file` references in the user's message did not resolve. Emitted rather than raised: a user who referenced four files and mistyped one wants an answer about the other three plus a note, not a refusal. Codes: `not_found` (absent, or in another project — deliberately the same answer), `no_frozen_bytes`, `not_text` (a binary artifact, which used to be pasted in as replacement characters), `cross_session_not_allowed`, `materialise_failed`, `too_many_refs`. The previous behaviour was to drop an unresolvable reference silently, so the user asked about a file the model never received. |
 | `attachment_problems` | `frame_id`, `problems[]` of `{name, reason, limit?, bytes?}` (max 8) | Pinned figures that exceeded this turn's image budget and were not sent. Reasons: `too_many` (more than 8 images), `too_large` (one image over 4 MiB after the pin markers are drawn), `budget_exhausted` (12 MiB total). None of these limits existed: every pinned figure was attached at full size, so eight pins on a large raster sent ~10 MiB and eighty sent ten times that. The model is told as well as the user — a system note names the missing figures and instructs it to say they were not received, rather than describe a picture it never got. |
 | `pong` | — | Reply to JSON ping. |
@@ -1106,10 +1142,9 @@ The gateway emits **four different shapes** under the same event type:
    `{"type":"artifact_created","artifact":{"id","artifact_id","version_id",
    "filename","content_type","size_bytes","project_id","root_frame_id"}}`.
    Note the duplicated `id`/`artifact_id`.
-2. **Edit / rename / upload** — a *partial* `artifact` object: edit has
+2. **Edit / rename** — a *partial* `artifact` object: edit has
    `{id,filename,version_id,root_frame_id}`; rename has
-   `{id,filename,root_frame_id}` (**no** `version_id`); upload has
-   `{id,filename,content_type,root_frame_id}` (**no** `version_id`).
+   `{id,filename,root_frame_id}` (**no** `version_id`).
 3. **Plan artifact** (`plan_*.json`) — a *flat* event with **no nested
    `artifact` key at all**: `{"type":"artifact_created","frame_id",
    "artifact_id","filename"}`.
@@ -1117,10 +1152,9 @@ The gateway emits **four different shapes** under the same event type:
    `{"type":"artifact_created","root_frame_id"}` with **no artifact info
    whatsoever**.
 
-The event can also be **absent entirely**: the edit/rename/upload/delete/
-restore broadcasts only fire when the artifact has a `root_frame_id` (for
-uploads, only when `frame_id` was supplied in the request) — an upload
-without `frame_id` stores the file but emits no `artifact_created` at all.
+The event can also be **absent entirely**: edit/rename/delete/restore
+broadcasts only fire when the artifact has a `root_frame_id`. Disabled upload
+routes create neither an artifact nor an event.
 
 Consumers must treat every field as optional. The frontend does exactly this
 (`const art = m.artifact || {}; const aid = art.id || art.artifact_id;`):
@@ -1165,10 +1199,8 @@ compatibility; keep both when touching these serializers.
   messages, `limit` on frames, and the Timeline's `before_ordinal`/`after_ordinal`
   + `limit` windows (§2).
 - `artifact_created` has four payload shapes; every field is optional (§3).
-- Uploads are JSON/base64, not multipart, and are strict: exactly one content
-  field, whitespace tolerated, anything else outside the base64 alphabet
-  refused with `400` rather than decoded to other bytes or stored as text
-  (§2).
+- User uploads are disabled: `POST /uploads` returns `403 upload_disabled`;
+  the removed team `POST /files/upload` route returns `404` (§2).
 - Missing resources are inconsistently signaled: some routes 404 with
   `{error}`, others return `{}` (frame/project GET), `{"ok":true}`
   (idempotent deletes), or a nulls-filled 200 (`/artifacts/{aid}/lineage`).

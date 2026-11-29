@@ -40,7 +40,6 @@ from openai4s.tools.data import (
     QuerySchemaTool,
     ReadOnlyQueryTool,
 )
-from openai4s.tools.dataset_import import ScienceImportDatasetTool
 from openai4s.tools.delegation import (
     CollectChildrenTool,
     DelegateTaskTool,
@@ -74,19 +73,17 @@ from openai4s.tools.mcp import (
 )
 from openai4s.tools.model_assets import StageModelAssetTool
 from openai4s.tools.network_access import RequestNetworkAccessTool
+from openai4s.tools.proactive import (
+    ProactiveAcceptTool,
+    ProactiveStatusTool,
+    ProactiveStopTool,
+)
 from openai4s.tools.progress import (
     ReadPlanTool,
     ReadTodosTool,
     ReviewStatusTool,
     UpdatePlanStepTool,
     WriteTodosTool,
-)
-from openai4s.tools.project_files import (
-    ProjectGlobTool,
-    ProjectGrepTool,
-    ProjectImportFileTool,
-    ProjectListDirectoryTool,
-    ProjectReadFileTool,
 )
 from openai4s.tools.read_text_file import ReadTextFileTool
 from openai4s.tools.remote_capabilities import (
@@ -141,11 +138,6 @@ TOOL_TYPES: tuple[type[Tool], ...] = (
     # run_python is a cell in a tool-call envelope: the executors route it
     # through the ordinary Python-cell channel before any dispatch.
     RunPythonTool,
-    ProjectListDirectoryTool,
-    ProjectReadFileTool,
-    ProjectGlobTool,
-    ProjectGrepTool,
-    ProjectImportFileTool,
     EnvListTool,
     EnvUseTool,
     EnvCreateTool,
@@ -154,7 +146,6 @@ TOOL_TYPES: tuple[type[Tool], ...] = (
     WebFetchTool,
     ScienceListDatabasesTool,
     ScienceSearchTool,
-    ScienceImportDatasetTool,
     SearchCapabilitiesTool,
     ListSkillsTool,
     SearchSkillsTool,
@@ -218,6 +209,9 @@ TOOL_TYPES: tuple[type[Tool], ...] = (
     ListDynamicToolVersions,
     ActivateDynamicToolVersion,
     RollbackDynamicToolVersion,
+    ProactiveStatusTool,
+    ProactiveAcceptTool,
+    ProactiveStopTool,
 )
 FILE_TOOL_TYPES = TOOL_TYPES[:6]
 

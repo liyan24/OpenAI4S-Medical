@@ -21,9 +21,14 @@
       "title": "哈希等于上游原始 body",
       "outcome": "provenance",
       "inputs": {
+        "connector_drift_check": {
+          "database": "openalex",
+          "body": "{\"meta\":{\"next_cursor\":null},\"results\":[{\"id\":\"https://openalex.org/W123\",\"display_name\":\"CRISPR research\",\"authorships\":[{\"author\":{\"display_name\":\"Ada Researcher\"}}]}]}"
+        },
         "science_query": {
-          "database": "uniprot",
-          "query": "insulin"
+          "database": "openalex",
+          "query": "CRISPR",
+          "body": "{\"meta\":{\"next_cursor\":null},\"results\":[{\"id\":\"https://openalex.org/W123\",\"display_name\":\"CRISPR research\",\"authorships\":[{\"author\":{\"display_name\":\"Ada Researcher\"}}]}]}"
         }
       },
       "expect": {
@@ -37,10 +42,13 @@
       "outcome": "success",
       "inputs": {
         "connector_drift_check": {
-          "drop_required": true
+          "database": "openalex",
+          "body": "{\"results\":[{\"id\":null,\"display_name\":\"CRISPR research\"}]}"
         },
         "science_query": {
-          "drop_required": true
+          "database": "openalex",
+          "query": "CRISPR",
+          "body": "{\"results\":[{\"id\":null,\"display_name\":\"CRISPR research\"}]}"
         }
       },
       "expect": {

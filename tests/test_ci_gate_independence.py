@@ -53,18 +53,6 @@ GATES = {
     "container-image": ("scripts/container_smoke.sh", ()),
     "linux-bwrap-interrupt": ("harness.smoke.linux_bwrap_interrupt", ()),
     "linux-sandbox-full": ("harness.smoke.linux_sandbox", ()),
-    # The two npm-side gates. They are separate for the reason this whole file
-    # is about: "the installer behaves" and "the published package has anything
-    # in it" are different questions, and a red answer to one must not withhold
-    # the other.
-    "skills-installer": ("tools/skills-installer/selftest.mjs", ()),
-    "skills-package": ("tools/skills-installer/check_package.mjs", ()),
-    # Deliberately `python -m pytest`, not the `uv run pytest` needle above:
-    # the locked single-cell stack is its own independent question.
-    "singlecell-skill": (
-        "python -m pytest tests/test_single_cell_rna_analysis_skill.py",
-        (),
-    ),
 }
 
 

@@ -1,8 +1,8 @@
 """Live canaries for Stage 10 public science APIs.
 
-These hit production ClinVar, PubMed, and ClinicalTrials.gov without
-credentials. They are opted in with ``network``/``external`` and are not part
-of the default offline suite.
+These hit production PubMed and ClinicalTrials.gov without credentials. They
+are opted in with ``network``/``external`` and are not part of the default
+offline suite.
 """
 
 from __future__ import annotations
@@ -29,18 +29,6 @@ def _search(database: str, query: str):
                 raise
             time.sleep(1.5 * (attempt + 1))
     raise last
-
-
-@pytest.mark.network
-@pytest.mark.external
-def test_live_clinvar_variant_query_returns_accession_and_url():
-    result = _search("clinvar", "VCV000000012")
-    assert result["count"] >= 1
-    row = result["results"][0]
-    assert row["id"]
-    assert row["url"].startswith("https://www.ncbi.nlm.nih.gov/clinvar/")
-    assert result["request_url"].startswith("https://eutils.ncbi.nlm.nih.gov/")
-    assert result["provenance"]["retrieved_at"]
 
 
 @pytest.mark.network

@@ -1,6 +1,6 @@
 """Compatibility tests for the ``openai4s_worker_runtime`` alias package.
 
-PR 09 of the refactor roadmap (docs/refactor-plan.md, section G) begins the
+The worker-runtime compatibility boundary begins the
 Option-4 rename: keep ``openai4s_compute_provider`` primary and add an
 ``openai4s_worker_runtime`` alias that re-exports the same public contract.
 These tests pin that contract so neither name can silently drift:

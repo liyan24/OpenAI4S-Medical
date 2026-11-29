@@ -7,7 +7,6 @@ describe("installIslands window names", () => {
   afterEach(() => {
     const g = globalThis as unknown as Record<string, unknown>;
     for (const name of [
-      "molecule",
       "renderAnnotatableImage",
       "annotationStatus",
       "annotationIsHeld",
@@ -15,7 +14,6 @@ describe("installIslands window names", () => {
       "loadAnnotations",
       "renderPins",
       "openPinPop",
-      "openKetcher",
       "renderLocatorComments",
     ]) {
       delete g[name];
@@ -24,16 +22,12 @@ describe("installIslands window names", () => {
 
   it("overwrites F-05 stubs so isReady passes (not typeof === function)", () => {
     const target: Record<string, unknown> = {
-      molecule: contractStub("molecule"),
       renderAnnotatableImage: contractStub("renderAnnotatableImage"),
-      openKetcher: contractStub("openKetcher"),
       annotationStatus: contractStub("annotationStatus"),
     };
-    expect(isReady(target.molecule)).toBe(false);
+    expect(isReady(target.renderAnnotatableImage)).toBe(false);
     installIslands(target);
-    expect(isReady(target.molecule)).toBe(true);
     expect(isReady(target.renderAnnotatableImage)).toBe(true);
-    expect(isReady(target.openKetcher)).toBe(true);
     expect(isReady(target.annotationStatus)).toBe(true);
     expect(isReady(target.annotationIsHeld)).toBe(true);
     expect(isReady(target.openAnnotations)).toBe(true);

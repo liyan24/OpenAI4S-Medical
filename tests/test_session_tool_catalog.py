@@ -194,7 +194,7 @@ def test_progressive_specs_keep_core_dynamic_and_activate_relevant_groups(tmp_pa
             [
                 {
                     "role": "user",
-                    "content": "Search UniProt and PubChem scientific databases.",
+                    "content": "Search PubMed, arXiv and OpenAlex literature databases.",
                 }
             ]
         )

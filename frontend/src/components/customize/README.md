@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md)
 
-F-19 Customize modal. Nine tab components, a nested editor overlay, and `vendors/` cards. Class names (`#cust`, `.cust-tab`, `.prof-row`, `.cust-row`, `.toggle`) match the E2E contract. Tab unmount disposes the timer lease.
+F-19 Customize modal. Nine tab components and a nested editor overlay. Class names (`#cust`, `.cust-tab`, `.prof-row`, `.cust-row`, `.toggle`) match the E2E contract. Tab unmount disposes the timer lease. Volcengine, DataPro and Doubao cards are no longer part of the UI.
 
 ## Files
 
@@ -10,39 +10,35 @@ F-19 Customize modal. Nine tab components, a nested editor overlay, and `vendors
 | --- | --- |
 | [`ComputeTab.tsx`](ComputeTab.tsx) | Compute, remote GPU, jobs. One job poll chain, 1500ms on the lease; a newer read supersedes an older one. The readiness card is onboarding's `EnvironmentCard`; the status comes from send's `refreshEnvironmentStatus`. |
 | [`ComputeTab.test.tsx`](ComputeTab.test.tsx) | Submit and Cancel re-read the job list without starting a second poll chain; an older read that answers late is dropped. |
-| [`ConnectorsTab.tsx`](ConnectorsTab.tsx) | Connector list; DataPro card is isolated in `vendors/`. |
-| [`Customize.tsx`](Customize.tsx) | `#cust` shell, tablist, Esc / backdrop close. |
-| [`Customize.test.tsx`](Customize.test.tsx) | A selection drag that ends on the Customize or nested-editor backdrop keeps the dialog open; a press on the backdrop still closes it. The modal does not re-render for a settling load or a nested editor, and the Skills and Memory tabs re-render for a change of project, not for every session-list update. |
-| [`GeneralTab.tsx`](GeneralTab.tsx) | Theme, layout, language, API-key shortcut. A theme, layout or language pick updates its segment in place; the language control also offers following the system (the browser's language order), which is what it shows until a language is picked. |
-| [`GeneralTab.test.tsx`](GeneralTab.test.tsx) | Picking a theme or layout moves its own segment without remounting or re-reading the tab; the language control offers "System", shows it while nothing is saved, and passes each pick to `setLang`. |
+| [`ConnectorsTab.tsx`](ConnectorsTab.tsx) | Connector list and directory; Volcengine/DataPro entries are hidden without changing their backend services. |
+| [`Customize.tsx`](Customize.tsx) | `#cust` shell, product-ordered tablist, Esc / backdrop close. |
+| [`Customize.test.tsx`](Customize.test.tsx) | Backdrop and selection-drag behavior, stable modal rendering, and project-scoped Skills/Memory updates. |
+| [`GeneralTab.tsx`](GeneralTab.tsx) | Theme, layout, language, API-key shortcut. |
+| [`GeneralTab.test.tsx`](GeneralTab.test.tsx) | Theme/layout/language controls update in place and pass language choices to `setLang`. |
 | [`DiagnosticsTab.tsx`](DiagnosticsTab.tsx) | Passive security posture, explicit checks, and redacted support-bundle download. Mounted from General. |
-| [`DiagnosticsTab.test.tsx`](DiagnosticsTab.test.tsx) | Page load is a single status GET; checks and bundle wait for a click; the request id copies over plain http, and a copy that did not happen is reported. |
+| [`DiagnosticsTab.test.tsx`](DiagnosticsTab.test.tsx) | Passive read, explicit checks/bundle, request-id copy and configuration invalidation contracts. |
 | [`MemoryTab.tsx`](MemoryTab.tsx) | Memory enable / add / edit / delete with explicit scope. |
-| [`MemoryTab.test.tsx`](MemoryTab.test.tsx) | The first read asks for its four lists at once; Save adds a memory once however often it is pressed while the write is in flight. |
-| [`ModelsTab.tsx`](ModelsTab.tsx) | Profiles, local scan, probe, capability-receipt badges. With no active profile it shows the live `GET /config/llm` model (environment or saved settings) as the active row. |
-| [`ModelsTab.test.tsx`](ModelsTab.test.tsx) | An `.env`-configured install with no profiles shows its active model instead of "No models configured yet"; no extra row when a profile is active; an unreadable config does not hide profiles; a profile on the environment key is labelled so, not "No key"; a local model is added once however often Add is pressed while the write is in flight; adding, deleting or adding a local profile re-reads the composer's `#model-select` list. |
+| [`MemoryTab.test.tsx`](MemoryTab.test.tsx) | First-read fanout and one save per in-flight write. |
+| [`ModelsTab.tsx`](ModelsTab.tsx) | Routing model catalog with editable descriptions, profiles, local scan, probe and capability badges; no Volcengine panel or Ark/Volcengine form options. |
+| [`ModelsTab.test.tsx`](ModelsTab.test.tsx) | Live-model and profile behavior, key-source labels, local add and composer-list refresh. |
 | [`NestedEditor.tsx`](NestedEditor.tsx) | Skill / specialist / connector / job-output overlay. An edit form cannot save until its first read has succeeded. |
-| [`NestedEditor.test.tsx`](NestedEditor.test.tsx) | A failed Skill or specialist read is shown with Retry and blocks Save, so blank fields are never saved over the server copy. |
-| [`SkillImport.test.tsx`](SkillImport.test.tsx) | Import review shows requirements, network mode, and readiness before enable; the Skills list behind it re-reads as soon as the import lands, however the review is dismissed. |
-| [`NetworkTab.tsx`](NetworkTab.tsx) | Doubao card, allowlist, Tavily backup, telemetry drain. |
-| [`PermissionsTab.tsx`](PermissionsTab.tsx) | Per-scope approval rules. A rule's decision is optimistic and goes back when the server refuses it. |
-| [`PermissionsTab.test.tsx`](PermissionsTab.test.tsx) | A decision the server took stays shown; a refused one goes back to the rule's decision (a render is asked for, so the select resets). |
-| [`refresh.test.tsx`](refresh.test.tsx) | A write that answers after the user moved to another tab, or opened another nested editor, leaves them where they are; a write on the tab still shown re-reads it in place without remounting it. |
+| [`NestedEditor.test.tsx`](NestedEditor.test.tsx) | Failed reads block blank saves and offer Retry. |
+| [`SkillImport.test.tsx`](SkillImport.test.tsx) | Import review readiness and list refresh after import. |
+| [`NetworkTab.tsx`](NetworkTab.tsx) | Allowlist, Tavily search configuration and telemetry drain; no Doubao card or config request. |
+| [`PermissionsTab.tsx`](PermissionsTab.tsx) | Per-scope approval rules with optimistic decisions and rollback on refusal. |
+| [`PermissionsTab.test.tsx`](PermissionsTab.test.tsx) | Accepted and refused decision rendering. |
+| [`RoutingCatalog.tsx`](RoutingCatalog.tsx) | Model description display/editing and read-only specialist catalog from `GET /routing/catalog`. |
+| [`RoutingCatalog.test.tsx`](RoutingCatalog.test.tsx) | Specialist field rendering and model-description PATCH using HTTP fixtures. |
+| [`refresh.test.tsx`](refresh.test.tsx) | Writes refresh only the tab still shown and never pull the user back from another tab/editor. |
 | [`SkillsTab.tsx`](SkillsTab.tsx) | Personal / project / collection skills. |
-| [`SpecialistsTab.tsx`](SpecialistsTab.tsx) | Custom specialists and builtin roles. |
-| [`switches.test.tsx`](switches.test.tsx) | The Network egress and Memory switches stay disabled until the first read lands, ignore a click while a write is in flight, and go back to the confirmed value when a write fails. The Skill, specialist and connector row switches show what a later read brings and keep a write the server took over an older read. |
-| [`customize.css`](customize.css) | Lane-local modal chrome until F-21 ports `style.css`. |
-| [`icons.tsx`](icons.tsx) | `Icon`: draws from the shared `features/icons/paths.ts` table and keeps no drawings of its own. |
-| [`icons.test.tsx`](icons.test.tsx) | Every name the modal paints is drawn, a shared name comes from the shared table, an unknown name draws nothing. |
-| [`hooks.ts`](hooks.ts) | `useTabRead`: a tab's reads, on mount and again in place after a write (`refreshCustTab`); only the newest read applies, the first settles the pane's load status. `useOptimistic` / `useOptimisticToggle`: a control bound to one server setting is disabled until the tab's first read lands (`null`), moves at once, allows one write at a time, and goes back to the confirmed value when a write fails. |
+| [`SpecialistsTab.tsx`](SpecialistsTab.tsx) | Routing specialist catalog plus existing custom specialists and builtin roles. |
+| [`switches.test.tsx`](switches.test.tsx) | Network, Memory, Skill, specialist and connector switch read/write behavior. |
+| [`customize.css`](customize.css) | Lane-local modal chrome and catalog form styles. |
+| [`icons.tsx`](icons.tsx) | `Icon`: draws from the shared `features/icons/paths.ts` table. |
+| [`icons.test.tsx`](icons.test.tsx) | Shared icon-name coverage. |
+| [`hooks.ts`](hooks.ts) | `useTabRead` and optimistic server-setting controls. |
 | [`index.ts`](index.ts) | Re-exports `Customize`. |
 | [`ui.tsx`](ui.tsx) | Shared `Hdr` / `CustRow` / `Seg` / `Toggle` / `Pill`. |
 | [`use-timer-lease.ts`](use-timer-lease.ts) | `useTimerLease` / `useAlive` bound to unmount. |
-| [`ExperimentsTab.tsx`](ExperimentsTab.tsx) | Experimental semantic-judgment block on General: disclosure, capability toggles, TypeSafe key, connection probe. |
-| [`ExperimentsTab.test.tsx`](ExperimentsTab.test.tsx) | Disclosure must be acknowledged before enable; `env_off` disables toggles; key is never echoed; probe shows ok / unavailable / disabled. |
-
-## Subdirectories
-
-| Directory | Responsibility |
-| --- | --- |
-| [`vendors/`](vendors/) | Volcengine / DataPro / Doubao cards, kept out of the tab shell. |
+| [`ExperimentsTab.tsx`](ExperimentsTab.tsx) | Experimental semantic-judgment block on General. |
+| [`ExperimentsTab.test.tsx`](ExperimentsTab.test.tsx) | Disclosure, environment lock, secret handling and connection probe states. |

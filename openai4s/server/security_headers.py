@@ -201,46 +201,16 @@ def artifact_content_disposition(filename: object, fallback: str = "artifact") -
     return f"inline; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name, safe='')}"
 
 
-def embeddable_security_headers(*, allow_eval: bool = False) -> dict[str, str]:
-    """Headers for a UI-owned document the Workbench loads in an iframe.
-
-    `/ketcher` and the vendored editor it frames are first-party documents, not
-    Artifact bytes: they keep the shell's `script-src 'self'` and same-origin
-    `connect-src`. What they cannot keep is the shell's frame denial, because
-    the product's only way to reach them is an iframe of the workbench page.
-    `DENY` there is not a policy, it is the editor never rendering.
-    """
-    headers = security_headers()
-    headers["Content-Security-Policy"] = content_security_policy(
-        frame_ancestors="'self'", allow_eval=allow_eval
-    )
-    headers["X-Frame-Options"] = "SAMEORIGIN"
-    return headers
-
-
-def ketcher_editor_security_headers() -> dict[str, str]:
-    """Allow the pinned first-party editor's generated chemistry bindings.
-
-    Ketcher 3.7.0 uses JavaScript string compilation as well as WebAssembly.
-    Without this permission its initialization raises EvalError and structure
-    import/export waits forever. Only the exact vendored editor document uses
-    this profile; its blob worker inherits it. The wrapper, Workbench, and
-    all untrusted Artifact responses keep their existing no-eval policies.
-    """
-    return embeddable_security_headers(allow_eval=True)
-
-
 def content_security_policy(
     *,
     frame_ancestors: str = "'none'",
     frame_src: Sequence[str] = (),
-    allow_eval: bool = False,
 ) -> str:
     """Return the static UI-shell policy.
 
-    ``allow_eval`` is the one directive that varies by what the document
-    *contains*: it exists for a single pinned first-party bundle that compiles
-    JavaScript strings, and nothing model-authored is ever built with it.
+    No eval of any kind: the pinned chemistry/molecule bundles that needed
+    string or WebAssembly compilation were removed with the vertical-science
+    cleanup, so `script-src` is plain `'self'` for every document.
 
     Two more directives vary, and both vary by *who is on the other side of a
     frame boundary* rather than by what this document contains:
@@ -257,15 +227,6 @@ def content_security_policy(
         sandbox side was already correct.
     """
     script_src = ["'self'"]
-    if allow_eval:
-        # 'unsafe-eval' already covers WebAssembly compilation, so the narrower
-        # keyword below would be dead weight beside it.
-        script_src.append("'unsafe-eval'")
-    else:
-        # 3Dmol compiles WebAssembly for molecular surfaces. 'wasm-unsafe-eval'
-        # permits exactly that and nothing else — unlike 'unsafe-eval', it does
-        # not re-enable eval()/new Function() for injected script.
-        script_src.append("'wasm-unsafe-eval'")
 
     policy = "; ".join(
         [
@@ -315,8 +276,6 @@ __all__ = [
     "artifact_content_security_policy",
     "artifact_security_headers",
     "content_security_policy",
-    "embeddable_security_headers",
-    "ketcher_editor_security_headers",
     "sandboxed_artifact_content_security_policy",
     "sandboxed_artifact_security_headers",
     "security_headers",

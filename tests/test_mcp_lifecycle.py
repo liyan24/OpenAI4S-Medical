@@ -978,7 +978,7 @@ def test_a_connector_that_never_reads_its_stdin_does_not_hang_the_caller():
 
 
 def test_the_documented_deadline_override_exists_and_is_clamped(monkeypatch):
-    """`docs/v03-decisions.md` D6 names `OPENAI4S_MCP_DEADLINE_S` as the single
+    """`OPENAI4S_MCP_DEADLINE_S` is the single
     override for this budget. The name appeared in that table and nowhere else
     in the tree -- a documented control that does not exist, which is worse than
     an undocumented one because someone sets it and believes the deadline moved.

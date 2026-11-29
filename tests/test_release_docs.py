@@ -235,8 +235,8 @@ def test_the_upgrade_guide_says_what_old_records_and_a_failed_upgrade_look_like(
 
 # -- upgrading to the next release (schema 32 → 35) ---------------------------
 
-NEXT_RELEASE_EN = "## Upgrading to the next release (schema 32 → 35)"
-NEXT_RELEASE_ZH = "## 升级到下一版本（schema 32 → 35）"
+NEXT_RELEASE_EN = "## Upgrading from schema 36 to 37"
+NEXT_RELEASE_ZH = "## 从 schema 36 升级到 37"
 
 
 def test_the_next_release_upgrade_section_names_the_migration_the_backup_and_no_downgrade():
@@ -256,17 +256,16 @@ def test_the_next_release_upgrade_section_names_the_migration_the_backup_and_no_
     chinese = " ".join(_section(UPGRADING_ZH, NEXT_RELEASE_ZH).split())
     for text in (english, chinese):
         assert f"schema **{current}**" in text
-    deletes = _migration_deletes_its_backup_on_success()
-    backup_en = "A successful migration deletes `openai4s.db.v32.bak`."
-    backup_zh = "迁移成功后会删除 `openai4s.db.v32.bak`。"
-    assert deletes == (backup_en in english)
-    assert deletes == (backup_zh in chinese)
+    assert "cp -a ~/.openai4s ~/.openai4s-before-v37" in english
+    assert "cp -a ~/.openai4s ~/.openai4s-before-v37" in chinese
+    assert "A failed migration rolls back to schema 36." in english
+    assert "迁移失败会回滚到 schema 36" in chinese
     assert "Downgrade to the previous release is not supported." in english
     assert "不支持降级到上一版本。" in chinese
-    assert "In single-user mode, `openai4s url` prints the sign-in URL." in english
-    assert "单人模式下，`openai4s url` 会打印登录地址。" in chinese
-    assert "The child objects omit the `result` and `output` keys." in english
-    assert "子代理对象不再包含 `result` 和 `output` 这两个键。" in chinese
+    assert "routing_graphs" in english
+    assert "routing_graphs" in chinese
+    assert "The new table is denied to agent SQL" in english
+    assert "新表禁止 Agent SQL 读取" in chinese
 
 
 def _string_literals(path: Path) -> set[str]:
@@ -299,8 +298,8 @@ def test_the_next_release_section_quotes_the_strings_the_code_returns():
     assert "<redacted judge state>" in _string_literals(
         ROOT / "openai4s" / "storage" / "metadata.py"
     )
-    english = " ".join(_section(UPGRADING, NEXT_RELEASE_EN).split())
-    chinese = " ".join(_section(UPGRADING_ZH, NEXT_RELEASE_ZH).split())
+    english = " ".join(_section(UPGRADING, "## Upgrading from schema 32 to 35").split())
+    chinese = " ".join(_section(UPGRADING_ZH, "## 从 schema 32 升级到 35").split())
     for text in (english, chinese):
         for reason in reasons:
             assert f"`{reason}`" in text, reason
@@ -455,7 +454,6 @@ def test_the_windows_limitations_follow_the_audits_final_verification():
         fact: words for fact, words in _WINDOWS_LIMITATIONS.items() if fact in final
     }
     assert stated, "the audit's final section no longer states any known limitation"
-    decisions = _normalised(ROOT / "docs" / "v03-decisions.md")
     for index, name in enumerate(("README.md", "README_zh.md")):
         section = " ".join(
             _install_sections(ROOT / name).split("\n### Windows", 1)[1].split()
@@ -470,13 +468,6 @@ def test_the_windows_limitations_follow_the_audits_final_verification():
     ):
         for path in (ROOT / "README.md", ROOT / "README_zh.md"):
             assert superseded not in _normalised(path), f"{path.name}: {superseded}"
-        assert superseded not in decisions, f"v03-decisions.md: {superseded}"
-    for fact in (
-        "Windows reboot",
-        "Conda provisioning",
-        "full browser smoke did not pass",
-    ):
-        assert fact in decisions, f"D13 in v03-decisions.md does not name {fact!r}"
 
 
 def test_security_does_not_credit_the_one_file_environ_mask_with_linux():

@@ -89,10 +89,13 @@ def _openai_messages(messages: list[dict]) -> list[dict]:
             "content": _to_openai_content(message.get("content")),
         }
         # Some gateways (Kimi Code's /coding endpoint) reject an assistant
-        # message whose content is an empty string ("must not be empty"),
-        # while the OpenAI wire accepts null — the shape the streaming path
-        # already produces for tool-call-only turns (providers/openai.py).
+        # message whose content is empty ("" or null alike): drop content-free
+        # assistant messages entirely rather than forwarding a null that those
+        # gateways still count as empty. Tool-call-only turns keep their
+        # assistant message because the tool_calls carry it.
         if role == "assistant" and item["content"] == "":
+            if not message.get("tool_calls"):
+                continue
             item["content"] = None
         if role == "assistant" and message.get("tool_calls"):
             wire_calls: list[dict] = []

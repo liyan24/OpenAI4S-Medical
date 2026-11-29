@@ -1,6 +1,6 @@
 /**
  * Same-origin JSON helper. Port of app.js:84-119.
- * Lives in this lane so upload / notes / palette do not wait on a shared client.
+ * Lives in this lane so chrome features do not wait on a shared client.
  */
 
 export const API = "/api/v1";

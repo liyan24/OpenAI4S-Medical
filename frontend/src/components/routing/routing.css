@@ -1,0 +1,198 @@
+.routing-panel {
+  color: var(--text-000, #141413);
+  font-size: 13px;
+}
+
+.routing-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.routing-panel-head h2 {
+  margin: 0;
+  font: 500 22px/1.2 var(--serif, serif);
+}
+
+.routing-panel-head p {
+  margin: 5px 0 0;
+  color: var(--text-400, #6c6a64);
+  line-height: 1.5;
+}
+
+.routing-panel-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.routing-run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  margin-bottom: 14px;
+}
+
+.routing-run label {
+  grid-column: 1 / -1;
+  color: var(--text-400, #6c6a64);
+}
+
+.routing-run textarea,
+.routing-examples select {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--border, #e6dfd8);
+  border-radius: var(--radius, 8px);
+  background: var(--panel, #fff);
+  color: var(--ink, #141413);
+  font: inherit;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.routing-examples {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.routing-examples select {
+  max-width: 100%;
+}
+
+.routing-legend,
+.routing-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin: 10px 0;
+  color: var(--text-400, #6c6a64);
+  font-size: 11px;
+}
+
+.routing-kind-swatch::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.routing-graph {
+  display: block;
+  min-height: 180px;
+  overflow: visible;
+}
+
+.routing-edge path {
+  fill: none;
+  stroke: var(--text-400, #8b8982);
+  stroke-width: 1.5;
+}
+
+.routing-edge text {
+  fill: var(--text-400, #6c6a64);
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.routing-arrow {
+  fill: var(--text-400, #8b8982);
+}
+
+.routing-node rect {
+  stroke-width: 1.5;
+}
+
+.routing-node-label {
+  fill: var(--text-000, #141413);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.routing-node-detail,
+.routing-node-status {
+  fill: var(--text-400, #53514c);
+  font-size: 10px;
+}
+
+.routing-node-status {
+  font-weight: 500;
+}
+
+.routing-artifact-link {
+  fill: var(--clay, #b75d41);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.kind-task { color: #64748b; }
+.kind-gate { color: #a16207; }
+.kind-expert { color: #7c3aed; }
+.kind-model { color: #2563eb; }
+.kind-skill { color: #047857; }
+.kind-artifact { color: #b45309; }
+
+.routing-node.kind-task rect { fill: #f1f5f9; stroke: #94a3b8; }
+.routing-node.kind-gate rect { fill: #fef9c3; stroke: #ca8a04; }
+.routing-node.kind-expert rect { fill: #f3e8ff; stroke: #9333ea; }
+.routing-node.kind-model rect { fill: #dbeafe; stroke: #3b82f6; }
+.routing-node.kind-skill rect { fill: #d1fae5; stroke: #10b981; }
+.routing-node.kind-artifact rect { fill: #ffedd5; stroke: #d97706; }
+
+.routing-node.status-pending rect {
+  stroke-dasharray: 5 3;
+  opacity: 0.8;
+}
+
+.routing-node.status-running rect {
+  stroke-width: 3;
+  animation: routing-running 1.4s ease-in-out infinite;
+}
+
+.routing-node.status-done rect {
+  stroke-width: 2.5;
+}
+
+.routing-node.status-done .routing-node-status {
+  fill: #047857;
+}
+
+.routing-node.status-failed rect {
+  fill: #fee2e2;
+  stroke: #dc2626;
+  stroke-width: 2.5;
+}
+
+.routing-node.status-failed .routing-node-status {
+  fill: #b91c1c;
+}
+
+.routing-node.status-skipped {
+  opacity: 0.48;
+}
+
+.routing-node.status-skipped rect {
+  stroke-dasharray: 2 3;
+}
+
+.routing-status-legend .status-running { color: #2563eb; }
+.routing-status-legend .status-done { color: #047857; }
+.routing-status-legend .status-failed { color: #b91c1c; }
+.routing-status-legend .status-skipped { opacity: 0.55; }
+
+@keyframes routing-running {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routing-node.status-running rect { animation: none; }
+}

@@ -121,9 +121,7 @@ nothing. `OPENAI4S_EXPERIMENTAL_JUDGMENT=0` is the kill switch.
    `__init__.py` files are intentionally not run. Put all executable sidecar
    initialization in `kernel.py`, whose exact bytes are hashed and captured.
 3. Give the directory its bilingual `README.md` + `README_zh.md` pair
-   (`scripts/check_directory_readmes.py` enforces it) and run
-   `python scripts/render_skill_install_sections.py` to stamp the pair's
-   Install section; `tests/test_skills_installer_contract.py` fails until you do.
+   (`scripts/check_directory_readmes.py` enforces it).
 4. That's it — the loader discovers it on the next run and surfaces its one-line summary to the agent. Bundled skills (`origin: openai4s`) are read-only; skills you author or import are editable from the UI (**Customize → Skills**).
 
 GPU/model Skills (`requirements: [gpu]`) run their heavy step on a remote GPU through [`host.compute`](compute.md); everything else runs directly in the kernel.
@@ -232,74 +230,3 @@ Customize uses narrow HTTP routes. Personal history/rollback lives at
 project-local state uses
 `/api/v1/projects/<project_id>/skills/<name>/versions` and `.../rollback`. Project IDs are path-scoped and checked against the Store;
 bundled Skills never expose a rollback action.
-
-## Installing the Skill library elsewhere (`npx`)
-
-A Skill is a recipe, not an OpenAI4S API object, so the library is useful to
-any agent that reads Markdown instructions. `tools/skills-installer/` is a
-zero-dependency Node CLI available on npm and directly from GitHub. The fixed
-npm release `@pku-yuangroup/openai4s-skills@0.2.0` includes 603 Skills: 42 curated Skills and
-561 pinned bioSkills recipes.
-
-```bash
-npx @pku-yuangroup/openai4s-skills@0.2.0 list
-npx @pku-yuangroup/openai4s-skills@0.2.0 install --all                  # v0.2.0: 42 curated Skills
-npx @pku-yuangroup/openai4s-skills@0.2.0 install --collection bioskills # v0.2.0: 561 pinned recipes
-npx @pku-yuangroup/openai4s-skills@0.2.0 install alphafold2 --target claude
-npx @pku-yuangroup/openai4s-skills@0.2.0 installed
-npx @pku-yuangroup/openai4s-skills@0.2.0 uninstall --all
-```
-
-`npx @pku-yuangroup/openai4s-skills <command>` selects the latest npm release. The GitHub form
-follows the repository's default branch, whose current catalog contains 618
-Skills (57 curated + 561 pinned bioSkills):
-
-```bash
-npx github:PKU-YuanGroup/OpenAI4S install --all                  # the 57 curated Skills
-npx github:PKU-YuanGroup/OpenAI4S install --collection bioskills # the 561 pinned recipes
-```
-
-Every curated Skill page
-and the collection root under `skills/` carry an **Install** section with their
-own name already filled in, rendered and checked by `scripts/render_skill_install_sections.py`, so you can
-install from whichever page you landed on and a new Skill directory cannot land
-without one.
-
-**Targets.** `--target claude` → `~/.claude/skills`, `--target claude-project`
-→ `./.claude/skills`, `--target openai4s` → `<data_dir>/user-skills` (honouring
-`OPENAI4S_DATA_DIR`), or `--dir <path>` for anything else. Targets are
-repeatable. With none given the command picks `claude` when `~/.claude` exists
-and `openai4s` otherwise — detection, not preference — and prints the resolved
-absolute path before writing.
-
-**Discovery is the loader's rule, restated.** A directory is a Skill when it
-holds `SKILL.md`; a directory holding `COLLECTION.json` is a collection whose
-members sit one level below and are addressable by name like any other Skill.
-Neither side hardcodes a directory name, so a new bundled collection is
-installable the moment its marker exists.
-
-**Source.** The npm package carries `skills/` (about 6.5 MiB packed), so the
-common path needs no second download; `--remote`, `--repo`, or `--ref` fetch
-the source tarball from codeload.github.com instead, cached per ref under
-`~/.cache/openai4s-skills`. A download records the ref, the URL, and the
-SHA-256 of the tarball it actually received — not a commit SHA, because
-resolving a branch to a commit is a second request whose answer nothing checks
-against the archive that was unpacked. `--ref <commit-sha>` is the
-reproducible form.
-
-**What it will not do.** It will not overwrite a Skill whose files no longer
-match the SHA-256 the manifest recorded, will not remove a file it did not
-write, and will not extract an archive member whose path escapes the target —
-absolute paths, `..`, drive letters and NUL are rejected, and a link member
-aborts the extraction rather than being skipped.
-
-**For an OpenAI4S user this is mostly redundant.** A wheel built from this
-checkout ships all 618 Skills and a bundled Skill takes precedence over a same-named one in
-`<data_dir>/user-skills`. The command exists to put these recipes in front of
-an agent that is not OpenAI4S.
-
-Its gates are `node tools/skills-installer/selftest.mjs` (behaviour and
-extraction safety), `node tools/skills-installer/check_package.mjs` (the npm
-manifest still ships the CLI and the Skill tree), and
-`tests/test_skills_installer_contract.py` (the assumptions the CLI makes about
-`skills/` and `package.json`, asserted with no Node required).

@@ -9,21 +9,33 @@ import {
   confirmAction,
   hint,
 } from "../../features/customize/host";
+import { getRoutingCatalog, type RoutingSpecialist } from "../../features/routing";
 import { useOptimisticToggle, useTabRead } from "./hooks";
+import { SpecialistCatalog } from "./RoutingCatalog";
 import { Hdr, IconGhost, Pill, Subhead, Toggle } from "./ui";
 
 export function SpecialistsTab() {
   const [err, setErr] = useState<string | null>(null);
   const [builtin, setBuiltin] = useState<Record<string, unknown>[]>([]);
   const [custom, setCustom] = useState<Record<string, unknown>[]>([]);
+  const [catalog, setCatalog] = useState<RoutingSpecialist[]>([]);
+  const [catalogErr, setCatalogErr] = useState("");
 
   useTabRead(
     "specialists",
     async (current) => {
-      const d = await api("/specialists");
+      const [d, routing] = await Promise.all([
+        api("/specialists"),
+        getRoutingCatalog().catch((cause: unknown) => cause),
+      ]);
       if (!current()) return;
       setBuiltin(asList(d.builtin) as Record<string, unknown>[]);
       setCustom(asList(d.specialists) as Record<string, unknown>[]);
+      if (routing instanceof Error) setCatalogErr(t("routing.catalog.loadFailed", apiErrorText(routing)));
+      else {
+        setCatalog((routing as { specialists: RoutingSpecialist[] }).specialists);
+        setCatalogErr("");
+      }
     },
     setErr,
   );
@@ -33,6 +45,8 @@ export function SpecialistsTab() {
   return (
     <div>
       <Hdr title={t("cust.tab.specialists")} sub={t("cust.specialists.desc")} />
+      {catalogErr ? <div class="timeline-error" role="alert">{catalogErr}</div> : null}
+      <SpecialistCatalog specialists={catalog} />
       <div class="cust-row">
         <div class="info">
           <div class="nm">{t("cust.specialists.yours")}</div>

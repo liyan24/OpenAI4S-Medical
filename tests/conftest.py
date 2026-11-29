@@ -78,8 +78,8 @@ os.environ.pop("GITHUB_RUN_ID", None)
 # The non-LLM definition-time defaults leak the same way and are frozen at the
 # same moment: ``Config``'s field defaults read these at class definition, so
 # a developer's `export OPENAI4S_PORT=9760` (the documented second-daemon
-# setup) or a stray OPENAI4S_RECORD_TAPE=1 silently reshapes every test in the
-# session with no fixture able to undo it.
+# setup) silently reshapes every test in the session with no fixture able to
+# undo it.
 for _name in (
     "OPENAI4S_HOST",
     "OPENAI4S_PORT",
@@ -87,7 +87,6 @@ for _name in (
     "OPENAI4S_EXPLORE_MAX_TURNS",
     "OPENAI4S_CONTEXT_WINDOW",
     "OPENAI4S_COMPACTION_TRIGGER_RATIO",
-    "OPENAI4S_RECORD_TAPE",
     # Team-server posture. `Config` reads both on *every* construction
     # (`_env_flag("OPENAI4S_TEAM_MODE")`, `_data_roots()`), and
     # docs/team-server.md tells operators to export them — so the developer

@@ -1,6 +1,6 @@
 """What telemetry is allowed to say, declared once.
 
-The frozen decision (docs/v02-decisions.md) is "counts and enumerations only --
+The telemetry decision is "counts and enumerations only --
 zero free text", enforced by "an allowlist ... asserting the outgoing payload
 contains no key outside it". A **key** allowlist does not do that job. Both of
 these pass a key check:

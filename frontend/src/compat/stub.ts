@@ -5,7 +5,7 @@
  * itself onto `window` on import. A lane that only wants to ask "is this
  * capability real yet?" must not be made to run that installation as a
  * side effect of asking -- doing so replaced a test's own `window.S` with
- * the Proxy and silently dropped the 3Dmol viewer it had mounted there.
+ * the Proxy and silently dropped state the test had mounted there.
  */
 
 const STUB_MARK = "__openai4sContractStub";

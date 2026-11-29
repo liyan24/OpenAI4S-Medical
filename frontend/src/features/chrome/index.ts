@@ -1,6 +1,6 @@
 /**
- * F-20 boot: focus trap, team surface, ⌘K palette, upload/mic,
- * layout density, column resizers.
+ * F-20 boot: focus trap, team surface, ⌘K palette, mic, layout density,
+ * column resizers.
  *
  * Assigns this lane's window names from the owning module (same pattern as
  * F-06 `bootWs()` → `onEvent` and F-07 → `t`).
@@ -31,7 +31,6 @@ import {
 } from "./palette";
 import { initColResizers, restoreColWidths } from "./resizer";
 import { bootTeam } from "./team";
-import { bindUpload, uploadFiles } from "./upload";
 
 export { API, ApiError, api, apiErrorText } from "./api";
 export { applyLayout, readStoredLayout, setLayout } from "./layout";
@@ -66,7 +65,6 @@ export {
   openTeamFilesPanel,
   probeTeamAuth,
 } from "./team";
-export { uploadFiles } from "./upload";
 
 type ChromeWindow = Record<string, unknown>;
 
@@ -81,7 +79,6 @@ function assignWindow(): void {
   w.closePalette = closePalette;
   w.applyLayout = applyLayout;
   w.setLayout = setLayout;
-  w.uploadFiles = uploadFiles;
   w.micDictate = micDictate;
 }
 
@@ -106,8 +103,8 @@ function installWorkbenchKeys(): void {
 
 /**
  * One boot step. A throw is reported and the remaining steps still bind: a
- * single failure here used to leave ⌘K, uploads, the modal traps and
- * everything after bootChrome() in main.tsx unbound.
+ * single failure here used to leave ⌘K, the modal traps and everything after
+ * bootChrome() in main.tsx unbound.
  */
 function bootStep(name: string, run: () => void): void {
   try {
@@ -125,7 +122,6 @@ export function bootChrome(): void {
   bootStep("column widths", restoreColWidths);
   bootStep("column resizers", initColResizers);
   bootStep("palette", bindPaletteButton);
-  bootStep("upload", bindUpload);
   bootStep("mic", bindMic);
   // `#cust` is not bound here: Customize renders its own × and backdrop,
   // both through closeCust(), so its open state has one owner.

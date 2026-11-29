@@ -159,120 +159,6 @@
     }
   },
   {
-    "description": "List one directory inside this session's attached local project folder. Paths are project-relative; source files are read-only.",
-    "name": "project_list_dir",
-    "parameters": {
-      "properties": {
-        "path": {
-          "description": "Directory to list, relative to the workspace (default '.').",
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": []
-    }
-  },
-  {
-    "description": "Read a UTF-8 file or bounded line window inside the attached project folder, using a project-relative path. Import binary/data files with project_import_file before analysis.",
-    "name": "project_read_file",
-    "parameters": {
-      "properties": {
-        "limit": {
-          "description": "Maximum number of lines to return.",
-          "maximum": 10000,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "offset": {
-          "description": "0-based first line to return.",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "path": {
-          "description": "File to read.",
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "path"
-      ]
-    }
-  },
-  {
-    "description": "Recursively find files in the attached project folder by glob, e.g. '**/*.csv'. Paths are relative to that folder.",
-    "name": "project_glob",
-    "parameters": {
-      "properties": {
-        "path": {
-          "description": "Directory to glob under (default the workspace root).",
-          "minLength": 1,
-          "type": "string"
-        },
-        "pattern": {
-          "description": "Glob pattern.",
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "pattern"
-      ]
-    }
-  },
-  {
-    "description": "Search UTF-8 contents recursively inside the attached project folder. Uses a regular expression and optional filename glob.",
-    "name": "project_grep",
-    "parameters": {
-      "properties": {
-        "include": {
-          "description": "Glob limiting which files are searched, e.g. '*.py'. Applied recursively, like the unfiltered search.",
-          "minLength": 1,
-          "type": "string"
-        },
-        "path": {
-          "description": "Directory to search under (default the workspace root).",
-          "minLength": 1,
-          "type": "string"
-        },
-        "pattern": {
-          "description": "Regular expression.",
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "pattern"
-      ]
-    }
-  },
-  {
-    "description": "Copy one file from the attached project folder into this session for Python/R analysis, preserving source bytes and recording SHA-256 provenance. source_path is project-relative; path defaults to project-inputs/<source_path>. Never changes the source.",
-    "name": "project_import_file",
-    "parameters": {
-      "properties": {
-        "max_bytes": {
-          "description": "Copy budget in bytes; defaults to 256 MiB, maximum 1 GiB.",
-          "maximum": 1073741824,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "path": {
-          "description": "Destination relative to the session workspace.",
-          "minLength": 1,
-          "type": "string"
-        },
-        "source_path": {
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "source_path"
-      ]
-    }
-  },
-  {
     "description": "List the prebuilt runtime environments (optionally check package coverage).",
     "name": "env_list",
     "parameters": {
@@ -475,17 +361,8 @@
         },
         "database": {
           "enum": [
-            "zenodo",
-            "uniprot",
-            "pdb",
-            "ensembl",
-            "chembl",
-            "pubchem",
             "arxiv",
             "openalex",
-            "string",
-            "bindingdb",
-            "clinvar",
             "pubmed",
             "clinicaltrials"
           ],
@@ -494,40 +371,6 @@
         "filters": {
           "additionalProperties": false,
           "properties": {
-            "affinity_type": {
-              "enum": [
-                "Ki",
-                "IC50",
-                "Kd",
-                "EC50"
-              ],
-              "type": "string"
-            },
-            "cutoff": {
-              "description": "BindingDB affinity cutoff in nM; must be strictly positive and finite (default 100).",
-              "minimum": 0,
-              "type": "number"
-            },
-            "network_type": {
-              "enum": [
-                "functional",
-                "physical"
-              ],
-              "type": "string"
-            },
-            "organism_id": {
-              "maxLength": 30,
-              "type": "string"
-            },
-            "required_score": {
-              "maximum": 1000,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "species": {
-              "maxLength": 80,
-              "type": "string"
-            },
             "work_type": {
               "maxLength": 50,
               "type": "string"
@@ -564,55 +407,6 @@
       "required": [
         "database",
         "query"
-      ]
-    }
-  },
-  {
-    "description": "Import one explicitly selected open Zenodo dataset file as an immutable Artifact before analysis. Supply its exact record ID, file key, declared size and checksum from science_search, a workspace path and byte budget. Refreshes the declaration and verifies the bytes. Web native actions only.",
-    "name": "science_import_dataset",
-    "parameters": {
-      "properties": {
-        "expected_checksum": {
-          "description": "Source-declared md5:<32 hex> or sha256:<64 hex>.",
-          "maxLength": 71,
-          "minLength": 36,
-          "type": "string"
-        },
-        "expected_size": {
-          "minimum": 0,
-          "type": "integer"
-        },
-        "file_key": {
-          "maxLength": 512,
-          "minLength": 1,
-          "type": "string"
-        },
-        "max_bytes": {
-          "minimum": 0,
-          "type": "integer"
-        },
-        "path": {
-          "minLength": 1,
-          "type": "string"
-        },
-        "record_id": {
-          "maxLength": 20,
-          "minLength": 1,
-          "type": "string"
-        },
-        "timeout": {
-          "maximum": 120,
-          "minimum": 1,
-          "type": "number"
-        }
-      },
-      "required": [
-        "record_id",
-        "file_key",
-        "expected_size",
-        "expected_checksum",
-        "path",
-        "max_bytes"
       ]
     }
   },
@@ -2062,6 +1856,117 @@
       "required": [
         "name",
         "scope"
+      ]
+    }
+  },
+  {
+    "description": "查看当前医生可见的主动科研建议、工单和 Attention",
+    "name": "proactive_status",
+    "parameters": {
+      "properties": {
+        "cursor": {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "root_frame_id": {
+          "maxLength": 80,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "ended",
+            "waiting",
+            "attention",
+            "suggested"
+          ],
+          "type": "string"
+        },
+        "ticket_id": {
+          "maxLength": 80,
+          "type": "string"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "description": "接受一条主动科研建议并确认其 Mandate，创建科研工单",
+    "name": "proactive_accept",
+    "parameters": {
+      "properties": {
+        "decision_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "expected_policy_version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "expected_trigger_sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "type": "string"
+        },
+        "idempotency_key": {
+          "maxLength": 128,
+          "minLength": 8,
+          "type": "string"
+        },
+        "mandate_ack": {
+          "enum": [
+            true
+          ],
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "decision_id",
+        "expected_policy_version",
+        "expected_trigger_sha256",
+        "mandate_ack",
+        "idempotency_key"
+      ]
+    }
+  },
+  {
+    "description": "停止一个当前医生有权控制的主动科研工单",
+    "name": "proactive_stop",
+    "parameters": {
+      "properties": {
+        "expected_revision": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "idempotency_key": {
+          "maxLength": 128,
+          "minLength": 8,
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "ticket_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id",
+        "expected_revision",
+        "reason",
+        "idempotency_key"
       ]
     }
   }

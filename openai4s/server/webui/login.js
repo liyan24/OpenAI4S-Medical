@@ -1,4 +1,4 @@
-/* Team-mode login page (docs/team-server-plan.md M1-9).
+/* Team-mode login page.
  * External file rather than inline: the shared CSP authorizes only same-origin
  * scripts, so an inline <script> here would be blocked. */
 (function () {

@@ -59,7 +59,7 @@ class ListSkillsTool(Tool):
         # in the system prompt. Listing its members as peers of `alphafold2`
         # was what forced the truncation ceiling up in the first place: the
         # catalog the rest of the system treats as ~41 curated recipes is not
-        # the same object as a pinned 561-recipe import.
+        # the same object as a pinned collection import.
         spec = arguments if isinstance(arguments, dict) else {}
         rows = runtime.invoke(self.host_method)
         wanted = str(spec.get("collection") or "").strip()

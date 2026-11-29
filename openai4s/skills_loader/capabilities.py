@@ -13,9 +13,9 @@ existing user grant, ``check_url()``, ``domain_allowed()``, and per-redirect
 checks. Built-in ``raw_required`` is fail-closed this version, including when
 ``OPENAI4S_KERNEL_ALLOW_RAW_NETWORK`` is set.
 
-Pinned third-party collections (``skills/bioskills/``) are not edited. Their
-explicit mode comes from ``bundled_network_inventory.json`` on this package
-and is tagged ``legacy`` so a later upstream field cannot grant access.
+Pinned third-party collections are not edited. Their explicit mode comes from
+``bundled_network_inventory.json`` on this package and is tagged ``legacy`` so
+a later upstream field cannot grant access.
 """
 
 from __future__ import annotations

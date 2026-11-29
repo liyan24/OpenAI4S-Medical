@@ -711,8 +711,8 @@ def _arm_sigint() -> bool:
     """Arm the cell's handler. False means this cell cannot be interrupted.
 
     The failure is not hypothetical for every caller: `signal.signal` refuses
-    off the main thread, which is where the Jupyter adapter and in-process
-    callers of `_run_cell` may be. It used to return silently, so the cell ran
+    off the main thread, which is where in-process callers of `_run_cell` may
+    be. It used to return silently, so the cell ran
     under the *previous* cell's swallow handler with `_sigint_delivered`
     already cleared -- every stop discarded, and the response frame reporting
     `interrupted: False` as though none had been asked for. A cell nobody can
@@ -831,11 +831,6 @@ def _install_host(ns: dict, *, mode: str) -> None:
         # that failure is visible rather than silently running a diminished
         # kernel.
         #
-        # Scoped to the remote case because absence is a real contract
-        # elsewhere: the Jupyter bridge deliberately exposes no `host` (it is
-        # not a second outer loop), and `'host' in globals()` being False is
-        # what its tests assert. Installing a raising stand-in there would
-        # turn a documented absence into a present-but-broken name.
         if (os.environ.get(_CONNECT_ENV) or "").strip():
             detail = (
                 f"the host SDK could not be imported in this worker ({e}). "
@@ -1048,14 +1043,10 @@ def _run_cell(
     # instruction of user code below.
     _arm_sigint()
 
-    # The optional Jupyter adapter is a standalone language kernel, not a
-    # second Agent/Host control plane.  Its public contract promises no Host
-    # RPC or Gateway provenance capture, so do not install either facade in
-    # that mode.  Other modes keep the long-standing lazy installation.
     # Protocol workers receive the startup-captured value from ``main``.
     # Direct in-process callers retain the historical environment fallback.
     mode = kernel_mode or os.environ.get("OPENAI4S_KERNEL_MODE", "repl")
-    if mode != "jupyter" and "host" not in _NS:
+    if "host" not in _NS:
         _install_host(_NS, mode=mode)
 
     # tell the provenance layer which cell any lineage writes belong to
@@ -1704,10 +1695,7 @@ def main() -> None:
     # Kernel mode is process identity established by the manager at spawn.
     # Capture both it and the runner object in this driver frame. This keeps
     # ordinary cell mutations of ``os.environ`` and ``__main__`` globals from
-    # changing how a later protocol request is admitted. The manager's absent
-    # dispatcher remains the independent authority that rejects Jupyter Host
-    # RPC even if arbitrary in-process Python tampers with implementation
-    # details beyond this namespace-isolation contract.
+    # changing how a later protocol request is admitted.
     kernel_mode = os.environ.get("OPENAI4S_KERNEL_MODE", "repl")
     run_cell = partial(_run_cell, kernel_mode=kernel_mode)
     while True:

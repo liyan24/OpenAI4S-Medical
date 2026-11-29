@@ -8,7 +8,7 @@ const drawn = (name: string) =>
 
 const SHAPE = /<(path|circle|rect|line|polyline)\b/;
 
-// Every name the modal, its rows and the Volcengine panel paint.
+// Every name the modal and its rows paint.
 const USED = [
   "x", "pencil", "trash-2", "message-square", "clock", "check",
   "alert-triangle", "terminal", "globe", "link", "lock", "refresh",

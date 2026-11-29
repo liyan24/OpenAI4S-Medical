@@ -108,6 +108,42 @@ services:
       OPENAI4S_SECRET_HIS_PG_PASSWORD: "${HIS_PG_PASSWORD:-}"
       OPENAI4S_SECRET_NEO4J_PASSWORD: "${HIS_NEO4J_PASSWORD:-}"
 
+      # --- OpenHisAI4S feature posture -----------------------------------------
+      # The deployment is database/knowledge-graph driven: HIS (Postgres +
+      # SQLite fallback) and the TCM Neo4j graph are the only data inputs, and
+      # results leave as versioned artifacts. Everything unrelated is off.
+      # Telemetry is hard-vetoed; no consent record is ever created here.
+      OPENAI4S_TELEMETRY: "0"
+      # Team server / team file area stay dormant (defaults, pinned explicitly).
+      OPENAI4S_TEAM_MODE: "0"
+      OPENAI4S_DATA_ROOTS: ""
+      # Structural-biology and phylogenetics conda envs are hidden from the
+      # kernel env picker; only the general python/R science envs are offered.
+      OPENAI4S_ENV_HIDE: "struct,phylo"
+      # Enables the Stage-10 literature connectors (PubMed, ClinicalTrials).
+      # tcm-paper-writer calls PubMed first, so this must stay on.
+      OPENAI4S_STAGE10_SCIENTIFIC_CONNECTORS: "1"
+      # Proactive research work orders (P0): doctor-request tickets only, in
+      # manual mode — every Ticket is accepted by a person before it executes,
+      # and no timed Source or auto-accept rule is enabled. "operator" is the
+      # CLI principal and "local-user" is the single-user Web principal; both
+      # are allowed to dispatch work. Tighten to real doctor ids in team mode.
+      OPENAI4S_PROACTIVE_ENABLED: "1"
+      OPENAI4S_PROACTIVE_MODE: "auto"
+      OPENAI4S_PROACTIVE_DOCTOR_REQUEST: "1"
+      OPENAI4S_PROACTIVE_AUTHORIZED_DOCTORS: "operator,local-user"
+      # Scheduled sources: HIS visit increments and data-quality rules. Auto
+      # acceptance is limited to the aggregate-report rule activated via
+      # PUT /proactive/policies; everything else stays shadow/manual.
+      OPENAI4S_PROACTIVE_HIS_INCREMENT: "1"
+      OPENAI4S_PROACTIVE_DATA_QUALITY: "1"
+      OPENAI4S_PROACTIVE_LITERATURE: "0"
+      # Non-secret source configuration (passwords still go through the broker).
+      OPENAI4S_PROACTIVE_SOURCES_JSON: '{"his_increment":{"allowed_dept_ids":["011","013"],"allowed_projects":["default"],"allowed_strengths":["inferred"],"allow_sqlite_fallback":false,"mode":"auto"},"data_quality":{"allowed_projects":["default"]}}'
+      # Reasoning models (k3-*) spend most of the budget before the JSON;
+      # 512 tokens produced an empty assessment body.
+      OPENAI4S_PROACTIVE_ASSESSMENT_MAX_TOKENS: "2048"
+
       # --- kernel isolation ---------------------------------------------------
       # Left at the default `auto` on purpose. An unprivileged container cannot
       # give bubblewrap the namespaces it needs, so the daemon will print
