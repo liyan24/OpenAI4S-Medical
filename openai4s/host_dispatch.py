@@ -2231,11 +2231,27 @@ class HostDispatcher:
             # nested/delegated dispatchers too. Headless runs (no UI channel)
             # pass through. Deny returns the single-key {"error": …} soft-fail
             # shape so the model sees a RuntimeError it can recover from.
+            dependency_capability_allowed = False
+            if method == "materialise_artifact" and child_decision != "ask":
+                from openai4s.routing.dependency_capability import capability_allows
+
+                dependency_capability_allowed = capability_allows(
+                    method,
+                    args,
+                    self.frame_id,
+                    str(
+                        self.store.resolve_frame_scope(self.frame_id).get("project_id")
+                        or ""
+                    ),
+                )
             requires_approval = (
-                control_tool.requires_approval
-                if control_tool is not None
-                else method in GATEABLE_TOOLS
-            ) or child_decision == "ask"
+                (
+                    control_tool.requires_approval
+                    if control_tool is not None
+                    else method in GATEABLE_TOOLS
+                )
+                or child_decision == "ask"
+            ) and not dependency_capability_allowed
             secret_target = (
                 control_tool.secret_path(args[0] if args else {})
                 if control_tool is not None

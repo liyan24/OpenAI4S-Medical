@@ -7,6 +7,7 @@ import {
   readRoutingExamples,
   readRoutingGraph,
   runRouting,
+  savePlannerConfig,
   saveRoutingModelDescription,
 } from "./routing";
 
@@ -16,6 +17,9 @@ const CATALOG = {
     provider: "openai_responses",
     description: "Long-form research synthesis",
     strengths: ["literature review", "reasoning"],
+    category: "text",
+    available: true,
+    capabilities: ["text_generation", "planner"],
   }],
   specialists: [{
     id: "rws-expert",
@@ -24,6 +28,11 @@ const CATALOG = {
     description: "Real-world study analysis",
     capabilities: ["cohort comparison", "statistics"],
   }],
+  skills: [{ name: "tcm-rws-stats", description: "RWS statistics", enabled: true, ready: true }],
+  planner_config: {
+    models: { "gpt-research": { capabilities: ["text_generation", "planner"] } },
+    experts: {},
+  },
 };
 
 const GRAPH = {
@@ -63,6 +72,15 @@ describe("routing API fixtures", () => {
     );
   });
 
+  it("saves validated planner bindings", async () => {
+    fetchMock.mockResolvedValue(response(CATALOG));
+    await expect(savePlannerConfig(CATALOG.planner_config)).resolves.toEqual(CATALOG);
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/routing/config", expect.objectContaining({
+      method: "PUT",
+      body: JSON.stringify(CATALOG.planner_config),
+    }));
+  });
+
   it("reads a frame graph and three example graphs", async () => {
     const examples = { examples: [
       { id: "one", name: "One", request: "first", graph: GRAPH },
@@ -86,6 +104,47 @@ describe("routing API fixtures", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/routing/run",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ request: "analyze this cohort" }) }),
+    );
+  });
+});
+
+
+describe("DAG routing fields", () => {
+  it("keeps graph status and per-Artifact Skill lists", () => {
+    const graph = readRoutingGraph({
+      frame_id: "frame-dag",
+      status: "running",
+      nodes: [{
+        id: "artifact-paper",
+        kind: "artifact",
+        status: "done",
+        label: "paper.docx",
+        skill_name: ["paper-narrative", "figure-style"],
+      }],
+      edges: [],
+    });
+    expect(graph.status).toBe("running");
+    expect(graph.nodes[0]!.skill_name).toEqual(["paper-narrative", "figure-style"]);
+  });
+});
+
+
+describe("adaptive execution policy", () => {
+  it("posts the selected policy and reads the executed policy back", async () => {
+    fetchMock.mockResolvedValue(response({
+      frame_id: "frame-adaptive",
+      graph: { ...GRAPH, scheduling: { execution_policy: "adaptive" } },
+    }));
+
+    const result = await runRouting("analyze adaptively", "adaptive");
+
+    expect(result.graph?.execution_policy).toBe("adaptive");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/routing/run",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ request: "analyze adaptively", policy: "adaptive" }),
+      }),
     );
   });
 });

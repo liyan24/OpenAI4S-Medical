@@ -90,7 +90,7 @@ host.save_artifact(plot(frames))             # ……上下文里只留 "<DataFr
 - **🔌 一行切换多供应商** —— `ark`(doubao · glm · kimi · deepseek · minimax)加官方 `chatgpt · claude · gemini`,都由一个 `host.llm` 统一封装;在 UI 里即可切换。
 - **🖥️ 科研工作台** —— 实时流式事件、版本化 Artifact、溯源、Action Timeline，以及**默认只读的 Notebook**。只有显式开启开发标志后，才能对共享 Python/R 内核输入多行代码。
 - **🔐 分层本地执行防护** —— 严格子进程环境 allowlist、持久审批、与 generation 绑定的一次性 `host.bash` capability，以及 macOS Seatbelt/Linux bubblewrap 沙箱适配器；降级与 fail-closed 状态会显式呈现。
-- **🔬 27 个内置 Skill** —— 由 OpenAI4S 筛选维护的中医 HIS/Neo4j 科研、统计、文献、论文写作、图表与远程计算配方。Skill 是**代码配方**，不是 JSON schema。用户自撰的 Skill 只落在数据目录里，无法顶替内置 Skill 的信任等级。
+- **🔬 28 个内置 Skill** —— 由 OpenAI4S 筛选维护的中医 HIS/Neo4j 科研、统计、文献、论文写作、图表与远程计算配方。Skill 是**代码配方**，不是 JSON schema。用户自撰的 Skill 只落在数据目录里，无法顶替内置 Skill 的信任等级。
 - **☁️ BYOC 远程计算** —— 在 provider 已配置且可达时，可通过 `ssh:<alias>` 或内置 **NVIDIA NIM** 集成投送 GPU 作业。通用远程计算仍属 Prototype；`host.fold` 遵守严格的不伪造策略。
 - **🔗 只读会话共享** —— 把一个会话发布成快照，拿到链接的人可以查看并导入自己的本地实例，全程经由**你自己运行**的 relay。守护进程从不监听公网端口，只向外拨号。记忆、权限状态与 Key 一律不外流，残留密钥会让发布 fail closed。→ [Web 共享](docs/webshare.md)
 - **🔎 带来源的科学检索** —— 默认支持 arXiv 与 OpenAlex，Stage 10 开关再加入 PubMed 与 ClinicalTrials.gov。检索到的记录自带来源与时间，但不带取回它的 API Key。
@@ -105,7 +105,7 @@ host.save_artifact(plot(frames))             # ……上下文里只留 "<DataFr
 | 平面 | 已实现 |
 |---|---|
 | **控制与编排** | 基于类的原生 `Tool` · 追加式 Action Ledger · 带持久状态机的 plan/review · 会归档原始切片的上下文压缩 · 可中途叫停的并发子代理委派（fanout 48、depth 4）· 子代理无法自行放宽的 Specialist 白名单 · MCP 连接器 · 跨会话记忆 |
-| **科学执行** | 持久的 Python **与** R 内核 · cell 执行中途的同步 `host` RPC · 对象级数据血缘 · 版本化 Artifact · 按内核 *generation* 记录的环境溯源（绝不借用守护进程的）· 后台执行 · 27 个内置 Skill · 带 ABA 安全看门狗恢复的 FIFO 执行协调器 |
+| **科学执行** | 持久的 Python **与** R 内核 · cell 执行中途的同步 `host` RPC · 对象级数据血缘 · 版本化 Artifact · 按内核 *generation* 记录的环境溯源（绝不借用守护进程的）· 后台执行 · 28 个内置 Skill · 带 ABA 安全看门狗恢复的 FIFO 执行协调器 |
 | **数据与检索** | 规范化文献连接器：arXiv、OpenAlex，以及 Stage 10 的 PubMed、ClinicalTrials.gov，记录自带来源与时间 · OpenAlex 每日金丝雀 · 以 Agent Plan Key 授权的**豆包搜索 Custom 版**作为联网搜索主选 · Tavily 与免密钥搜索作为备用 · 托管的 DataPro 专业数据集检索 |
 | **工作台** | 实时流式 · Action Timeline · 默认只读的 Notebook · 分支 fork/激活/revert · 带明确 Partial/Failed 状态的验证式恢复 · 锁定到所指版本的 `@file` 引用 · 基因组/序列/MSA/LaTeX 渲染器 · Markdown 与 `.ipynb` 导出 |
 | **共享与可移植** | 经由你自己运行的 relay 的只读会话共享 · 隔离的可移植 Session 包 |
@@ -226,7 +226,7 @@ docker compose exec openai4s openai4s url   # 带令牌、可直接打开的 URL
 | [**架构**](docs/architecture.md) | 混合动作路由、Action Ledger、`host` RPC 与惰性内核 |
 | [**后端扩展指南**](docs/backend-extension-guide.md) | 新 Tool、Host service、repository 与 session 行为应归属的位置 |
 | [**模型后端 bring-up**](docs/model-backend-bringup_zh.md) | 本地/远程 GPU 选择、checkpoint staging、真实推理 canary 准入与 connector 可移植性 |
-| [**Skills**](docs/skills.md) | 27 个中医与通用科研内置 Skill + 如何自撰 |
+| [**Skills**](docs/skills.md) | 28 个中医与通用科研内置 Skill + 如何自撰 |
 | [**Skill 开发记录**](docs/skill-development_zh.md) | 我们开发的实证分析 Skill、方法选择、实现与验证记录 |
 | [**研究实验**](experiments/README_zh.md) | 独立保存数据与结果，使用面板预处理 Skill 复现范围明确的 DiD 官方示例 |
 | [**远程计算**](docs/compute.md) | BYOC GPU 作业、`host.fold`、自动预置 |

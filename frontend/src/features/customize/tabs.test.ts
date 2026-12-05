@@ -21,9 +21,10 @@ describe("F-19 tab state machine", () => {
     resetStoreFields();
   });
 
-  it("names exactly the nine visible tabs", () => {
+  it("names exactly the ten visible tabs", () => {
     expect([...CUST_TABS]).toEqual([
       "models",
+      "routing",
       "specialists",
       "skills",
       "connectors",

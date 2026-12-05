@@ -15,6 +15,11 @@
 | [`panel_data_cases.json`](panel_data_cases.json) | 二十二个独立声明预期结果的合成案例，包括 mean／median／KNN 清理、受保护列拒绝、填补窗口排除和孤立尖峰／趋势／断档不应成为事件的情况。不包含私有数据或外部事件查询。 |
 | [`__init__.py`](__init__.py) | 导出 Action routing 评测接口。 |
 | [`action_routing.py`](action_routing.py) | 给确定性路由函数 `route_action` 打分。每条 fixture 是一份录制下来的模型回复，各代表一类任务：原生 Tool batch、Python 或 R Cell、Engine finalization、不能被当成完成信号的普通散文、不支持的 fence，以及两条优先级规则——原生 Tool batch 优先于 fence 里的 Cell，一条回复里也只路由第一个 Cell。报告给出准确率、混淆情况，以及每条 case 的通过与否。 |
+| [`multilayer_routing.py`](multilayer_routing.py) | 固定模型、仅 L1、L1+L2 和完整路由的四组默认离线/在线消融，另可选 `adaptive_shadow` 评估置信度/成本/历史感知的过度分解。离线衡量路由覆盖与 Skill 暴露；显式在线运行增加精确 Artifact 成功率、真实用量/时延、按案例配对 bootstrap 和人工盲评合并。 |
+| [`multilayer_routing_cases.json`](multilayer_routing_cases.json) | 16 个带标签的开发/测试案例，覆盖 OpenHisAI4S 简单与复合科研任务。 |
+| [`multilayer_routing_cases.lock`](multilayer_routing_cases.lock) | 冻结路由案例的 SHA-256 完整性锁；测试集计分还需显式确认。 |
+| [`task_scheduling.py`](task_scheduling.py) | 真实顺序/DAG 执行器对照基准，使用受控耗时、独立会话和依赖物化，衡量墙钟加速与结构性故障检出；不调用在线模型，不声称语义质量。 |
+| [`task_scheduling_cases.json`](task_scheduling_cases.json) | 四个版本化计时 DAG，以及缺失证据和循环依赖两个故障工作负载。 |
 | [`.gitkeep`](.gitkeep) | 把目录留在 git 里，与当前有哪些计分代码无关。 |
 | [`judgment_skills.py`](judgment_skills.py) | 冻结的 Skill 推荐评测（plan §7）。离线打分 B0 词法检索和 B2 词典扩展；B1（主模型改写）、J1（只跑 `suggest` 第一次请求）和 J2（完整 `suggest`）需要 `--live`。报告 top-1 / top-3、错误推荐、无谓推荐、弃权、延迟、token 和 bootstrap 95% 置信区间，并按语言和类别分开。`--split test` 必须带与模板版本一致的 `--frozen-thresholds`。 |
 | [`judgment_skills_cases.json`](judgment_skills_cases.json) | 约 200 条 agent 撰写的中英文 query，带 gold Skill 名，按 `lang × category` 分层、种子 20260920、开发/测试各 50%。仍需人工抽检至少 20%。 |

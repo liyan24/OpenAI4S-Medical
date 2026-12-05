@@ -25,6 +25,10 @@
 | `docker.md` | 双语容器指南：镜像、`compose.yaml`、Kubernetes 清单，以及通配绑定究竟改变了什么。它把容器与内核沙箱之间的取舍说清楚，而不是暗示容器能替代沙箱；写明镜像期望的 `OPENAI4S_SECRET_<SCOPE>_<NAME>` 推导变量名；也列出了今天真实存在的限制——没有 R、不支持 IPv6、没有访问日志。启动日志不含访问令牌；`docker exec … openai4s url` 会打印登录链接。 |
 | `model-backend-bringup.md` | 模型 backend bring-up 与准入指南的英文版。 |
 | `model-backend-bringup_zh.md` | 框架级加速器路由、checkpoint staging、真实推理 canary 准入、connector 可移植性，以及依赖 checkpoint 的模型工具扩展契约。 |
+| `multilayer-routing-evaluation.md` / `multilayer-routing-evaluation_zh.md` | 预注册四组路由消融、在线配对协议、盲评量表、统计规则、运行命令、当前负结果与离线试点解读。 |
+| `multilayer-routing-offline-dev.json` | 路由评测器生成的 8 案例、32 计划离线开发集原始报告；仅属于机制证据，不是在线模型质量证据。 |
+| `ai4s-routing-scheduling-report_zh.md` | 多层门控路由与 DAG 任务分解调度的统一中文研究报告：背景、实现、实验、结果、局限与结论。 |
+| `task-scheduling-offline.json` | 5 次重复的受控调度原始报告，包含墙钟时延、独立会话并行和结构性故障结果。 |
 | `platforms.md` | 代码实际强制执行的平台支持矩阵：macOS 稳定、Linux beta、Windows **拒绝启动**而不是仅仅警告。它点名尚未满足的门槛（Developer ID 签名与公证，这也是 v0.3.0 不发布 DMG 的原因）而不是暗示已经满足，并解释各层级差异的来源——不是代码不同，而是被证明的程度不同。此外还回答了另一个问题：每个平台真正发出去的是什么，以及为什么「有 Windows 下载」和「Windows 平台被拒绝」并不矛盾。 |
 | `release-validation.md` | 发布要过的几道关卡：本地关卡、证据包、被强制的契约、macOS app image、Linux app bundle、Windows 包、可信发布、draft-first 流水线，以及有意留在 CI 之外的外部关卡。它还把 macOS 的签名状态收敛成一个具名取值，由证据而不是由配置算出，并且直说本版本里 `verified` 不可达——不需要任何读者从「没有声明」里去推断一条限制。 |
 | `science-connectors.md` | `science_search` 背后默认的七个公开科学数据库，以及三个由 Stage 10 开关管控的数据源：各自的接口、学科范围，以及归一化后返回的记录字段。另有并列记述的两个火山引擎托管面 —— 豆包搜索 Custom（首选的托管网页搜索，其产品检查刻意不设兜底）和固定的 `volcengine-datapro` MCP Streamable HTTP 专业数据集连接器 —— 二者共用的 Agent Plan Key 都经 SecretBroker 保管，仅在拼装每个出站请求的那一刻才解析出来。 |

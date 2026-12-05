@@ -8,12 +8,12 @@ Committed output of `frontend/` (`npm run build`). The gateway serves this tree 
 
 | File | Responsibility |
 | --- | --- |
-| `CapabilityBadges-Dz0VFxiN.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
-| `en-171mXnqS.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
-| `index-C0VEiqc4.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
-| `index-D3Ny09ZN.css` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `CapabilityBadges-BPK19jDu.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `en-CPoiYRFd.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `index-Caj0hHg0.css` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `index-uleBkoeo.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
 | `mount-3qhvSlgL.css` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
-| `mount-CQKHV64m.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
-| `mount-Cme-iL4G.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `mount-CxmnBI_-.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
 | `mount-D4L_HllS.css` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
-| `zh-tKrDcvzm.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `mount-DKCdIITU.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |
+| `zh-Gu03dc2g.js` | Vite build output. Do not edit by hand; rebuild from `frontend/`. |

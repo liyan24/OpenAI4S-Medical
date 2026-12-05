@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-本目录树共暴露 27 个内置 Skill，面向 PostgreSQL HIS + Neo4j 中医科研助手，并保留通用统计、文献、写作、图表与远程计算工作流。Skill 是代码与运维知识组成的 recipe，而不是 provider 的 JSON Tool。只有被选中的 `SKILL.md` 和可选 `kernel.py` sidecar 才会加载。
+本目录树共暴露 28 个内置 Skill，面向 PostgreSQL HIS + Neo4j 中医科研助手，并保留通用统计、文献、写作、图表与远程计算工作流。Skill 是代码与运维知识组成的 recipe，而不是 provider 的 JSON Tool。只有被选中的 `SKILL.md` 和可选 `kernel.py` sidecar 才会加载。
 
 ## 安装
 
@@ -22,6 +22,7 @@ npx github:PKU-YuanGroup/OpenAI4S install tcm-his-schema tcm-graph-queries --dir
 | [`audit-dataset/`](audit-dataset/) | 检查表格数据的 schema 漂移、缺失、重复、类别不平衡与实体泄漏。 |
 | [`did-analysis/`](did-analysis/) | 经审计的双重差分、事件研究、安慰剂检验与有界分批设计。 |
 | [`evaluate-model/`](evaluate-model/) | 留出集分类/回归评估与确定性 bootstrap 区间。 |
+| [`evidence-constrained-writing/`](evidence-constrained-writing/) | 建立分析清单与证据声明，核验论文数值/媒体，并最多进行两轮定点修复。 |
 | [`evidence-walkthrough/`](evidence-walkthrough/) | 端到端科研参考流程，产出版本化 Artifact 与可导出证据包。 |
 | [`example_stats/`](example_stats/) | 纯标准库描述统计，也是用户自撰 Skill 的示例。 |
 | [`figure-composer/`](figure-composer/) | 组合并审查出版级多面板图。 |

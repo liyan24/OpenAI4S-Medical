@@ -2302,6 +2302,18 @@
         404
       ]
     },
+    "/routing/config": {
+      "content_types": [
+        "application/json"
+      ],
+      "kinds": [
+        "json"
+      ],
+      "statuses": [
+        200,
+        404
+      ]
+    },
     "/routing/examples": {
       "content_types": [
         "application/json"

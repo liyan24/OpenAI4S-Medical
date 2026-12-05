@@ -5879,6 +5879,39 @@
         "type": "object"
       }
     },
+    "DELETE /routing/config [error]": {
+      "schema": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "error",
+          "method",
+          "path",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
     "DELETE /routing/examples [error]": {
       "schema": {
         "properties": {
@@ -20604,8 +20637,17 @@
                 "available": {
                   "type": "boolean"
                 },
+                "capabilities": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "category": {
                   "type": "string"
+                },
+                "cost_weight": {
+                  "type": "number"
                 },
                 "description": {
                   "type": "string"
@@ -20619,8 +20661,14 @@
                 "id": {
                   "type": "string"
                 },
+                "latency_weight": {
+                  "type": "number"
+                },
                 "provider": {
                   "type": "string"
+                },
+                "quality_prior": {
+                  "type": "number"
                 },
                 "strengths": {
                   "items": {
@@ -20631,12 +20679,192 @@
               },
               "required": [
                 "available",
+                "capabilities",
                 "category",
+                "cost_weight",
                 "description",
                 "discovered_env_names",
                 "id",
+                "latency_weight",
                 "provider",
+                "quality_prior",
                 "strengths"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "planner_config": {
+            "properties": {
+              "experts": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "models": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "skills": {
+            "items": {
+              "properties": {
+                "capabilities": {
+                  "properties": {
+                    "network": {
+                      "properties": {
+                        "declaration": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "domains": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "explicit": {
+                          "type": "boolean"
+                        },
+                        "mode": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "ui": {
+                          "properties": {
+                            "label_en": {
+                              "type": "string"
+                            },
+                            "label_zh": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "label_en",
+                            "label_zh",
+                            "state"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "declaration",
+                        "digest",
+                        "domains",
+                        "explicit",
+                        "mode",
+                        "source",
+                        "ui"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "network"
+                  ],
+                  "type": "object"
+                },
+                "collection": {
+                  "type": "null"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "distribution_scope": {
+                  "type": "string"
+                },
+                "document_sha256": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "has_kernel": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "readiness": {
+                  "properties": {
+                    "blocked_on": {
+                      "type": "array"
+                    },
+                    "checked_locally": {
+                      "type": "boolean"
+                    },
+                    "missing": {
+                      "type": "array"
+                    },
+                    "probed": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "unverifiable": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "blocked_on",
+                    "checked_locally",
+                    "missing",
+                    "probed",
+                    "ready",
+                    "state",
+                    "unverifiable"
+                  ],
+                  "type": "object"
+                },
+                "ready": {
+                  "type": "boolean"
+                },
+                "requirements": {
+                  "type": "array"
+                },
+                "sidecar_sha256": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "capabilities",
+                "collection",
+                "description",
+                "distribution_scope",
+                "document_sha256",
+                "enabled",
+                "has_kernel",
+                "name",
+                "origin",
+                "readiness",
+                "ready",
+                "requirements",
+                "sidecar_sha256",
+                "version"
               ],
               "type": "object"
             },
@@ -20691,12 +20919,47 @@
           "default_model",
           "experts",
           "models",
+          "planner_config",
+          "skills",
           "specialists"
         ],
         "type": "object"
       }
     },
     "GET /routing/catalog/models/(.+) [error]": {
+      "schema": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "error",
+          "method",
+          "path",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
+    "GET /routing/config [error]": {
       "schema": {
         "properties": {
           "code": {
@@ -20765,14 +21028,41 @@
                     "nodes": {
                       "items": {
                         "properties": {
+                          "action_type": {
+                            "type": "string"
+                          },
+                          "artifact_ref": {
+                            "type": "null"
+                          },
                           "artifact_url": {
                             "type": "null"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          },
+                          "content_type": {
+                            "type": "null"
+                          },
+                          "depends_on": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           },
                           "detail": {
                             "type": "string"
                           },
+                          "execution_channel": {
+                            "type": "string"
+                          },
+                          "expected_artifacts": {
+                            "type": "array"
+                          },
                           "expert_id": {
                             "type": "string"
+                          },
+                          "filename": {
+                            "type": "null"
                           },
                           "id": {
                             "type": "string"
@@ -20786,11 +21076,29 @@
                           "model_id": {
                             "type": "string"
                           },
-                          "skill_name": {
+                          "objective": {
                             "type": "string"
+                          },
+                          "skill_name": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": [
+                              "array",
+                              "string"
+                            ]
                           },
                           "status": {
                             "type": "string"
+                          },
+                          "step_id": {
+                            "type": "string"
+                          },
+                          "step_index": {
+                            "type": "integer"
+                          },
+                          "version_id": {
+                            "type": "null"
                           }
                         },
                         "required": [
@@ -20817,10 +21125,16 @@
                             "l1": {
                               "properties": {
                                 "auxiliary_categories": {
+                                  "items": {
+                                    "type": "string"
+                                  },
                                   "type": "array"
                                 },
                                 "category": {
                                   "type": "string"
+                                },
+                                "composite_intent": {
+                                  "type": "boolean"
                                 },
                                 "gate": {
                                   "type": "string"
@@ -20881,6 +21195,7 @@
                               "required": [
                                 "auxiliary_categories",
                                 "category",
+                                "composite_intent",
                                 "gate",
                                 "llm_called",
                                 "matches",
@@ -20892,19 +21207,149 @@
                             "l2": {
                               "properties": {
                                 "auxiliary": {
+                                  "items": {
+                                    "type": "string"
+                                  },
                                   "type": "array"
                                 },
                                 "gate": {
                                   "type": "string"
                                 },
+                                "planning": {
+                                  "properties": {
+                                    "gate": {
+                                      "type": "string"
+                                    },
+                                    "llm_called": {
+                                      "type": "boolean"
+                                    },
+                                    "method": {
+                                      "type": "string"
+                                    },
+                                    "model": {
+                                      "type": "string"
+                                    },
+                                    "rejected": {
+                                      "type": "array"
+                                    }
+                                  },
+                                  "required": [
+                                    "gate",
+                                    "llm_called",
+                                    "method",
+                                    "model",
+                                    "rejected"
+                                  ],
+                                  "type": "object"
+                                },
                                 "primary": {
                                   "type": "string"
+                                },
+                                "scheduling": {
+                                  "properties": {
+                                    "critical_path_steps": {
+                                      "type": "integer"
+                                    },
+                                    "max_parallel_width": {
+                                      "type": "integer"
+                                    },
+                                    "mode": {
+                                      "type": "string"
+                                    },
+                                    "steps": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "critical_path_steps",
+                                    "max_parallel_width",
+                                    "mode",
+                                    "steps"
+                                  ],
+                                  "type": "object"
+                                },
+                                "steps": {
+                                  "items": {
+                                    "properties": {
+                                      "action_type": {
+                                        "type": "string"
+                                      },
+                                      "attempt": {
+                                        "type": "integer"
+                                      },
+                                      "depends_on": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "depth": {
+                                        "type": "integer"
+                                      },
+                                      "execution_channel": {
+                                        "type": "string"
+                                      },
+                                      "expected_artifacts": {
+                                        "type": "array"
+                                      },
+                                      "expert": {
+                                        "type": "string"
+                                      },
+                                      "model": {
+                                        "type": "string"
+                                      },
+                                      "objective": {
+                                        "type": "string"
+                                      },
+                                      "role": {
+                                        "type": "string"
+                                      },
+                                      "routing_reason": {
+                                        "type": "string"
+                                      },
+                                      "skill_names": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "step_id": {
+                                        "type": "string"
+                                      },
+                                      "supporting_model_ids": {
+                                        "type": "array"
+                                      },
+                                      "title": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "action_type",
+                                      "attempt",
+                                      "depends_on",
+                                      "depth",
+                                      "execution_channel",
+                                      "expected_artifacts",
+                                      "expert",
+                                      "model",
+                                      "objective",
+                                      "role",
+                                      "routing_reason",
+                                      "skill_names",
+                                      "step_id",
+                                      "supporting_model_ids",
+                                      "title"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
                                 }
                               },
                               "required": [
                                 "auxiliary",
                                 "gate",
-                                "primary"
+                                "primary",
+                                "steps"
                               ],
                               "type": "object"
                             },
@@ -20916,6 +21361,15 @@
                                       "items": {
                                         "type": "string"
                                       },
+                                      "type": "array"
+                                    },
+                                    "evidence-steward": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "logic-validator": {
                                       "type": "array"
                                     },
                                     "paper-writer": {
@@ -20933,6 +21387,21 @@
                                   },
                                   "required": [],
                                   "type": "object"
+                                },
+                                "by_step": {
+                                  "items": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "type": "array"
+                                },
+                                "common_skills": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
                                 },
                                 "gate": {
                                   "type": "string"
@@ -20952,6 +21421,8 @@
                               },
                               "required": [
                                 "by_expert",
+                                "by_step",
+                                "common_skills",
                                 "gate",
                                 "main_agent_unrestricted",
                                 "skill_names",
@@ -20982,13 +21453,40 @@
                         "steps": {
                           "items": {
                             "properties": {
+                              "action_type": {
+                                "type": "string"
+                              },
+                              "attempt": {
+                                "type": "integer"
+                              },
+                              "depends_on": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "depth": {
+                                "type": "integer"
+                              },
+                              "execution_channel": {
+                                "type": "string"
+                              },
+                              "expected_artifacts": {
+                                "type": "array"
+                              },
                               "expert": {
                                 "type": "string"
                               },
                               "model": {
                                 "type": "string"
                               },
+                              "objective": {
+                                "type": "string"
+                              },
                               "role": {
+                                "type": "string"
+                              },
+                              "routing_reason": {
                                 "type": "string"
                               },
                               "skill_names": {
@@ -20997,16 +21495,32 @@
                                 },
                                 "type": "array"
                               },
+                              "step_id": {
+                                "type": "string"
+                              },
                               "supporting_model_ids": {
                                 "type": "array"
+                              },
+                              "title": {
+                                "type": "string"
                               }
                             },
                             "required": [
+                              "action_type",
+                              "attempt",
+                              "depends_on",
+                              "depth",
+                              "execution_channel",
+                              "expected_artifacts",
                               "expert",
                               "model",
+                              "objective",
                               "role",
+                              "routing_reason",
                               "skill_names",
-                              "supporting_model_ids"
+                              "step_id",
+                              "supporting_model_ids",
+                              "title"
                             ],
                             "type": "object"
                           },
@@ -21065,10 +21579,16 @@
                         "l1": {
                           "properties": {
                             "auxiliary_categories": {
+                              "items": {
+                                "type": "string"
+                              },
                               "type": "array"
                             },
                             "category": {
                               "type": "string"
+                            },
+                            "composite_intent": {
+                              "type": "boolean"
                             },
                             "gate": {
                               "type": "string"
@@ -21129,6 +21649,7 @@
                           "required": [
                             "auxiliary_categories",
                             "category",
+                            "composite_intent",
                             "gate",
                             "llm_called",
                             "matches",
@@ -21140,19 +21661,149 @@
                         "l2": {
                           "properties": {
                             "auxiliary": {
+                              "items": {
+                                "type": "string"
+                              },
                               "type": "array"
                             },
                             "gate": {
                               "type": "string"
                             },
+                            "planning": {
+                              "properties": {
+                                "gate": {
+                                  "type": "string"
+                                },
+                                "llm_called": {
+                                  "type": "boolean"
+                                },
+                                "method": {
+                                  "type": "string"
+                                },
+                                "model": {
+                                  "type": "string"
+                                },
+                                "rejected": {
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "gate",
+                                "llm_called",
+                                "method",
+                                "model",
+                                "rejected"
+                              ],
+                              "type": "object"
+                            },
                             "primary": {
                               "type": "string"
+                            },
+                            "scheduling": {
+                              "properties": {
+                                "critical_path_steps": {
+                                  "type": "integer"
+                                },
+                                "max_parallel_width": {
+                                  "type": "integer"
+                                },
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "steps": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "critical_path_steps",
+                                "max_parallel_width",
+                                "mode",
+                                "steps"
+                              ],
+                              "type": "object"
+                            },
+                            "steps": {
+                              "items": {
+                                "properties": {
+                                  "action_type": {
+                                    "type": "string"
+                                  },
+                                  "attempt": {
+                                    "type": "integer"
+                                  },
+                                  "depends_on": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "depth": {
+                                    "type": "integer"
+                                  },
+                                  "execution_channel": {
+                                    "type": "string"
+                                  },
+                                  "expected_artifacts": {
+                                    "type": "array"
+                                  },
+                                  "expert": {
+                                    "type": "string"
+                                  },
+                                  "model": {
+                                    "type": "string"
+                                  },
+                                  "objective": {
+                                    "type": "string"
+                                  },
+                                  "role": {
+                                    "type": "string"
+                                  },
+                                  "routing_reason": {
+                                    "type": "string"
+                                  },
+                                  "skill_names": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "step_id": {
+                                    "type": "string"
+                                  },
+                                  "supporting_model_ids": {
+                                    "type": "array"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action_type",
+                                  "attempt",
+                                  "depends_on",
+                                  "depth",
+                                  "execution_channel",
+                                  "expected_artifacts",
+                                  "expert",
+                                  "model",
+                                  "objective",
+                                  "role",
+                                  "routing_reason",
+                                  "skill_names",
+                                  "step_id",
+                                  "supporting_model_ids",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
                             }
                           },
                           "required": [
                             "auxiliary",
                             "gate",
-                            "primary"
+                            "primary",
+                            "steps"
                           ],
                           "type": "object"
                         },
@@ -21164,6 +21815,15 @@
                                   "items": {
                                     "type": "string"
                                   },
+                                  "type": "array"
+                                },
+                                "evidence-steward": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "logic-validator": {
                                   "type": "array"
                                 },
                                 "paper-writer": {
@@ -21181,6 +21841,21 @@
                               },
                               "required": [],
                               "type": "object"
+                            },
+                            "by_step": {
+                              "items": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "type": "array"
+                            },
+                            "common_skills": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "gate": {
                               "type": "string"
@@ -21200,6 +21875,8 @@
                           },
                           "required": [
                             "by_expert",
+                            "by_step",
+                            "common_skills",
                             "gate",
                             "main_agent_unrestricted",
                             "skill_names",
@@ -21230,13 +21907,40 @@
                     "steps": {
                       "items": {
                         "properties": {
+                          "action_type": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          },
+                          "depends_on": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "depth": {
+                            "type": "integer"
+                          },
+                          "execution_channel": {
+                            "type": "string"
+                          },
+                          "expected_artifacts": {
+                            "type": "array"
+                          },
                           "expert": {
                             "type": "string"
                           },
                           "model": {
                             "type": "string"
                           },
+                          "objective": {
+                            "type": "string"
+                          },
                           "role": {
+                            "type": "string"
+                          },
+                          "routing_reason": {
                             "type": "string"
                           },
                           "skill_names": {
@@ -21245,16 +21949,32 @@
                             },
                             "type": "array"
                           },
+                          "step_id": {
+                            "type": "string"
+                          },
                           "supporting_model_ids": {
                             "type": "array"
+                          },
+                          "title": {
+                            "type": "string"
                           }
                         },
                         "required": [
+                          "action_type",
+                          "attempt",
+                          "depends_on",
+                          "depth",
+                          "execution_channel",
+                          "expected_artifacts",
                           "expert",
                           "model",
+                          "objective",
                           "role",
+                          "routing_reason",
                           "skill_names",
-                          "supporting_model_ids"
+                          "step_id",
+                          "supporting_model_ids",
+                          "title"
                         ],
                         "type": "object"
                       },
@@ -30047,6 +30767,39 @@
         "type": "object"
       }
     },
+    "PATCH /routing/config [error]": {
+      "schema": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "error",
+          "method",
+          "path",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
     "PATCH /routing/examples [error]": {
       "schema": {
         "properties": {
@@ -38430,6 +39183,9 @@
           "annotations": {
             "type": "string"
           },
+          "artifacts": {
+            "type": "array"
+          },
           "code": {
             "type": "string"
           },
@@ -38441,6 +39197,610 @@
           },
           "frame_id": {
             "type": "string"
+          },
+          "graph": {
+            "properties": {
+              "created_at": {
+                "type": "integer"
+              },
+              "edges": {
+                "items": {
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "label",
+                    "to"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "frame_id": {
+                "type": "string"
+              },
+              "nodes": {
+                "items": {
+                  "properties": {
+                    "action_type": {
+                      "type": "string"
+                    },
+                    "actual_model": {
+                      "type": "string"
+                    },
+                    "actual_profile_id": {
+                      "type": "string"
+                    },
+                    "actual_profile_revision": {
+                      "type": "integer"
+                    },
+                    "actual_provider": {
+                      "type": "string"
+                    },
+                    "artifact_ref": {
+                      "type": "null"
+                    },
+                    "artifact_url": {
+                      "type": "null"
+                    },
+                    "attempt": {
+                      "type": "integer"
+                    },
+                    "content_type": {
+                      "type": "null"
+                    },
+                    "depends_on": {
+                      "type": "array"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "execution_channel": {
+                      "type": "string"
+                    },
+                    "expected_artifacts": {
+                      "type": "array"
+                    },
+                    "expert_id": {
+                      "type": "string"
+                    },
+                    "filename": {
+                      "type": "null"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "model_id": {
+                      "type": "string"
+                    },
+                    "objective": {
+                      "type": "string"
+                    },
+                    "requested_model": {
+                      "type": "string"
+                    },
+                    "skill_name": {
+                      "type": "array"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "step_id": {
+                      "type": "string"
+                    },
+                    "step_index": {
+                      "type": "integer"
+                    },
+                    "version_id": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "detail",
+                    "id",
+                    "kind",
+                    "label",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "route": {
+                "properties": {
+                  "category": {
+                    "type": "string"
+                  },
+                  "expert": {
+                    "type": "string"
+                  },
+                  "gates_json": {
+                    "properties": {
+                      "l1": {
+                        "properties": {
+                          "action_types": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "gate": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "model": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "action_types",
+                          "category",
+                          "gate",
+                          "method",
+                          "model"
+                        ],
+                        "type": "object"
+                      },
+                      "l2": {
+                        "properties": {
+                          "execution_controller": {
+                            "type": "string"
+                          },
+                          "gate": {
+                            "type": "string"
+                          },
+                          "plan_revision": {
+                            "type": "integer"
+                          },
+                          "planning": {
+                            "properties": {
+                              "deployment": {
+                                "properties": {
+                                  "base_url": {
+                                    "type": "string"
+                                  },
+                                  "model": {
+                                    "type": "string"
+                                  },
+                                  "profile_id": {
+                                    "type": "string"
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "revision": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "base_url",
+                                  "model",
+                                  "profile_id",
+                                  "provider",
+                                  "revision"
+                                ],
+                                "type": "object"
+                              },
+                              "fallback_reason": {
+                                "type": "string"
+                              },
+                              "gate": {
+                                "type": "string"
+                              },
+                              "llm_called": {
+                                "type": "boolean"
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "rejected": {
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "deployment",
+                              "fallback_reason",
+                              "gate",
+                              "llm_called",
+                              "method",
+                              "model",
+                              "rejected"
+                            ],
+                            "type": "object"
+                          },
+                          "primary": {
+                            "type": "string"
+                          },
+                          "scheduling": {
+                            "properties": {
+                              "mode": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "mode",
+                              "requested"
+                            ],
+                            "type": "object"
+                          },
+                          "steps": {
+                            "items": {
+                              "properties": {
+                                "action_type": {
+                                  "type": "string"
+                                },
+                                "attempt": {
+                                  "type": "integer"
+                                },
+                                "depends_on": {
+                                  "type": "array"
+                                },
+                                "depth": {
+                                  "type": "integer"
+                                },
+                                "execution_channel": {
+                                  "type": "string"
+                                },
+                                "expected_artifacts": {
+                                  "type": "array"
+                                },
+                                "expert": {
+                                  "type": "string"
+                                },
+                                "model": {
+                                  "type": "string"
+                                },
+                                "objective": {
+                                  "type": "string"
+                                },
+                                "role": {
+                                  "type": "string"
+                                },
+                                "routing_reason": {
+                                  "type": "string"
+                                },
+                                "skill_names": {
+                                  "type": "array"
+                                },
+                                "step_id": {
+                                  "type": "string"
+                                },
+                                "supporting_model_ids": {
+                                  "type": "array"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "action_type",
+                                "attempt",
+                                "depends_on",
+                                "depth",
+                                "execution_channel",
+                                "expected_artifacts",
+                                "expert",
+                                "model",
+                                "objective",
+                                "role",
+                                "routing_reason",
+                                "skill_names",
+                                "step_id",
+                                "supporting_model_ids",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "execution_controller",
+                          "gate",
+                          "plan_revision",
+                          "planning",
+                          "primary",
+                          "scheduling",
+                          "steps"
+                        ],
+                        "type": "object"
+                      },
+                      "l3": {
+                        "properties": {
+                          "by_step": {
+                            "items": {
+                              "type": "array"
+                            },
+                            "type": "array"
+                          },
+                          "empty_skill_fallback": {
+                            "type": "boolean"
+                          },
+                          "gate": {
+                            "type": "string"
+                          },
+                          "skill_names": {
+                            "type": "array"
+                          },
+                          "whitelist": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "by_step",
+                          "empty_skill_fallback",
+                          "gate",
+                          "skill_names",
+                          "whitelist"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "l1",
+                      "l2",
+                      "l3"
+                    ],
+                    "type": "object"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "rationale": {
+                    "type": "string"
+                  },
+                  "skill_names": {
+                    "type": "array"
+                  },
+                  "steps": {
+                    "items": {
+                      "properties": {
+                        "action_type": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        },
+                        "depends_on": {
+                          "type": "array"
+                        },
+                        "deployment": {
+                          "properties": {
+                            "base_url": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "profile_id": {
+                              "type": "string"
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "revision": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "base_url",
+                            "model",
+                            "profile_id",
+                            "provider",
+                            "revision"
+                          ],
+                          "type": "object"
+                        },
+                        "depth": {
+                          "type": "integer"
+                        },
+                        "execution_channel": {
+                          "type": "string"
+                        },
+                        "expected_artifacts": {
+                          "type": "array"
+                        },
+                        "expert": {
+                          "type": "string"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "objective": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "routing_reason": {
+                          "type": "string"
+                        },
+                        "skill_names": {
+                          "type": "array"
+                        },
+                        "step_id": {
+                          "type": "string"
+                        },
+                        "supporting_model_ids": {
+                          "type": "array"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "action_type",
+                        "attempt",
+                        "depends_on",
+                        "deployment",
+                        "depth",
+                        "execution_channel",
+                        "expected_artifacts",
+                        "expert",
+                        "model",
+                        "objective",
+                        "role",
+                        "routing_reason",
+                        "skill_names",
+                        "step_id",
+                        "supporting_model_ids",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "category",
+                  "expert",
+                  "gates_json",
+                  "model",
+                  "rationale",
+                  "skill_names",
+                  "steps",
+                  "task"
+                ],
+                "type": "object"
+              },
+              "scheduling": {
+                "properties": {
+                  "execution_policy": {
+                    "type": "string"
+                  },
+                  "max_parallel_observed": {
+                    "type": "integer"
+                  },
+                  "mode": {
+                    "type": "string"
+                  },
+                  "plan_revision": {
+                    "type": "integer"
+                  },
+                  "recovery_attempts": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "execution_policy",
+                  "max_parallel_observed",
+                  "mode",
+                  "plan_revision",
+                  "recovery_attempts"
+                ],
+                "type": "object"
+              },
+              "status": {
+                "type": "string"
+              },
+              "statuses": {
+                "properties": {
+                  "artifact:main-agent": {
+                    "type": "string"
+                  },
+                  "expert:main-agent": {
+                    "type": "string"
+                  },
+                  "gate:l1": {
+                    "type": "string"
+                  },
+                  "gate:l2": {
+                    "type": "string"
+                  },
+                  "gate:l3": {
+                    "type": "string"
+                  },
+                  "model:k3": {
+                    "type": "string"
+                  },
+                  "planner:k3": {
+                    "type": "string"
+                  },
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "artifact:main-agent",
+                  "expert:main-agent",
+                  "gate:l1",
+                  "gate:l2",
+                  "gate:l3",
+                  "model:k3",
+                  "planner:k3",
+                  "task"
+                ],
+                "type": "object"
+              },
+              "updated_at": {
+                "type": "integer"
+              },
+              "validation": {
+                "properties": {
+                  "failure_code": {
+                    "type": "string"
+                  },
+                  "failure_message": {
+                    "type": "string"
+                  },
+                  "output_committed": {
+                    "type": "boolean"
+                  },
+                  "recovery_error": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "failure_code",
+                  "failure_message",
+                  "output_committed",
+                  "recovery_error"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "created_at",
+              "edges",
+              "frame_id",
+              "nodes",
+              "route",
+              "scheduling",
+              "status",
+              "statuses",
+              "updated_at",
+              "validation"
+            ],
+            "type": "object"
           },
           "job_id": {
             "type": "string"
@@ -43508,6 +44868,39 @@
       }
     },
     "POST /routing/catalog/models/(.+) [error]": {
+      "schema": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "error",
+          "method",
+          "path",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
+    "POST /routing/config [error]": {
       "schema": {
         "properties": {
           "code": {
@@ -51822,6 +53215,384 @@
           "path",
           "request_id",
           "status"
+        ],
+        "type": "object"
+      }
+    },
+    "PUT /routing/config [ok]": {
+      "schema": {
+        "properties": {
+          "category_experts": {
+            "properties": {
+              "coding": {
+                "type": "string"
+              },
+              "data_analysis": {
+                "type": "string"
+              },
+              "literature": {
+                "type": "string"
+              },
+              "vision": {
+                "type": "string"
+              },
+              "visualization": {
+                "type": "string"
+              },
+              "writing": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "coding",
+              "data_analysis",
+              "literature",
+              "vision",
+              "visualization",
+              "writing"
+            ],
+            "type": "object"
+          },
+          "default_model": {
+            "type": "string"
+          },
+          "experts": {
+            "items": {
+              "properties": {
+                "capabilities": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "model_id": {
+                  "type": "string"
+                },
+                "skill_names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "supporting_model_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "capabilities",
+                "description",
+                "id",
+                "model_id",
+                "skill_names",
+                "supporting_model_ids"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "properties": {
+                "available": {
+                  "type": "boolean"
+                },
+                "capabilities": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "cost_weight": {
+                  "type": "number"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "discovered_env_names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "latency_weight": {
+                  "type": "number"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "quality_prior": {
+                  "type": "number"
+                },
+                "strengths": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "available",
+                "capabilities",
+                "category",
+                "cost_weight",
+                "description",
+                "discovered_env_names",
+                "id",
+                "latency_weight",
+                "provider",
+                "quality_prior",
+                "strengths"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "planner_config": {
+            "properties": {
+              "experts": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "models": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            },
+            "required": [
+              "experts",
+              "models"
+            ],
+            "type": "object"
+          },
+          "skills": {
+            "items": {
+              "properties": {
+                "capabilities": {
+                  "properties": {
+                    "network": {
+                      "properties": {
+                        "declaration": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "domains": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "explicit": {
+                          "type": "boolean"
+                        },
+                        "mode": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "ui": {
+                          "properties": {
+                            "label_en": {
+                              "type": "string"
+                            },
+                            "label_zh": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "label_en",
+                            "label_zh",
+                            "state"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "declaration",
+                        "digest",
+                        "domains",
+                        "explicit",
+                        "mode",
+                        "source",
+                        "ui"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "network"
+                  ],
+                  "type": "object"
+                },
+                "collection": {
+                  "type": "null"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "distribution_scope": {
+                  "type": "string"
+                },
+                "document_sha256": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "has_kernel": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "readiness": {
+                  "properties": {
+                    "blocked_on": {
+                      "type": "array"
+                    },
+                    "checked_locally": {
+                      "type": "boolean"
+                    },
+                    "missing": {
+                      "type": "array"
+                    },
+                    "probed": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "unverifiable": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "blocked_on",
+                    "checked_locally",
+                    "missing",
+                    "probed",
+                    "ready",
+                    "state",
+                    "unverifiable"
+                  ],
+                  "type": "object"
+                },
+                "ready": {
+                  "type": "boolean"
+                },
+                "requirements": {
+                  "type": "array"
+                },
+                "sidecar_sha256": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "capabilities",
+                "collection",
+                "description",
+                "distribution_scope",
+                "document_sha256",
+                "enabled",
+                "has_kernel",
+                "name",
+                "origin",
+                "readiness",
+                "ready",
+                "requirements",
+                "sidecar_sha256",
+                "version"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "specialists": {
+            "items": {
+              "properties": {
+                "capabilities": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "model_id": {
+                  "type": "string"
+                },
+                "skill_names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "supporting_model_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "capabilities",
+                "description",
+                "id",
+                "model_id",
+                "skill_names",
+                "supporting_model_ids"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "category_experts",
+          "default_model",
+          "experts",
+          "models",
+          "planner_config",
+          "skills",
+          "specialists"
         ],
         "type": "object"
       }

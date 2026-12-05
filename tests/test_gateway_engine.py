@@ -2155,7 +2155,9 @@ def test_cancel_blocked_llm_releases_running_state_and_drops_late_output(
     monkeypatch.setattr(runner, "_execute_and_log", unexpected_execute)
 
     try:
-        job = runner.submit_message(frame_id, "default", "Run a slow request")
+        job = runner.submit_message(
+            frame_id, "default", "Run a slow request", routing_policy="direct"
+        )
         # Admission, checkpoint/ledger writes and thread startup precede the
         # provider. Their setup budget is separate from Stop's deadline below.
         assert entered.wait(10), (
@@ -3088,7 +3090,9 @@ def test_queued_turn_refusal_logs_one_line(monkeypatch, tmp_path, capfd):
     monkeypatch.setattr(runner, "run_message", refuse)
     capfd.readouterr()
     try:
-        job = runner.submit_message(frame_id, "default", "hello")
+        job = runner.submit_message(
+            frame_id, "default", "hello", routing_policy="direct"
+        )
         assert job.done.wait(5)
         err = capfd.readouterr().err
         assert "Traceback" not in err, err

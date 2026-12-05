@@ -170,7 +170,9 @@ def test_the_next_send_runs_on_the_chosen_model(api, monkeypatch):
     )
 
     accepted = call(
-        "POST", f"/frames/{frame}/message", {"request": "continue", "wait": False}
+        "POST",
+        f"/frames/{frame}/message",
+        {"request": "continue", "wait": False, "routing_policy": "direct"},
     )
     assert accepted["code"] == 202, accepted
     result = runner._jobs[accepted["body"]["job_id"]].wait_result()

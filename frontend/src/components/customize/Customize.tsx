@@ -30,6 +30,7 @@ import { PermissionsTab } from "./PermissionsTab";
 import { NetworkTab } from "./NetworkTab";
 import { MemoryTab } from "./MemoryTab";
 import { ModelsTab } from "./ModelsTab";
+import { RoutingPlannerTab } from "./RoutingPlannerTab";
 import { NestedEditor } from "./NestedEditor";
 import "./customize.css";
 
@@ -53,6 +54,8 @@ function ActiveTab() {
       return <MemoryTab />;
     case "models":
       return <ModelsTab />;
+    case "routing":
+      return <RoutingPlannerTab />;
   }
 }
 

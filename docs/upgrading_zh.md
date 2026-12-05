@@ -2,7 +2,29 @@
 
 [English](upgrading.md)
 
-已经装了 0.3.0、要升到下一版本的，先读下面几节。数据库仍在 0.2.x 的，下一版本会在一次打开里把它一直迁到 schema 37：到 schema 32 为止的步骤读后面那一节，33 到 37 读下面几节。
+已经装了 0.3.0、要升到下一版本的，先读下面几节。数据库仍在 0.2.x 的，下一版本会在一次打开里把它一直迁到 schema 39：到 schema 32 为止的步骤读后面那一节，33 到 39 读下面几节。
+
+## 从 schema 38 升级到 39
+
+启动前停止守护进程并备份整个数据目录：
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v39
+```
+
+schema **39** 在一个事务中执行 `routing_observations`，新增只追加的生产/shadow 路由决策与结果表，以及按会话和策略评测的索引。观测载荷只保存任务 SHA-256，不保存原始任务文本；新表禁止 Agent SQL 读取。既有会话、路由图、Artifact 和审计数据不变，不重放模型任务。迁移失败回滚到 schema 38；不支持降级。
+
+## 从 schema 37 升级到 38
+
+启动前停止守护进程并备份整个数据目录，包括 Artifact、日志、访问令牌及 SQLite WAL/journal：
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v38
+```
+
+schema **38** 的 `routing_step_sessions` 迁移读取已有路由图中的 `execution_frame_id`，将 DAG 内部子会话标记为 `routing_step`，使其不再出现在普通会话浏览、搜索和项目会话计数中。已有消息、Artifact、血缘和审计记录不删除，也不重放模型任务。迁移在一个事务内完成，失败回滚到 schema 37；不支持降级到上一版本。
 
 ## 从 schema 36 升级到 37
 

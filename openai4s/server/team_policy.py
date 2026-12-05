@@ -211,6 +211,7 @@ def may_use_memory_scope(store: Any, identity: Any, scope: str | None) -> bool:
 INSTANCE_CONFIG_PATHS = frozenset(
     {
         "/config/llm",
+        "/routing/config",
         "/model-profiles",
         "/models/default",
         "/search/config",

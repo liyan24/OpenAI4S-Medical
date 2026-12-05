@@ -196,3 +196,106 @@
 @media (prefers-reduced-motion: reduce) {
   .routing-node.status-running rect { animation: none; }
 }
+
+.routing-policy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--text-400, #6c6a64);
+}
+
+.routing-policy select {
+  border: 1px solid var(--border, #e6dfd8);
+  border-radius: var(--radius, 8px);
+  background: var(--panel, #fff);
+  color: var(--ink, #141413);
+  font: inherit;
+  padding: 6px 9px;
+}
+
+.routing-execution-policy {
+  color: var(--clay, #b75d41);
+  font-weight: 600;
+}
+
+.routing-graph-viewport {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border, #e6dfd8);
+  border-radius: var(--radius, 8px);
+  background: var(--panel, #fff);
+}
+
+.routing-graph-viewport .routing-graph {
+  height: 520px;
+  max-height: 70vh;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.routing-graph-viewport .routing-graph:active { cursor: grabbing; }
+
+.routing-graph-tools {
+  display: flex;
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border, #e6dfd8);
+  border-radius: var(--radius, 8px);
+  background: var(--panel, #fff);
+}
+
+.routing-plan-json { margin: 12px 0; }
+.routing-plan-json summary { cursor: pointer; }
+.routing-plan-json pre {
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: var(--radius, 8px);
+  background: var(--code-bg, var(--panel));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.routing-config h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.routing-capability-options,
+.routing-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.routing-capability,
+.routing-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border: 1px solid var(--border, #e6dfd8);
+  border-radius: var(--radius, 8px);
+  cursor: pointer;
+}
+
+.routing-capability.selected,
+.routing-skill-chip.selected {
+  border-color: var(--accent, var(--clay));
+  color: var(--accent, var(--clay));
+}
+
+.routing-capability input,
+.routing-skill-chip input { margin: 0; }
+.routing-expert-binding .cust-input { box-sizing: border-box; width: 100%; }

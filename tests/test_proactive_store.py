@@ -164,8 +164,8 @@ def _ticket(repo, external_id="request-1"):
 
 
 def test_new_v36_store_has_all_proactive_objects_and_denylist(store):
-    assert SCHEMA_VERSION == 37
-    assert current_version(store._conn) == 37
+    assert SCHEMA_VERSION == 39
+    assert current_version(store._conn) == 39
     tables = {
         row[0]
         for row in store._conn.execute(
@@ -220,7 +220,7 @@ def test_v35_to_v36_upgrade_installs_and_records_schema(tmp_path):
 
     upgraded = Store(path)
     try:
-        assert current_version(upgraded._conn) == 37
+        assert current_version(upgraded._conn) == 39
         tables = {
             row[0]
             for row in upgraded._conn.execute(

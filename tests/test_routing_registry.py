@@ -25,8 +25,11 @@ def test_builtin_catalog_is_complete_and_expert_skills_are_scoped():
     experts = {profile.id: profile for profile in registry.list_experts()}
     assert set(experts) == {
         "cohort-analyst",
+        "evidence-steward",
         "viz-expert",
         "paper-writer",
+        "result-synthesizer",
+        "logic-validator",
         "evidence-retriever",
         "vision-expert",
     }
@@ -36,7 +39,7 @@ def test_builtin_catalog_is_complete_and_expert_skills_are_scoped():
         "tcm-his-schema",
     )
     assert experts["viz-expert"].model_id == IMAGE_MODEL
-    assert experts["paper-writer"].skill_names == ()
+    assert experts["paper-writer"].skill_names == ("evidence-constrained-writing",)
     assert experts["evidence-retriever"].model_id == EMBEDDING_MODEL
     assert experts["evidence-retriever"].supporting_model_ids == (RERANK_MODEL,)
     assert experts["vision-expert"].model_id == IMAGE_MODEL

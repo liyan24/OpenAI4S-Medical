@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import threading
+from contextlib import contextmanager
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from openai4s.tools.base import Tool
@@ -364,6 +365,7 @@ class SessionToolCatalog:
         self._active_groups = {
             str(group["id"]) for group in _GROUPS if bool(group["always"])
         }
+        self._group_scope_depth = 0
         names = [tool.name for tool in self._builtins]
         methods = [tool.host_method for tool in self._builtins]
         if len(set(names)) != len(names) or len(set(methods)) != len(methods):
@@ -396,12 +398,12 @@ class SessionToolCatalog:
         self,
         messages: Sequence[Mapping[str, Any]],
     ) -> tuple[ToolSpec, ...]:
-        """Return a monotonic, task-aware progressive tool projection."""
+        """Return the task-aware projection, or the active fixed group scope."""
 
         text = self._message_text(messages)
         with self._lock:
             for group in _GROUPS:
-                if group["always"]:
+                if group["always"] or self._group_scope_depth:
                     continue
                 if any(keyword in text for keyword in group["keywords"]):
                     self._active_groups.add(str(group["id"]))
@@ -420,6 +422,26 @@ class SessionToolCatalog:
             raise ValueError("unknown tool groups: " + ", ".join(unknown))
         with self._lock:
             self._active_groups.update(group_ids)
+
+    @contextmanager
+    def temporary_active_groups(self, *group_ids: str):
+        unknown = sorted(set(group_ids) - set(_GROUP_BY_ID))
+        if unknown:
+            raise ValueError("unknown tool groups: " + ", ".join(unknown))
+        with self._lock:
+            previous = set(self._active_groups)
+            self._active_groups = {
+                str(group["id"])
+                for group in _GROUPS
+                if group["always"] or group["id"] in group_ids
+            }
+            self._group_scope_depth += 1
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._active_groups = previous
+                self._group_scope_depth -= 1
 
     def group_metadata(self) -> tuple[dict[str, Any], ...]:
         """Stable group metadata for diagnostics and future capability search."""
@@ -499,7 +521,8 @@ class SessionToolCatalog:
                 )
             matches.sort(key=lambda item: (-item[0], str(item[1]["id"])))
             before = set(self._active_groups)
-            self._active_groups.update(str(item[1]["id"]) for item in matches)
+            if not self._group_scope_depth:
+                self._active_groups.update(str(item[1]["id"]) for item in matches)
             active = [
                 str(group["id"])
                 for group in _GROUPS
@@ -523,9 +546,11 @@ class SessionToolCatalog:
         result: dict[str, Any] = {
             "query": normalized,
             "matched_groups": [item[1] for item in matches],
-            "activated_group_ids": [
-                item[1]["id"] for item in matches if item[1]["id"] not in before
-            ],
+            "activated_group_ids": (
+                []
+                if self._group_scope_depth
+                else [item[1]["id"] for item in matches if item[1]["id"] not in before]
+            ),
             "active_group_ids": active,
             "visible_tools": visible_tools,
         }

@@ -8528,6 +8528,35 @@ class SessionRunner:
             ),
         )
 
+    def _should_route_message(
+        self,
+        root_frame_id: str,
+        user_text: str,
+        *,
+        plan: bool,
+        explore: bool,
+        annos: list | None,
+    ) -> bool:
+        if plan or explore or annos or self.store.get_routing_graph(root_frame_id):
+            return False
+        return bool(user_text.strip())
+
+    def _run_routed_message(
+        self,
+        root_frame_id: str,
+        project_id: str,
+        user_text: str,
+        *,
+        policy: str = "production",
+    ) -> dict:
+        from openai4s.server.routing_routes import RoutingRuntime
+
+        runtime = getattr(self, "routing_runtime", None)
+        if runtime is None:
+            runtime = RoutingRuntime(self, store=self.store)
+            self.routing_runtime = runtime
+        return runtime.run_message(user_text, root_frame_id, project_id, policy=policy)
+
     def submit_message(
         self,
         root_frame_id: str,
@@ -8538,6 +8567,7 @@ class SessionRunner:
         annos: list | None = None,
         explore: bool = False,
         task_mode: str | None = None,
+        routing_policy: str = "planner",
         on_admitted: Callable[[MessageJob], None] | None = None,
     ) -> MessageJob:
         """Start a user turn in a background thread.
@@ -8567,6 +8597,12 @@ class SessionRunner:
                 resolve_task_mode(None, explicit=task_mode)
             except ValueError as error:
                 raise GatewayError(400, str(error), "invalid_task_mode") from error
+        if routing_policy not in {"planner", "production", "adaptive", "direct"}:
+            raise GatewayError(
+                400,
+                "routing_policy must be planner, production, adaptive or direct",
+                "invalid_routing_policy",
+            )
 
         text = str(user_text or "")
         if len(text) > MAX_MESSAGE_CHARS:
@@ -8589,6 +8625,13 @@ class SessionRunner:
         #    accepted under P and still in the FIFO was re-resolved from the frame
         #    at dequeue and could run on Q. The client was told 202 under P.
         frozen = self.freeze_model_binding(root_frame_id)
+        route_dag = routing_policy != "direct" and self._should_route_message(
+            root_frame_id,
+            text,
+            plan=plan,
+            explore=explore,
+            annos=annos,
+        )
 
         job = MessageJob(f"job-{uuid.uuid4().hex[:12]}", root_frame_id)
         job.model_profile_id = frozen["model_profile_id"]
@@ -8673,26 +8716,38 @@ class SessionRunner:
                 # lease can.
                 with self.executions.admitted(ticket, cancel_event=st.cancel):
                     try:
-                        result = self.run_message(
-                            root_frame_id,
-                            project_id,
-                            user_text,
-                            model,
-                            plan,
-                            annos,
-                            explore,
-                            # What this item was accepted under, carried from the
-                            # request thread rather than re-read from the frame.
-                            # An item admitted unpinned is frozen unpinned
-                            # too: `("", 0)`, not None. None meant "bind at
-                            # dequeue", so a pin the composer set after the 202
-                            # was adopted by an item accepted before it.
-                            frozen_binding=(
-                                job.model_profile_id,
-                                job.model_profile_revision,
-                            ),
-                            task_mode=task_mode,
-                        )
+                        if route_dag:
+                            result = self._run_routed_message(
+                                root_frame_id,
+                                project_id,
+                                user_text,
+                                policy=routing_policy,
+                            )
+                            if result.get("status") == "failed":
+                                self.executions.mark_failed(
+                                    ticket, reason="the routed DAG failed"
+                                )
+                        else:
+                            result = self.run_message(
+                                root_frame_id,
+                                project_id,
+                                user_text,
+                                model,
+                                plan,
+                                annos,
+                                explore,
+                                # What this item was accepted under, carried from the
+                                # request thread rather than re-read from the frame.
+                                # An item admitted unpinned is frozen unpinned
+                                # too: `("", 0)`, not None. None meant "bind at
+                                # dequeue", so a pin the composer set after the 202
+                                # was adopted by an item accepted before it.
+                                frozen_binding=(
+                                    job.model_profile_id,
+                                    job.model_profile_revision,
+                                ),
+                                task_mode=task_mode,
+                            )
                         result.setdefault("job_id", job.job_id)
                         result.setdefault("execution_id", ticket.execution_id)
                         result.setdefault("owner", ticket.owner.as_dict())
@@ -10538,6 +10593,7 @@ class SessionRunner:
         explore: bool = False,
         frozen_binding: tuple[str, int] | None = None,
         task_mode: str | None = None,
+        routing_observability: bool = False,
     ) -> dict:
         st = self._state(root_frame_id, project_id)
         if frozen_binding:
@@ -11665,6 +11721,16 @@ class SessionRunner:
                 # Plan turns only: whether a draft plan row was stored.
                 **({"plan_captured": bool(st.plan_captured)} if st.plan else {}),
             }
+            if routing_observability:
+                profile_id, profile_revision = st.frozen_model_binding or ("", 0)
+                response.update(
+                    {
+                        "routing_actual_model": str(llm_cfg.model or ""),
+                        "routing_actual_provider": str(llm_cfg.provider or ""),
+                        "routing_model_profile_id": str(profile_id or ""),
+                        "routing_model_profile_revision": int(profile_revision or 0),
+                    }
+                )
         # For direct (non-MessageJob) calls the coordinator completes while the
         # context exits. Keep the historical terminal frame event last; queued
         # MessageJobs still complete their outer ticket immediately afterward.
@@ -17682,6 +17748,7 @@ def make_handler(cfg: Config, hub: WSHub, runner: SessionRunner):
                         annos=annos,
                         explore=bool(b.get("explore")),
                         task_mode=b.get("task_mode"),
+                        routing_policy=b.get("routing_policy", "planner"),
                         on_admitted=_persist_correlation,
                     )
                 except BaseException:
@@ -21244,6 +21311,14 @@ class _GatewayHTTPServer(ThreadingHTTPServer):
                         manager.close()
                 finally:
                     super().server_close()
+
+
+def build_session_runner(cfg: Config | None = None) -> SessionRunner:
+    """Compose an in-process session runner for trusted evaluation harnesses."""
+
+    cfg = cfg or get_config()
+    cfg.ensure_dirs()
+    return SessionRunner(cfg, WSHub(), start_idle_sweeper=False)
 
 
 def build_app_server(cfg: Config | None = None) -> ThreadingHTTPServer:

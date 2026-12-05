@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "parallel-literature",
+      "kind": "timing",
+      "description": "Two independent literature analyses fuse and then undergo validation.",
+      "steps": [
+        {"step_id": "literature-a", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "primary", "depends_on": [], "duration_ms": 120, "artifact": true},
+        {"step_id": "literature-b", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": [], "duration_ms": 120, "artifact": true},
+        {"step_id": "fusion", "expert": "result-synthesizer", "model": "azure/decision-1.1", "role": "fusion", "depends_on": ["literature-a", "literature-b"], "duration_ms": 80, "artifact": true},
+        {"step_id": "validation", "expert": "logic-validator", "model": "azure/decision-1.1", "role": "validation", "depends_on": ["fusion"], "duration_ms": 40, "artifact": true}
+      ]
+    },
+    {
+      "id": "clinical-mixed",
+      "kind": "timing",
+      "description": "Clinical analysis and literature retrieval run independently; visualization depends only on analysis.",
+      "steps": [
+        {"step_id": "analysis", "expert": "cohort-analyst", "model": "k3", "role": "primary", "depends_on": [], "duration_ms": 160, "artifact": true},
+        {"step_id": "literature", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": [], "duration_ms": 120, "artifact": true},
+        {"step_id": "figure", "expert": "viz-expert", "model": "azure/mai-image-2.7-flash", "role": "auxiliary", "depends_on": ["analysis"], "duration_ms": 100, "artifact": true},
+        {"step_id": "paper", "expert": "paper-writer", "model": "deepseek/deepseek-v4.1-flash", "role": "fusion", "depends_on": ["analysis", "literature", "figure"], "duration_ms": 100, "artifact": true},
+        {"step_id": "validation", "expert": "logic-validator", "model": "azure/decision-1.1", "role": "validation", "depends_on": ["paper"], "duration_ms": 40, "artifact": true}
+      ]
+    },
+    {
+      "id": "wide-literature",
+      "kind": "timing",
+      "description": "Four independent literature subtasks exercise the scheduler width cap.",
+      "steps": [
+        {"step_id": "literature-a", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "primary", "depends_on": [], "duration_ms": 100, "artifact": true},
+        {"step_id": "literature-b", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": [], "duration_ms": 100, "artifact": true},
+        {"step_id": "literature-c", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": [], "duration_ms": 100, "artifact": true},
+        {"step_id": "literature-d", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": [], "duration_ms": 100, "artifact": true},
+        {"step_id": "fusion", "expert": "result-synthesizer", "model": "azure/decision-1.1", "role": "fusion", "depends_on": ["literature-a", "literature-b", "literature-c", "literature-d"], "duration_ms": 80, "artifact": true},
+        {"step_id": "validation", "expert": "logic-validator", "model": "azure/decision-1.1", "role": "validation", "depends_on": ["fusion"], "duration_ms": 40, "artifact": true}
+      ]
+    },
+    {
+      "id": "pure-chain",
+      "kind": "timing",
+      "description": "A strictly dependent chain should not claim parallel speedup.",
+      "steps": [
+        {"step_id": "analysis", "expert": "cohort-analyst", "model": "k3", "role": "primary", "depends_on": [], "duration_ms": 120, "artifact": true},
+        {"step_id": "figure", "expert": "viz-expert", "model": "azure/mai-image-2.7-flash", "role": "auxiliary", "depends_on": ["analysis"], "duration_ms": 80, "artifact": true},
+        {"step_id": "paper", "expert": "paper-writer", "model": "deepseek/deepseek-v4.1-flash", "role": "fusion", "depends_on": ["figure"], "duration_ms": 100, "artifact": true},
+        {"step_id": "validation", "expert": "logic-validator", "model": "azure/decision-1.1", "role": "validation", "depends_on": ["paper"], "duration_ms": 40, "artifact": true}
+      ]
+    },
+    {
+      "id": "missing-evidence",
+      "kind": "fault",
+      "description": "A completed step without its required evidence Artifact must not feed fusion.",
+      "steps": [
+        {"step_id": "analysis", "expert": "cohort-analyst", "model": "k3", "role": "primary", "depends_on": [], "duration_ms": 20, "artifact": true},
+        {"step_id": "literature", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": [], "duration_ms": 20, "artifact": false},
+        {"step_id": "fusion", "expert": "result-synthesizer", "model": "azure/decision-1.1", "role": "fusion", "depends_on": ["analysis", "literature"], "duration_ms": 20, "artifact": true},
+        {"step_id": "validation", "expert": "logic-validator", "model": "azure/decision-1.1", "role": "validation", "depends_on": ["fusion"], "duration_ms": 20, "artifact": true}
+      ]
+    },
+    {
+      "id": "cyclic-dependency",
+      "kind": "fault",
+      "description": "A dependency cycle must be refused before any model execution.",
+      "steps": [
+        {"step_id": "a", "expert": "cohort-analyst", "model": "k3", "role": "primary", "depends_on": ["b"], "duration_ms": 20, "artifact": true},
+        {"step_id": "b", "expert": "evidence-retriever", "model": "baai/bge-m3", "role": "auxiliary", "depends_on": ["a"], "duration_ms": 20, "artifact": true}
+      ]
+    }
+  ]
+}

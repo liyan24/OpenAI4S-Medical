@@ -142,7 +142,12 @@ from openai4s.storage.permissions import perm_match as _perm_match
 from openai4s.storage.plans import PlanRepository
 from openai4s.storage.proactive import ProactiveRepository, create_proactive_schema
 from openai4s.storage.recovery import RecoveryJournalRepository
-from openai4s.storage.routing import RoutingGraphRepository, create_routing_schema
+from openai4s.storage.routing import (
+    RoutingGraphRepository,
+    RoutingObservationRepository,
+    create_routing_observability_schema,
+    create_routing_schema,
+)
 from openai4s.storage.session_imports import SessionImportRepository
 from openai4s.storage.settings import SettingsRepository
 from openai4s.storage.shares import SharesRepository
@@ -826,6 +831,7 @@ QUERY_DENYLIST = frozenset(
         "proactive_outbox_receipts",
         "proactive_policy_versions",
         "routing_graphs",
+        "routing_observations",
         # SQLite's own catalogue. The denylist above protects the *contents* of
         # these tables and this one handed back their entire definition:
         # `SELECT sql FROM sqlite_master WHERE name='permission_rules'` returned
@@ -1534,6 +1540,11 @@ class Store:
             self._lock,
             clock_ms=lambda: _now_ms(),
         )
+        self.routing_observations = RoutingObservationRepository(
+            self._conn,
+            self._lock,
+            clock_ms=lambda: _now_ms(),
+        )
         self._load_capability_receipt_overlays()
 
     # --- migration (add columns missing from a pre-existing DB) -----------
@@ -1715,6 +1726,14 @@ class Store:
                     35: ("project_source_folder", self._apply_project_source_folder),
                     36: ("proactive_work_orders", self._apply_proactive_work_orders),
                     37: ("routing_graphs", self._apply_routing_graphs),
+                    38: (
+                        "routing_step_sessions",
+                        self._apply_routing_step_sessions,
+                    ),
+                    39: (
+                        "routing_observations",
+                        self._apply_routing_observations,
+                    ),
                 },
             )
             if report["migrated"]:
@@ -1729,6 +1748,29 @@ class Store:
 
     def _apply_routing_graphs(self, conn: sqlite3.Connection) -> None:
         create_routing_schema(conn)
+
+    def _apply_routing_observations(self, conn: sqlite3.Connection) -> None:
+        create_routing_observability_schema(conn)
+
+    def _apply_routing_step_sessions(self, conn: sqlite3.Connection) -> None:
+        rows = conn.execute("SELECT graph_json FROM routing_graphs").fetchall()
+        internal_ids = set()
+        for row in rows:
+            try:
+                graph = json.loads(row[0])
+            except (TypeError, ValueError):
+                continue
+            for node in graph.get("nodes", ()):
+                if not isinstance(node, dict) or node.get("kind") != "expert":
+                    continue
+                frame_id = str(node.get("execution_frame_id") or "").strip()
+                if frame_id:
+                    internal_ids.add(frame_id)
+        for frame_id in sorted(internal_ids):
+            conn.execute(
+                "UPDATE frames SET kind='routing_step' WHERE frame_id=?",
+                (frame_id,),
+            )
 
     def _apply_project_source_folder(self, conn: sqlite3.Connection) -> None:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(projects)")}
@@ -4207,25 +4249,32 @@ class Store:
         reuse_policy: str = "any",
         reuse_matching_head: bool = False,
     ) -> dict:
-        return self._artifacts.record_cell_artifact(
-            path=path,
-            filename=filename,
-            content_type=content_type,
-            size_bytes=size_bytes,
-            checksum=checksum,
-            producing_cell_id=producing_cell_id,
-            frame_id=frame_id,
-            root_frame_id=root_frame_id,
-            project_id=project_id,
-            env_snapshot_id=env_snapshot_id,
-            snapshot_path=snapshot_path,
-            source=source,
-            input_version_ids=input_version_ids,
-            preserve_filename=preserve_filename,
-            preserve_content_type=preserve_content_type,
-            reuse_policy=reuse_policy,
-            reuse_matching_head=reuse_matching_head,
-        )
+        for attempt in range(4):
+            try:
+                return self._artifacts.record_cell_artifact(
+                    path=path,
+                    filename=filename,
+                    content_type=content_type,
+                    size_bytes=size_bytes,
+                    checksum=checksum,
+                    producing_cell_id=producing_cell_id,
+                    frame_id=frame_id,
+                    root_frame_id=root_frame_id,
+                    project_id=project_id,
+                    env_snapshot_id=env_snapshot_id,
+                    snapshot_path=snapshot_path,
+                    source=source,
+                    input_version_ids=input_version_ids,
+                    preserve_filename=preserve_filename,
+                    preserve_content_type=preserve_content_type,
+                    reuse_policy=reuse_policy,
+                    reuse_matching_head=reuse_matching_head,
+                )
+            except sqlite3.OperationalError as error:
+                if "database is locked" not in str(error).casefold() or attempt == 3:
+                    raise
+                time.sleep(0.05 * (2**attempt))
+        raise AssertionError("unreachable")
 
     def commit_artifact_upload(self, **fields) -> dict:
         """Thin facade for the upload repository's cross-store transaction."""
@@ -4715,6 +4764,42 @@ class Store:
 
     def get_routing_graph(self, frame_id: str) -> dict | None:
         return self.routing.get(frame_id)
+
+    def record_routing_decision(
+        self,
+        frame_id: str,
+        payload: dict,
+        *,
+        step_id: str = "",
+        policy: str = "production",
+    ) -> dict:
+        return self.routing_observations.record(
+            frame_id, "decision", payload, step_id=step_id, policy=policy
+        )
+
+    def record_routing_outcome(
+        self,
+        frame_id: str,
+        payload: dict,
+        *,
+        step_id: str = "",
+        policy: str = "production",
+    ) -> dict:
+        return self.routing_observations.record(
+            frame_id, "outcome", payload, step_id=step_id, policy=policy
+        )
+
+    def list_routing_observations(
+        self,
+        *,
+        frame_id: str = "",
+        kind: str = "",
+        policy: str = "",
+        limit: int = 1000,
+    ) -> list[dict]:
+        return self.routing_observations.list(
+            frame_id=frame_id, kind=kind, policy=policy, limit=limit
+        )
 
     # --- plans (structured plan → approve → auto-execute) ----------------
     def _plan_row(self, row) -> dict:

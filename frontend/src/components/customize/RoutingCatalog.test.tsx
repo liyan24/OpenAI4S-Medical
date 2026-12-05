@@ -75,6 +75,9 @@ describe("routing catalog rendering", () => {
       provider: "openai_responses",
       description: "Research synthesis",
       strengths: ["reasoning"],
+      category: "text",
+      available: true,
+      capabilities: ["text_generation"],
     };
     const render = () => {
       hookCursor = 0;

@@ -1,0 +1,4039 @@
+{
+  "schema_version": 1,
+  "mode": "offline_route",
+  "seed": 20261129,
+  "policies": [
+    "fixed_default",
+    "l1_only",
+    "l1_l2",
+    "multi_layer"
+  ],
+  "case_count": 8,
+  "cases": [
+    {
+      "id": "dev-cohort-zh",
+      "split": "dev",
+      "family": "simple",
+      "task": "构建乳腺科患者队列，执行纳入排除标准并输出 CONSORT 统计结果。",
+      "primary_category": "data_analysis",
+      "expected_experts": [
+        "cohort-analyst"
+      ],
+      "expected_models": [
+        "k3"
+      ],
+      "required_artifacts": [
+        "cohort"
+      ],
+      "relevant_skills": [
+        "tcm-cohort-builder",
+        "tcm-his-schema"
+      ],
+      "notes": "Single-step cohort construction."
+    },
+    {
+      "id": "dev-figure-zh",
+      "split": "dev",
+      "family": "simple",
+      "task": "根据乳腺科统计结果绘制关键药物共现网络图并标注关键节点。",
+      "primary_category": "visualization",
+      "expected_experts": [
+        "viz-expert"
+      ],
+      "expected_models": [
+        "azure/mai-image-2.7-flash"
+      ],
+      "required_artifacts": [
+        "figure"
+      ],
+      "relevant_skills": [
+        "figure-composer",
+        "tcm-prescription-mining"
+      ],
+      "notes": "Single-step scientific visualization."
+    },
+    {
+      "id": "dev-paper-zh",
+      "split": "dev",
+      "family": "simple",
+      "task": "根据已有统计结果撰写一篇 IMRaD 论文并生成 Word 文档。",
+      "primary_category": "writing",
+      "expected_experts": [
+        "paper-writer"
+      ],
+      "expected_models": [
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "required_artifacts": [
+        "manuscript"
+      ],
+      "relevant_skills": [],
+      "notes": "The paper writer deliberately activates no Skill."
+    },
+    {
+      "id": "dev-network-paper-zh",
+      "split": "dev",
+      "family": "composite",
+      "task": "请构建乳腺科用药的共现网络，用社会网络分析找到关键节点和关键边，绘制网络图，并据此撰写一篇 Word 论文。",
+      "primary_category": "data_analysis",
+      "expected_experts": [
+        "cohort-analyst",
+        "viz-expert",
+        "paper-writer"
+      ],
+      "expected_models": [
+        "k3",
+        "azure/mai-image-2.7-flash",
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "required_artifacts": [
+        "analysis",
+        "figure",
+        "manuscript"
+      ],
+      "relevant_skills": [
+        "tcm-cohort-builder",
+        "tcm-his-schema",
+        "figure-composer",
+        "tcm-prescription-mining"
+      ],
+      "notes": "The user-specified three-model network analysis and paper scenario."
+    },
+    {
+      "id": "dev-clustering-paper-zh",
+      "split": "dev",
+      "family": "composite",
+      "task": "通过频次分析、聚类及网络分析观察乳腺科高频药物聚类与症状聚类，绘制科学图表，最终形成 Word 论文。",
+      "primary_category": "data_analysis",
+      "expected_experts": [
+        "cohort-analyst",
+        "viz-expert",
+        "paper-writer"
+      ],
+      "expected_models": [
+        "k3",
+        "azure/mai-image-2.7-flash",
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "required_artifacts": [
+        "analysis",
+        "figure",
+        "manuscript"
+      ],
+      "relevant_skills": [
+        "tcm-cohort-builder",
+        "tcm-his-schema",
+        "figure-composer",
+        "tcm-prescription-mining"
+      ],
+      "notes": "Frequency, clustering, network, visualization, and manuscript chain."
+    },
+    {
+      "id": "dev-transition-report-zh",
+      "split": "dev",
+      "family": "composite",
+      "task": "统计分析多次就诊患者的症候变化、常见转移 Top10 和两步转移路径，并撰写一份 Word 调查报告。",
+      "primary_category": "data_analysis",
+      "expected_experts": [
+        "cohort-analyst",
+        "paper-writer"
+      ],
+      "expected_models": [
+        "k3",
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "required_artifacts": [
+        "analysis",
+        "manuscript"
+      ],
+      "relevant_skills": [
+        "tcm-cohort-builder",
+        "tcm-his-schema"
+      ],
+      "notes": "Composite task without a required figure."
+    },
+    {
+      "id": "dev-literature-review-en",
+      "split": "dev",
+      "family": "composite",
+      "task": "Retrieve literature, rerank the evidence, and write an IMRaD review manuscript as a Word document.",
+      "primary_category": "writing",
+      "expected_experts": [
+        "paper-writer",
+        "evidence-retriever"
+      ],
+      "expected_models": [
+        "deepseek/deepseek-v4.1-flash",
+        "baai/bge-m3",
+        "ali/qwen3-reranker-8b"
+      ],
+      "required_artifacts": [
+        "evidence",
+        "manuscript"
+      ],
+      "relevant_skills": [
+        "literature-review",
+        "tcm-graph-queries"
+      ],
+      "notes": "Embedding recall and reranking are both explicit requirements."
+    },
+    {
+      "id": "dev-coding-en",
+      "split": "dev",
+      "family": "simple",
+      "task": "Debug and refactor this Python function, then provide the corrected code artifact.",
+      "primary_category": "coding",
+      "expected_experts": [
+        "main-agent"
+      ],
+      "expected_models": [
+        "k3"
+      ],
+      "required_artifacts": [
+        "code"
+      ],
+      "relevant_skills": [],
+      "notes": "Main-agent fallback remains unrestricted."
+    }
+  ],
+  "runs": [
+    {
+      "case_id": "dev-cohort-zh",
+      "family": "simple",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "构建乳腺科患者队列，执行纳入排除标准并输出 CONSORT 统计结果。",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-cohort-zh",
+      "family": "simple",
+      "policy": "l1_only",
+      "plan": {
+        "task": "构建乳腺科患者队列，执行纳入排除标准并输出 CONSORT 统计结果。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "队列",
+                "纳入",
+                "排除标准",
+                "患者",
+                "consort"
+              ],
+              "visualization": [],
+              "writing": [],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-cohort-zh",
+      "family": "simple",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "构建乳腺科患者队列，执行纳入排除标准并输出 CONSORT 统计结果。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "队列",
+                "纳入",
+                "排除标准",
+                "患者",
+                "consort"
+              ],
+              "visualization": [],
+              "writing": [],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-cohort-zh",
+      "family": "simple",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "构建乳腺科患者队列，执行纳入排除标准并输出 CONSORT 统计结果。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [
+          "tcm-cohort-builder",
+          "tcm-his-schema"
+        ],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "队列",
+                "纳入",
+                "排除标准",
+                "患者",
+                "consort"
+              ],
+              "visualization": [],
+              "writing": [],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [
+                  "tcm-cohort-builder",
+                  "tcm-his-schema"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema"
+            ],
+            "by_expert": {
+              "cohort-analyst": [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ]
+            },
+            "by_step": [
+              [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 2.0,
+        "irrelevant_skill_exposure": 0.0
+      }
+    },
+    {
+      "case_id": "dev-figure-zh",
+      "family": "simple",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "根据乳腺科统计结果绘制关键药物共现网络图并标注关键节点。",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-figure-zh",
+      "family": "simple",
+      "policy": "l1_only",
+      "plan": {
+        "task": "根据乳腺科统计结果绘制关键药物共现网络图并标注关键节点。",
+        "category": "visualization",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected visualization; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "visualization",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "共现网络"
+              ],
+              "visualization": [
+                "绘制",
+                "共现网络",
+                "网络图"
+              ],
+              "writing": [],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-figure-zh",
+      "family": "simple",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "根据乳腺科统计结果绘制关键药物共现网络图并标注关键节点。",
+        "category": "visualization",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected visualization; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "visualization",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "共现网络"
+              ],
+              "visualization": [
+                "绘制",
+                "共现网络",
+                "网络图"
+              ],
+              "writing": [],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "viz-expert"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              },
+              {
+                "expert": "viz-expert",
+                "model": "azure/mai-image-2.7-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Visualize the analytical results and key relationships.",
+                "step_id": "step-2",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              [],
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "viz-expert",
+            "model": "azure/mai-image-2.7-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Visualize the analytical results and key relationships.",
+            "step_id": "step-2",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 2.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-figure-zh",
+      "family": "simple",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "根据乳腺科统计结果绘制关键药物共现网络图并标注关键节点。",
+        "category": "visualization",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [
+          "tcm-cohort-builder",
+          "tcm-his-schema",
+          "figure-composer",
+          "tcm-prescription-mining"
+        ],
+        "rationale": "L1 keywords selected visualization; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "visualization",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "共现网络"
+              ],
+              "visualization": [
+                "绘制",
+                "共现网络",
+                "网络图"
+              ],
+              "writing": [],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "viz-expert"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [
+                  "tcm-cohort-builder",
+                  "tcm-his-schema"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "viz-expert",
+                "model": "azure/mai-image-2.7-flash",
+                "skill_names": [
+                  "figure-composer",
+                  "tcm-prescription-mining"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Visualize the analytical results and key relationships.",
+                "step_id": "",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema",
+              "figure-composer",
+              "tcm-prescription-mining"
+            ],
+            "by_expert": {
+              "cohort-analyst": [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              "viz-expert": [
+                "figure-composer",
+                "tcm-prescription-mining"
+              ]
+            },
+            "by_step": [
+              [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              [
+                "figure-composer",
+                "tcm-prescription-mining"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "viz-expert",
+            "model": "azure/mai-image-2.7-flash",
+            "skill_names": [
+              "figure-composer",
+              "tcm-prescription-mining"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Visualize the analytical results and key relationships.",
+            "step_id": "step-2",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 2.0,
+        "skill_exposure": 2.0,
+        "irrelevant_skill_exposure": 1.0
+      }
+    },
+    {
+      "case_id": "dev-paper-zh",
+      "family": "simple",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "根据已有统计结果撰写一篇 IMRaD 论文并生成 Word 文档。",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    },
+    {
+      "case_id": "dev-paper-zh",
+      "family": "simple",
+      "policy": "l1_only",
+      "plan": {
+        "task": "根据已有统计结果撰写一篇 IMRaD 论文并生成 Word 文档。",
+        "category": "writing",
+        "expert": "paper-writer",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "skill_names": [],
+        "rationale": "L1 keywords selected writing; L2 selected paper-writer; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "writing",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [
+                "论文",
+                "撰写",
+                "imrad"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "paper-writer",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    },
+    {
+      "case_id": "dev-paper-zh",
+      "family": "simple",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "根据已有统计结果撰写一篇 IMRaD 论文并生成 Word 文档。",
+        "category": "writing",
+        "expert": "paper-writer",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "skill_names": [],
+        "rationale": "L1 keywords selected writing; L2 selected paper-writer; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "writing",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [
+                "论文",
+                "撰写",
+                "imrad"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "paper-writer",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    },
+    {
+      "case_id": "dev-paper-zh",
+      "family": "simple",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "根据已有统计结果撰写一篇 IMRaD 论文并生成 Word 文档。",
+        "category": "writing",
+        "expert": "paper-writer",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "skill_names": [
+          "evidence-constrained-writing"
+        ],
+        "rationale": "L1 keywords selected writing; L2 selected paper-writer; L3 restricted activation to the selected experts' Skill allowlists.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "writing",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [
+                "论文",
+                "撰写",
+                "imrad"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "paper-writer",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [
+                  "evidence-constrained-writing"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "evidence-constrained-writing"
+            ],
+            "by_expert": {
+              "paper-writer": [
+                "evidence-constrained-writing"
+              ]
+            },
+            "by_step": [
+              [
+                "evidence-constrained-writing"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [
+              "evidence-constrained-writing"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 1.0,
+        "irrelevant_skill_exposure": 1.0
+      }
+    },
+    {
+      "case_id": "dev-network-paper-zh",
+      "family": "composite",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "请构建乳腺科用药的共现网络，用社会网络分析找到关键节点和关键边，绘制网络图，并据此撰写一篇 Word 论文。",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.3333333333333333,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 6.0
+      }
+    },
+    {
+      "case_id": "dev-network-paper-zh",
+      "family": "composite",
+      "policy": "l1_only",
+      "plan": {
+        "task": "请构建乳腺科用药的共现网络，用社会网络分析找到关键节点和关键边，绘制网络图，并据此撰写一篇 Word 论文。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "网络分析",
+                "共现网络",
+                "社会网络"
+              ],
+              "visualization": [
+                "绘制",
+                "共现网络",
+                "网络图"
+              ],
+              "writing": [
+                "论文",
+                "撰写"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "visualization",
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.3333333333333333,
+        "model_recall": 0.3333333333333333,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 6.0
+      }
+    },
+    {
+      "case_id": "dev-network-paper-zh",
+      "family": "composite",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "请构建乳腺科用药的共现网络，用社会网络分析找到关键节点和关键边，绘制网络图，并据此撰写一篇 Word 论文。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "网络分析",
+                "共现网络",
+                "社会网络"
+              ],
+              "visualization": [
+                "绘制",
+                "共现网络",
+                "网络图"
+              ],
+              "writing": [
+                "论文",
+                "撰写"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "visualization",
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "viz-expert",
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              },
+              {
+                "expert": "viz-expert",
+                "model": "azure/mai-image-2.7-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Visualize the analytical results and key relationships.",
+                "step_id": "step-2",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+                "step_id": "step-3",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              [],
+              [],
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "viz-expert",
+            "model": "azure/mai-image-2.7-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Visualize the analytical results and key relationships.",
+            "step_id": "step-2",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+            "step_id": "step-3",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 3.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 6.0
+      }
+    },
+    {
+      "case_id": "dev-network-paper-zh",
+      "family": "composite",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "请构建乳腺科用药的共现网络，用社会网络分析找到关键节点和关键边，绘制网络图，并据此撰写一篇 Word 论文。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [
+          "tcm-cohort-builder",
+          "tcm-his-schema",
+          "figure-composer",
+          "tcm-prescription-mining",
+          "evidence-constrained-writing"
+        ],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "网络分析",
+                "共现网络",
+                "社会网络"
+              ],
+              "visualization": [
+                "绘制",
+                "共现网络",
+                "网络图"
+              ],
+              "writing": [
+                "论文",
+                "撰写"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "visualization",
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "viz-expert",
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [
+                  "tcm-cohort-builder",
+                  "tcm-his-schema"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "viz-expert",
+                "model": "azure/mai-image-2.7-flash",
+                "skill_names": [
+                  "figure-composer",
+                  "tcm-prescription-mining"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Visualize the analytical results and key relationships.",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [
+                  "evidence-constrained-writing"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+                "step_id": "",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema",
+              "figure-composer",
+              "tcm-prescription-mining",
+              "evidence-constrained-writing"
+            ],
+            "by_expert": {
+              "cohort-analyst": [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              "viz-expert": [
+                "figure-composer",
+                "tcm-prescription-mining"
+              ],
+              "paper-writer": [
+                "evidence-constrained-writing"
+              ]
+            },
+            "by_step": [
+              [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              [
+                "figure-composer",
+                "tcm-prescription-mining"
+              ],
+              [
+                "evidence-constrained-writing"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "viz-expert",
+            "model": "azure/mai-image-2.7-flash",
+            "skill_names": [
+              "figure-composer",
+              "tcm-prescription-mining"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Visualize the analytical results and key relationships.",
+            "step_id": "step-2",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [
+              "evidence-constrained-writing"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+            "step_id": "step-3",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 3.0,
+        "skill_exposure": 1.6666666666666667,
+        "irrelevant_skill_exposure": 0.3333333333333333
+      }
+    },
+    {
+      "case_id": "dev-clustering-paper-zh",
+      "family": "composite",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "通过频次分析、聚类及网络分析观察乳腺科高频药物聚类与症状聚类，绘制科学图表，最终形成 Word 论文。",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.3333333333333333,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 6.0
+      }
+    },
+    {
+      "case_id": "dev-clustering-paper-zh",
+      "family": "composite",
+      "policy": "l1_only",
+      "plan": {
+        "task": "通过频次分析、聚类及网络分析观察乳腺科高频药物聚类与症状聚类，绘制科学图表，最终形成 Word 论文。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "网络分析",
+                "聚类",
+                "频次分析",
+                "症状"
+              ],
+              "visualization": [
+                "图表",
+                "绘制"
+              ],
+              "writing": [
+                "论文"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "visualization",
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.3333333333333333,
+        "model_recall": 0.3333333333333333,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 6.0
+      }
+    },
+    {
+      "case_id": "dev-clustering-paper-zh",
+      "family": "composite",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "通过频次分析、聚类及网络分析观察乳腺科高频药物聚类与症状聚类，绘制科学图表，最终形成 Word 论文。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "网络分析",
+                "聚类",
+                "频次分析",
+                "症状"
+              ],
+              "visualization": [
+                "图表",
+                "绘制"
+              ],
+              "writing": [
+                "论文"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "visualization",
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "viz-expert",
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              },
+              {
+                "expert": "viz-expert",
+                "model": "azure/mai-image-2.7-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Visualize the analytical results and key relationships.",
+                "step_id": "step-2",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+                "step_id": "step-3",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              [],
+              [],
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "viz-expert",
+            "model": "azure/mai-image-2.7-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Visualize the analytical results and key relationships.",
+            "step_id": "step-2",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+            "step_id": "step-3",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 3.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 6.0
+      }
+    },
+    {
+      "case_id": "dev-clustering-paper-zh",
+      "family": "composite",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "通过频次分析、聚类及网络分析观察乳腺科高频药物聚类与症状聚类，绘制科学图表，最终形成 Word 论文。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [
+          "tcm-cohort-builder",
+          "tcm-his-schema",
+          "figure-composer",
+          "tcm-prescription-mining",
+          "evidence-constrained-writing"
+        ],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "网络分析",
+                "聚类",
+                "频次分析",
+                "症状"
+              ],
+              "visualization": [
+                "图表",
+                "绘制"
+              ],
+              "writing": [
+                "论文"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "visualization",
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "viz-expert",
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [
+                  "tcm-cohort-builder",
+                  "tcm-his-schema"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "viz-expert",
+                "model": "azure/mai-image-2.7-flash",
+                "skill_names": [
+                  "figure-composer",
+                  "tcm-prescription-mining"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Visualize the analytical results and key relationships.",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [
+                  "evidence-constrained-writing"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+                "step_id": "",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema",
+              "figure-composer",
+              "tcm-prescription-mining",
+              "evidence-constrained-writing"
+            ],
+            "by_expert": {
+              "cohort-analyst": [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              "viz-expert": [
+                "figure-composer",
+                "tcm-prescription-mining"
+              ],
+              "paper-writer": [
+                "evidence-constrained-writing"
+              ]
+            },
+            "by_step": [
+              [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              [
+                "figure-composer",
+                "tcm-prescription-mining"
+              ],
+              [
+                "evidence-constrained-writing"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "viz-expert",
+            "model": "azure/mai-image-2.7-flash",
+            "skill_names": [
+              "figure-composer",
+              "tcm-prescription-mining"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Visualize the analytical results and key relationships.",
+            "step_id": "step-2",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [
+              "evidence-constrained-writing"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+            "step_id": "step-3",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 3.0,
+        "skill_exposure": 1.6666666666666667,
+        "irrelevant_skill_exposure": 0.3333333333333333
+      }
+    },
+    {
+      "case_id": "dev-transition-report-zh",
+      "family": "composite",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "统计分析多次就诊患者的症候变化、常见转移 Top10 和两步转移路径，并撰写一份 Word 调查报告。",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.5,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-transition-report-zh",
+      "family": "composite",
+      "policy": "l1_only",
+      "plan": {
+        "task": "统计分析多次就诊患者的症候变化、常见转移 Top10 和两步转移路径，并撰写一份 Word 调查报告。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "患者",
+                "统计分析",
+                "症候",
+                "转移路径"
+              ],
+              "visualization": [],
+              "writing": [
+                "撰写",
+                "调查报告",
+                "报告"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.5,
+        "model_recall": 0.5,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-transition-report-zh",
+      "family": "composite",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "统计分析多次就诊患者的症候变化、常见转移 Top10 和两步转移路径，并撰写一份 Word 调查报告。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "患者",
+                "统计分析",
+                "症候",
+                "转移路径"
+              ],
+              "visualization": [],
+              "writing": [
+                "撰写",
+                "调查报告",
+                "报告"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "step-1",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+                "step_id": "step-2",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              [],
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+            "step_id": "step-2",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 2.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-transition-report-zh",
+      "family": "composite",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "统计分析多次就诊患者的症候变化、常见转移 Top10 和两步转移路径，并撰写一份 Word 调查报告。",
+        "category": "data_analysis",
+        "expert": "cohort-analyst",
+        "model": "k3",
+        "skill_names": [
+          "tcm-cohort-builder",
+          "tcm-his-schema",
+          "evidence-constrained-writing"
+        ],
+        "rationale": "L1 keywords selected data_analysis; L2 selected cohort-analyst; L3 restricted activation to the selected experts' Skill allowlists. Composite planning used deterministic.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "data_analysis",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [
+                "患者",
+                "统计分析",
+                "症候",
+                "转移路径"
+              ],
+              "visualization": [],
+              "writing": [
+                "撰写",
+                "调查报告",
+                "报告"
+              ],
+              "literature": [],
+              "vision": [],
+              "coding": []
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "writing"
+            ],
+            "composite_intent": true
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "cohort-analyst",
+            "auxiliary": [
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "cohort-analyst",
+                "model": "k3",
+                "skill_names": [
+                  "tcm-cohort-builder",
+                  "tcm-his-schema"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "Build and analyze the requested clinical data network.",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [
+                  "evidence-constrained-writing"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+                "step_id": "",
+                "depends_on": []
+              }
+            ],
+            "planning": {
+              "gate": "composite_steps",
+              "model": "k3",
+              "llm_called": false,
+              "method": "deterministic",
+              "rejected": []
+            }
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema",
+              "evidence-constrained-writing"
+            ],
+            "by_expert": {
+              "cohort-analyst": [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              "paper-writer": [
+                "evidence-constrained-writing"
+              ]
+            },
+            "by_step": [
+              [
+                "tcm-cohort-builder",
+                "tcm-his-schema"
+              ],
+              [
+                "evidence-constrained-writing"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "cohort-analyst",
+            "model": "k3",
+            "skill_names": [
+              "tcm-cohort-builder",
+              "tcm-his-schema"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "Build and analyze the requested clinical data network.",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [
+              "evidence-constrained-writing"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "Fuse the analysis, literature evidence, and figures into a manuscript.",
+            "step_id": "step-2",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 2.0,
+        "skill_exposure": 1.5,
+        "irrelevant_skill_exposure": 0.5
+      }
+    },
+    {
+      "case_id": "dev-literature-review-en",
+      "family": "composite",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "Retrieve literature, rerank the evidence, and write an IMRaD review manuscript as a Word document.",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.0,
+        "model_recall": 0.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-literature-review-en",
+      "family": "composite",
+      "policy": "l1_only",
+      "plan": {
+        "task": "Retrieve literature, rerank the evidence, and write an IMRaD review manuscript as a Word document.",
+        "category": "literature",
+        "expert": "evidence-retriever",
+        "model": "baai/bge-m3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected literature; L2 selected evidence-retriever; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "literature",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [
+                "imrad",
+                "manuscript",
+                "write"
+              ],
+              "literature": [
+                "literature",
+                "evidence",
+                "retrieve",
+                "rerank"
+              ],
+              "vision": [],
+              "coding": [
+                "script"
+              ]
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "writing"
+            ],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "evidence-retriever",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "evidence-retriever",
+                "model": "baai/bge-m3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [
+                  "ali/qwen3-reranker-8b"
+                ],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "evidence-retriever",
+            "model": "baai/bge-m3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [
+              "ali/qwen3-reranker-8b"
+            ],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 0.5,
+        "model_recall": 0.6666666666666666,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-literature-review-en",
+      "family": "composite",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "Retrieve literature, rerank the evidence, and write an IMRaD review manuscript as a Word document.",
+        "category": "literature",
+        "expert": "evidence-retriever",
+        "model": "baai/bge-m3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected literature; L2 selected evidence-retriever; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "literature",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [
+                "imrad",
+                "manuscript",
+                "write"
+              ],
+              "literature": [
+                "literature",
+                "evidence",
+                "retrieve",
+                "rerank"
+              ],
+              "vision": [],
+              "coding": [
+                "script"
+              ]
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "writing"
+            ],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "evidence-retriever",
+            "auxiliary": [
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "evidence-retriever",
+                "model": "baai/bge-m3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [
+                  "ali/qwen3-reranker-8b"
+                ],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-2",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              [],
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "evidence-retriever",
+            "model": "baai/bge-m3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [
+              "ali/qwen3-reranker-8b"
+            ],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-2",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 2.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 8.0
+      }
+    },
+    {
+      "case_id": "dev-literature-review-en",
+      "family": "composite",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "Retrieve literature, rerank the evidence, and write an IMRaD review manuscript as a Word document.",
+        "category": "literature",
+        "expert": "evidence-retriever",
+        "model": "baai/bge-m3",
+        "skill_names": [
+          "literature-review",
+          "tcm-graph-queries",
+          "evidence-constrained-writing"
+        ],
+        "rationale": "L1 keywords selected literature; L2 selected evidence-retriever; L3 restricted activation to the selected experts' Skill allowlists.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "literature",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [
+                "imrad",
+                "manuscript",
+                "write"
+              ],
+              "literature": [
+                "literature",
+                "evidence",
+                "retrieve",
+                "rerank"
+              ],
+              "vision": [],
+              "coding": [
+                "script"
+              ]
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [
+              "writing"
+            ],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "evidence-retriever",
+            "auxiliary": [
+              "paper-writer"
+            ],
+            "steps": [
+              {
+                "expert": "evidence-retriever",
+                "model": "baai/bge-m3",
+                "skill_names": [
+                  "literature-review",
+                  "tcm-graph-queries"
+                ],
+                "role": "primary",
+                "supporting_model_ids": [
+                  "ali/qwen3-reranker-8b"
+                ],
+                "objective": "",
+                "step_id": "",
+                "depends_on": []
+              },
+              {
+                "expert": "paper-writer",
+                "model": "deepseek/deepseek-v4.1-flash",
+                "skill_names": [
+                  "evidence-constrained-writing"
+                ],
+                "role": "auxiliary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [
+              "literature-review",
+              "tcm-graph-queries",
+              "evidence-constrained-writing"
+            ],
+            "by_expert": {
+              "evidence-retriever": [
+                "literature-review",
+                "tcm-graph-queries"
+              ],
+              "paper-writer": [
+                "evidence-constrained-writing"
+              ]
+            },
+            "by_step": [
+              [
+                "literature-review",
+                "tcm-graph-queries"
+              ],
+              [
+                "evidence-constrained-writing"
+              ]
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": false
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "evidence-retriever",
+            "model": "baai/bge-m3",
+            "skill_names": [
+              "literature-review",
+              "tcm-graph-queries"
+            ],
+            "role": "primary",
+            "supporting_model_ids": [
+              "ali/qwen3-reranker-8b"
+            ],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          },
+          {
+            "expert": "paper-writer",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "skill_names": [
+              "evidence-constrained-writing"
+            ],
+            "role": "auxiliary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-2",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 0.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 2.0,
+        "skill_exposure": 1.5,
+        "irrelevant_skill_exposure": 0.5
+      }
+    },
+    {
+      "case_id": "dev-coding-en",
+      "family": "simple",
+      "policy": "fixed_default",
+      "plan": {
+        "task": "Debug and refactor this Python function, then provide the corrected code artifact.",
+        "category": "unrouted",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "Fixed default-model baseline; no routing gate is active.",
+        "gates_json": {
+          "evaluation_policy": "fixed_default",
+          "l1": {
+            "gate": "disabled"
+          },
+          "l2": {
+            "gate": "disabled"
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false
+          }
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 0.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    },
+    {
+      "case_id": "dev-coding-en",
+      "family": "simple",
+      "policy": "l1_only",
+      "plan": {
+        "task": "Debug and refactor this Python function, then provide the corrected code artifact.",
+        "category": "coding",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected coding; L2 selected main-agent; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_only disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "coding",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [],
+              "literature": [],
+              "vision": [
+                "ct"
+              ],
+              "coding": [
+                "code",
+                "debug",
+                "refactor",
+                "function",
+                "python"
+              ]
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "main-agent",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "main-agent",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_only"
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    },
+    {
+      "case_id": "dev-coding-en",
+      "family": "simple",
+      "policy": "l1_l2",
+      "plan": {
+        "task": "Debug and refactor this Python function, then provide the corrected code artifact.",
+        "category": "coding",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected coding; L2 selected main-agent; L3 restricted activation to the selected experts' Skill allowlists. Ablation policy l1_l2 disables later gates.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "coding",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [],
+              "literature": [],
+              "vision": [
+                "ct"
+              ],
+              "coding": [
+                "code",
+                "debug",
+                "refactor",
+                "function",
+                "python"
+              ]
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "main-agent",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "main-agent",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "step-1",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": false,
+            "skill_names": [],
+            "by_step": [
+              []
+            ]
+          },
+          "evaluation_policy": "l1_l2"
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    },
+    {
+      "case_id": "dev-coding-en",
+      "family": "simple",
+      "policy": "multi_layer",
+      "plan": {
+        "task": "Debug and refactor this Python function, then provide the corrected code artifact.",
+        "category": "coding",
+        "expert": "main-agent",
+        "model": "k3",
+        "skill_names": [],
+        "rationale": "L1 keywords selected coding; L2 selected main-agent; L3 restricted activation to the selected experts' Skill allowlists.",
+        "gates_json": {
+          "l1": {
+            "gate": "category",
+            "category": "coding",
+            "method": "keywords",
+            "matches": {
+              "data_analysis": [],
+              "visualization": [],
+              "writing": [],
+              "literature": [],
+              "vision": [
+                "ct"
+              ],
+              "coding": [
+                "code",
+                "debug",
+                "refactor",
+                "function",
+                "python"
+              ]
+            },
+            "llm_called": false,
+            "model": null,
+            "auxiliary_categories": [],
+            "composite_intent": false
+          },
+          "l2": {
+            "gate": "expert",
+            "primary": "main-agent",
+            "auxiliary": [],
+            "steps": [
+              {
+                "expert": "main-agent",
+                "model": "k3",
+                "skill_names": [],
+                "role": "primary",
+                "supporting_model_ids": [],
+                "objective": "",
+                "step_id": "",
+                "depends_on": []
+              }
+            ]
+          },
+          "l3": {
+            "gate": "skill",
+            "whitelist": true,
+            "skill_names": [],
+            "by_expert": {
+              "main-agent": []
+            },
+            "by_step": [
+              []
+            ],
+            "common_skills": [
+              "figure-composer",
+              "figure-style",
+              "literature-review",
+              "paper-narrative",
+              "text-features"
+            ],
+            "main_agent_unrestricted": true
+          },
+          "evaluation_policy": "multi_layer"
+        },
+        "steps": [
+          {
+            "expert": "main-agent",
+            "model": "k3",
+            "skill_names": [],
+            "role": "primary",
+            "supporting_model_ids": [],
+            "objective": "",
+            "step_id": "step-1",
+            "depends_on": []
+          }
+        ]
+      },
+      "metrics": {
+        "category_accuracy": 1.0,
+        "expert_exact_match": 1.0,
+        "expert_recall": 1.0,
+        "model_recall": 1.0,
+        "expert_steps": 1.0,
+        "skill_exposure": 10.0,
+        "irrelevant_skill_exposure": 10.0
+      }
+    }
+  ],
+  "aggregates": {
+    "fixed_default": {
+      "n": 8,
+      "category_accuracy": {
+        "mean": 0.0,
+        "n": 8
+      },
+      "expert_exact_match": {
+        "mean": 0.125,
+        "n": 8
+      },
+      "expert_recall": {
+        "mean": 0.125,
+        "n": 8
+      },
+      "model_recall": {
+        "mean": 0.3958333333333333,
+        "n": 8
+      },
+      "expert_steps": {
+        "mean": 1.0,
+        "n": 8
+      },
+      "skill_exposure": {
+        "mean": 10.0,
+        "n": 8
+      },
+      "irrelevant_skill_exposure": {
+        "mean": 8.0,
+        "n": 8
+      }
+    },
+    "l1_only": {
+      "n": 8,
+      "category_accuracy": {
+        "mean": 0.875,
+        "n": 8
+      },
+      "expert_exact_match": {
+        "mean": 0.375,
+        "n": 8
+      },
+      "expert_recall": {
+        "mean": 0.5833333333333334,
+        "n": 8
+      },
+      "model_recall": {
+        "mean": 0.6041666666666666,
+        "n": 8
+      },
+      "expert_steps": {
+        "mean": 1.0,
+        "n": 8
+      },
+      "skill_exposure": {
+        "mean": 10.0,
+        "n": 8
+      },
+      "irrelevant_skill_exposure": {
+        "mean": 8.0,
+        "n": 8
+      }
+    },
+    "l1_l2": {
+      "n": 8,
+      "category_accuracy": {
+        "mean": 0.875,
+        "n": 8
+      },
+      "expert_exact_match": {
+        "mean": 0.75,
+        "n": 8
+      },
+      "expert_recall": {
+        "mean": 1.0,
+        "n": 8
+      },
+      "model_recall": {
+        "mean": 1.0,
+        "n": 8
+      },
+      "expert_steps": {
+        "mean": 1.875,
+        "n": 8
+      },
+      "skill_exposure": {
+        "mean": 10.0,
+        "n": 8
+      },
+      "irrelevant_skill_exposure": {
+        "mean": 8.0,
+        "n": 8
+      }
+    },
+    "multi_layer": {
+      "n": 8,
+      "category_accuracy": {
+        "mean": 0.875,
+        "n": 8
+      },
+      "expert_exact_match": {
+        "mean": 0.75,
+        "n": 8
+      },
+      "expert_recall": {
+        "mean": 1.0,
+        "n": 8
+      },
+      "model_recall": {
+        "mean": 1.0,
+        "n": 8
+      },
+      "expert_steps": {
+        "mean": 1.875,
+        "n": 8
+      },
+      "skill_exposure": {
+        "mean": 2.6666666666666665,
+        "n": 8
+      },
+      "irrelevant_skill_exposure": {
+        "mean": 1.7083333333333333,
+        "n": 8
+      }
+    }
+  },
+  "by_family": {
+    "simple": {
+      "fixed_default": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 0.0,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.25,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 0.25,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 0.5,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 10.0,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 9.0,
+          "n": 4
+        }
+      },
+      "l1_only": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 10.0,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 9.0,
+          "n": 4
+        }
+      },
+      "l1_l2": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 1.25,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 10.0,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 9.0,
+          "n": 4
+        }
+      },
+      "multi_layer": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 1.25,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 3.75,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 3.0,
+          "n": 4
+        }
+      }
+    },
+    "composite": {
+      "fixed_default": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 0.0,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.0,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 0.0,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 0.29166666666666663,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 10.0,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 7.0,
+          "n": 4
+        }
+      },
+      "l1_only": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.0,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 0.41666666666666663,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 0.4583333333333333,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 10.0,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 7.0,
+          "n": 4
+        }
+      },
+      "l1_l2": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 2.5,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 10.0,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 7.0,
+          "n": 4
+        }
+      },
+      "multi_layer": {
+        "n": 4,
+        "category_accuracy": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_exact_match": {
+          "mean": 0.75,
+          "n": 4
+        },
+        "expert_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "model_recall": {
+          "mean": 1.0,
+          "n": 4
+        },
+        "expert_steps": {
+          "mean": 2.5,
+          "n": 4
+        },
+        "skill_exposure": {
+          "mean": 1.5833333333333335,
+          "n": 4
+        },
+        "irrelevant_skill_exposure": {
+          "mean": 0.41666666666666663,
+          "n": 4
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "multi_layer__vs__fixed_default": {
+      "category_accuracy": {
+        "n_cases": 8,
+        "treatment_mean": 0.875,
+        "baseline_mean": 0.0,
+        "difference": 0.875,
+        "relative_change": null,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_exact_match": {
+        "n_cases": 8,
+        "treatment_mean": 0.75,
+        "baseline_mean": 0.125,
+        "difference": 0.625,
+        "relative_change": 5.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_recall": {
+        "n_cases": 8,
+        "treatment_mean": 1.0,
+        "baseline_mean": 0.125,
+        "difference": 0.875,
+        "relative_change": 7.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "model_recall": {
+        "n_cases": 8,
+        "treatment_mean": 1.0,
+        "baseline_mean": 0.3958333333333333,
+        "difference": 0.6041666666666667,
+        "relative_change": 1.5263157894736845,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_steps": {
+        "n_cases": 8,
+        "treatment_mean": 1.875,
+        "baseline_mean": 1.0,
+        "difference": 0.875,
+        "relative_change": 0.875,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "skill_exposure": {
+        "n_cases": 8,
+        "treatment_mean": 2.6666666666666665,
+        "baseline_mean": 10.0,
+        "difference": -7.333333333333334,
+        "relative_change": -0.7333333333333334,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "irrelevant_skill_exposure": {
+        "n_cases": 8,
+        "treatment_mean": 1.7083333333333333,
+        "baseline_mean": 8.0,
+        "difference": -6.291666666666667,
+        "relative_change": -0.7864583333333334,
+        "ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "multi_layer__vs__l1_only": {
+      "category_accuracy": {
+        "n_cases": 8,
+        "treatment_mean": 0.875,
+        "baseline_mean": 0.875,
+        "difference": 0.0,
+        "relative_change": 0.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_exact_match": {
+        "n_cases": 8,
+        "treatment_mean": 0.75,
+        "baseline_mean": 0.375,
+        "difference": 0.375,
+        "relative_change": 1.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_recall": {
+        "n_cases": 8,
+        "treatment_mean": 1.0,
+        "baseline_mean": 0.5833333333333334,
+        "difference": 0.4166666666666667,
+        "relative_change": 0.7142857142857143,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "model_recall": {
+        "n_cases": 8,
+        "treatment_mean": 1.0,
+        "baseline_mean": 0.6041666666666666,
+        "difference": 0.39583333333333337,
+        "relative_change": 0.6551724137931035,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_steps": {
+        "n_cases": 8,
+        "treatment_mean": 1.875,
+        "baseline_mean": 1.0,
+        "difference": 0.875,
+        "relative_change": 0.875,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "skill_exposure": {
+        "n_cases": 8,
+        "treatment_mean": 2.6666666666666665,
+        "baseline_mean": 10.0,
+        "difference": -7.333333333333334,
+        "relative_change": -0.7333333333333334,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "irrelevant_skill_exposure": {
+        "n_cases": 8,
+        "treatment_mean": 1.7083333333333333,
+        "baseline_mean": 8.0,
+        "difference": -6.291666666666667,
+        "relative_change": -0.7864583333333334,
+        "ci95": [
+          null,
+          null
+        ]
+      }
+    },
+    "multi_layer__vs__l1_l2": {
+      "category_accuracy": {
+        "n_cases": 8,
+        "treatment_mean": 0.875,
+        "baseline_mean": 0.875,
+        "difference": 0.0,
+        "relative_change": 0.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_exact_match": {
+        "n_cases": 8,
+        "treatment_mean": 0.75,
+        "baseline_mean": 0.75,
+        "difference": 0.0,
+        "relative_change": 0.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_recall": {
+        "n_cases": 8,
+        "treatment_mean": 1.0,
+        "baseline_mean": 1.0,
+        "difference": 0.0,
+        "relative_change": 0.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "model_recall": {
+        "n_cases": 8,
+        "treatment_mean": 1.0,
+        "baseline_mean": 1.0,
+        "difference": 0.0,
+        "relative_change": 0.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "expert_steps": {
+        "n_cases": 8,
+        "treatment_mean": 1.875,
+        "baseline_mean": 1.875,
+        "difference": 0.0,
+        "relative_change": 0.0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "skill_exposure": {
+        "n_cases": 8,
+        "treatment_mean": 2.6666666666666665,
+        "baseline_mean": 10.0,
+        "difference": -7.333333333333334,
+        "relative_change": -0.7333333333333334,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "irrelevant_skill_exposure": {
+        "n_cases": 8,
+        "treatment_mean": 1.7083333333333333,
+        "baseline_mean": 8.0,
+        "difference": -6.291666666666667,
+        "relative_change": -0.7864583333333334,
+        "ci95": [
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Offline results measure routing-policy conformance and potential Skill exposure, not generated Artifact quality.",
+    "Expected labels describe the intended architecture; they are not independent evidence that a model is clinically correct.",
+    "Development-set differences are descriptive and have no inferential confidence interval."
+  ]
+}

@@ -558,7 +558,9 @@ def _dispatch_spy(runner, monkeypatch):
 
 def _send(runner, call, frame, text):
     accepted = call(
-        "POST", f"/frames/{frame}/message", {"request": text, "wait": False}
+        "POST",
+        f"/frames/{frame}/message",
+        {"request": text, "wait": False, "routing_policy": "direct"},
     )
     result = None
     if accepted["code"] == 202:
@@ -1006,7 +1008,9 @@ def _send_this(runner, call, frame, text):
     """`_send`, waiting on the job this request was accepted as -- not the
     session's first one, which a second send would otherwise find first."""
     accepted = call(
-        "POST", f"/frames/{frame}/message", {"request": text, "wait": False}
+        "POST",
+        f"/frames/{frame}/message",
+        {"request": text, "wait": False, "routing_policy": "direct"},
     )
     result = None
     if accepted["code"] == 202:

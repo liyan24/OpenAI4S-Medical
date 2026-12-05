@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md)
 
-This tree exposes 27 bundled Skills for the PostgreSQL HIS + Neo4j Traditional Chinese Medicine research assistant, plus general statistics, literature, writing, figures, and remote-compute workflows. A Skill is a recipe—code and operational knowledge—not a provider JSON Tool. Only a selected Skill's `SKILL.md` and optional `kernel.py` sidecar are loaded.
+This tree exposes 28 bundled Skills for the PostgreSQL HIS + Neo4j Traditional Chinese Medicine research assistant, plus general statistics, literature, writing, figures, and remote-compute workflows. A Skill is a recipe—code and operational knowledge—not a provider JSON Tool. Only a selected Skill's `SKILL.md` and optional `kernel.py` sidecar are loaded.
 
 ## Install
 
@@ -22,6 +22,7 @@ npx github:PKU-YuanGroup/OpenAI4S install tcm-his-schema tcm-graph-queries --dir
 | [`audit-dataset/`](audit-dataset/) | Audit tabular data for schema drift, missingness, duplicates, imbalance, and entity leakage. |
 | [`did-analysis/`](did-analysis/) | Audited difference-in-differences, event studies, placebo checks, and bounded staggered designs. |
 | [`evaluate-model/`](evaluate-model/) | Held-out classification and regression evaluation with deterministic bootstrap intervals. |
+| [`evidence-constrained-writing/`](evidence-constrained-writing/) | Build analysis manifests and evidence-bound claims, verify manuscript values/media, and perform at most two targeted repair rounds. |
 | [`evidence-walkthrough/`](evidence-walkthrough/) | Reference end-to-end research pass with versioned artifacts and an exportable evidence package. |
 | [`example_stats/`](example_stats/) | Pure-stdlib descriptive statistics and the worked example of a user-authored Skill. |
 | [`figure-composer/`](figure-composer/) | Compose and review publication-grade multi-panel figures. |

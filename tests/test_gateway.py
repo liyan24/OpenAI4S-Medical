@@ -1658,7 +1658,9 @@ def test_stage1_readiness_does_not_block_an_ordinary_control_only_turn(
     )
 
     try:
-        job = runner.submit_message(frame_id, "default", "answer with a control tool")
+        job = runner.submit_message(
+            frame_id, "default", "answer with a control tool", routing_policy="direct"
+        )
         assert job.wait_result()["control_only"] is True
     finally:
         runner.close()
@@ -3192,7 +3194,9 @@ def test_submit_message_runs_turn_in_background(tmp_path):
 
     runner.run_message = fake_run
 
-    job = runner.submit_message("f-test", "default", "long task", "model-x")
+    job = runner.submit_message(
+        "f-test", "default", "long task", "model-x", routing_policy="direct"
+    )
 
     assert started.wait(1)
     assert not job.done.is_set()

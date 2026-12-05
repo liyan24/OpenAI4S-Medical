@@ -50,8 +50,17 @@ def test_examples_demonstrate_dynamic_expert_and_model_selection():
     assert [step["expert"] for step in compound["plan"]["steps"]] == [
         "cohort-analyst",
         "viz-expert",
+        "evidence-steward",
         "paper-writer",
+        "logic-validator",
+        "paper-writer",
+        "logic-validator",
+        "paper-writer",
+        "logic-validator",
     ]
+    assert compound["plan"]["steps"][2]["role"] == "evidence"
+    assert compound["plan"]["steps"][3]["role"] == "fusion"
+    assert compound["plan"]["steps"][4]["role"] == "validation"
     assert compound["graph"]["nodes"][4]["model_id"] == "k3"
     for example in examples:
         assert example["plan"]["steps"]
@@ -126,7 +135,8 @@ def test_rest_run_graph_catalog_and_error_mapping():
     status, graph = created.responses[0]
     assert status == 200
     assert graph["status"] == "done"
-    assert runner.models == ["azure/mai-image-2.7-flash"]
+    assert runner.models == ["k3"]
+    assert graph["route"]["steps"][0]["execution_channel"] == "python_r"
 
     read = Handler({})
     assert handle(read, "GET", "/routing/graph/frame-routing", {}, store, runner)
@@ -142,7 +152,7 @@ def test_rest_run_graph_catalog_and_error_mapping():
         == "擅长队列分析与统计作图"
     )
     assert updated["specialists"]
-    assert len(catalog.responses[0][1]["experts"]) == 5
+    assert len(catalog.responses[0][1]["experts"]) == 8
 
     invalid = Handler({})
     with pytest.raises(GatewayError) as error:

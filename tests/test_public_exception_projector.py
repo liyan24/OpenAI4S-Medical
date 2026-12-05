@@ -1085,7 +1085,10 @@ def test_an_outer_message_failure_is_persisted_and_projected(runner, monkeypatch
     )
 
     accepted, status = _api(
-        runner, "POST", f"/frames/{frame_id}/message", {"request": "go", "wait": False}
+        runner,
+        "POST",
+        f"/frames/{frame_id}/message",
+        {"request": "go", "wait": False, "routing_policy": "direct"},
     )
     assert status == 202
     result = next(iter(runner._jobs.values())).wait_result()
@@ -1196,7 +1199,10 @@ def test_an_outer_failure_records_exactly_one_diagnostic(runner, monkeypatch):
     )
 
     _api(
-        runner, "POST", f"/frames/{frame_id}/message", {"request": "go", "wait": False}
+        runner,
+        "POST",
+        f"/frames/{frame_id}/message",
+        {"request": "go", "wait": False, "routing_policy": "direct"},
     )
     next(iter(runner._jobs.values())).wait_result()
 
@@ -1252,7 +1258,10 @@ def _committed_then_tail_failure(runner, monkeypatch):
     monkeypatch.setattr(runner, "_loop", loop_then_mark)
     monkeypatch.setattr(runner.recovery, "touch", tail_boom)
     accepted, status = _api(
-        runner, "POST", f"/frames/{frame_id}/message", {"request": "go", "wait": False}
+        runner,
+        "POST",
+        f"/frames/{frame_id}/message",
+        {"request": "go", "wait": False, "routing_policy": "direct"},
     )
     assert status == 202
     result = next(iter(runner._jobs.values())).wait_result()
@@ -1707,7 +1716,7 @@ def _outer_failure_with_unwritable_frame(runner, monkeypatch, *, plan: bool):
 
     monkeypatch.setattr(runner.store, "update_frame", refuse)
     path = f"/frames/{frame_id}/plan/approve" if plan else f"/frames/{frame_id}/message"
-    body = {} if plan else {"request": "go", "wait": False}
+    body = {} if plan else {"request": "go", "wait": False, "routing_policy": "direct"}
     accepted, status = _api(runner, "POST", path, body)
     assert status == 202, (status, accepted)
     job = next(j for j in runner._jobs.values() if j.job_id == accepted["job_id"])
@@ -1849,7 +1858,7 @@ def test_a_direct_submit_names_one_turn_everywhere(runner, monkeypatch):
     frame_id = runner.store.new_frame(kind="turn", project_id="proj", status="ready")
     monkeypatch.setattr(runner, "_loop", lambda *a, **k: "submitted")
 
-    job = runner.submit_message(frame_id, "proj", "go")
+    job = runner.submit_message(frame_id, "proj", "go", routing_policy="direct")
     result = job.wait_result()
     processing = [
         e
@@ -2253,9 +2262,9 @@ def test_a_late_turn_does_not_end_the_resume_window_of_the_running_one(tmp_path)
         runner._persist_outer_failure = persist_holding_the_lease
 
         set_correlation_id("req-A")
-        job_a = runner.submit_message(frame_id, "default", "a")
+        job_a = runner.submit_message(frame_id, "default", "a", routing_policy="direct")
         set_correlation_id("req-B")
-        job_b = runner.submit_message(frame_id, "default", "b")
+        job_b = runner.submit_message(frame_id, "default", "b", routing_policy="direct")
         set_correlation_id("")
         b_queued.set()
 
@@ -2653,7 +2662,7 @@ def test_a_failed_turn_leaves_its_ticket_marked_failed(runner, monkeypatch):
         runner, "_loop", lambda *a, **k: (_ for _ in ()).throw(CanaryFailure())
     )
 
-    job = runner.submit_message(frame_id, "proj", "go")
+    job = runner.submit_message(frame_id, "proj", "go", routing_policy="direct")
     job.wait_result()
 
     states = [
@@ -2700,7 +2709,7 @@ def test_a_turn_is_still_running_while_its_failure_is_being_recorded(
     )
     monkeypatch.setattr(runner, "_persist_outer_failure", watch)
 
-    job = runner.submit_message(frame_id, "proj", "go")
+    job = runner.submit_message(frame_id, "proj", "go", routing_policy="direct")
     job.wait_result()
 
     assert observed, "the failure path never ran"
@@ -2728,7 +2737,7 @@ def test_an_outer_failure_leaves_exactly_one_terminal_and_it_is_failed(
         runner, "run_message", lambda *a, **k: (_ for _ in ()).throw(CanaryFailure())
     )
 
-    job = runner.submit_message(frame_id, "proj", "go")
+    job = runner.submit_message(frame_id, "proj", "go", routing_policy="direct")
     job.wait_result()
 
     states = [

@@ -111,8 +111,8 @@ def test_graph_persists_through_schema_37_repository(tmp_path):
         ).execute(plan, "frame-routing")
         stored = store.get_routing_graph("frame-routing")
 
-        assert SCHEMA_VERSION == 37
-        assert store.schema_state()["version"] == 37
+        assert SCHEMA_VERSION == 39
+        assert store.schema_state()["version"] == 39
         assert stored["status"] == "done"
         assert stored["nodes"] == graph.nodes
         assert stored["edges"] == graph.edges
@@ -190,7 +190,10 @@ def test_no_progress_gets_one_anti_loop_retry_then_completes():
     graph = RoutingExecutor(fake_run).execute(plan, "frame-retry")
     assert graph.status == "done"
     assert len(calls) == 4
+    assert "Do not draft a manuscript or generate DOCX" in calls[0]
+    assert "immediately call host.submit_output" in calls[0]
     assert "反循环约束" in calls[1]
+    assert "reuse the existing" in calls[1]
 
 
 def test_two_no_progress_results_are_an_honest_failure():

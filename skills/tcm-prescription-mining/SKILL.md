@@ -146,10 +146,20 @@ host.save_artifact("prescription_clusters.csv")
 
 ## 输出 Artifact 约定
 
-- `association_rules.csv` / `syndrome_herb_rules.csv`：规则表（含 support/
-  confidence/lift 三列，缺一不可）。
-- `herb_frequencies.csv`、`formula_match_summary.csv`：频次与经方概况。
+- `cohort_flow.json`：逐步纳排口径，分别记录患者数与去重就诊数；两者不得混用。
+- `cohort_visits.csv`：最终队列的脱敏 visit_key、patient_key 与科室/时间口径，仅用于本次隔离会话复核，不进入对外分享内容。
+- `analysis_parameters.json`：分析单位、科室实际取值、证型过滤、visit 内去重、min_support、min_confidence、SQL 聚合口径和最终队列分母 N。
+- `association_rules.csv` / `syndrome_herb_rules.csv`：规则表（含 antecedent、
+  consequent、count、support、confidence、lift，缺一不可）。统一以最终队列去重
+  就诊数 N 为 support 分母；confidence=count(A∪B)/count(A)，
+  lift=confidence/(count(B)/N)。药-药共现对在同一 visit 内先对药名去重。
+- `herb_frequencies.csv`：按就诊覆盖统计频次和覆盖率。
+- `formula_match_summary.csv`：仅在 matched_formula/match_score 实际可用时输出；
+  否则在参数和论文局限性中说明，不生成虚构的匹配结果。
 - `prescription_clusters.csv`：聚类概况（规模 + 代表药及类内比例）。
+- 统计图必须由真实 CSV 通过 Python/R Cell 生成；框架示意图不能替代统计证据。
+- 论文采用 IMRaD，结果数值必须进入 analysis_manifest.json / claims.json 并通过
+  确定性校验。无规则达标时保留带表头 CSV，报告空结果及阈值影响，不编造结果。
 - 回复中给出 top 规则的临床可读解读，并注明"关联规则反映共现关系，不代表
   疗效或因果关系"。
 

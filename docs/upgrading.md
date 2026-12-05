@@ -4,8 +4,30 @@
 
 An install that is already on 0.3.0 reads the next sections before the first
 start of the next release. A database still on 0.2.x is migrated by the next
-release straight to schema 37 in one open: read the later section for the
-steps up to schema 32 and the following sections for 33 through 37.
+release straight to schema 39 in one open: read the later section for the
+steps up to schema 32 and the following sections for 33 through 39.
+
+## Upgrading from schema 38 to 39
+
+Stop the daemon and back up the whole data directory before starting:
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v39
+```
+
+schema **39** applies `routing_observations` in one transaction. It adds an append-only table for production and shadow routing decisions and outcomes, plus indexes for frame and policy evaluation. Observation payloads store a task SHA-256 rather than raw task text, and the table is denied to agent SQL. Existing sessions, graphs, Artifacts, and audit data are unchanged and no model work is replayed. A failed migration rolls back to schema 38; this release does not support downgrade.
+
+## Upgrading from schema 37 to 38
+
+Stop the daemon and back up the whole data directory, including artifacts, logs, the access token, and SQLite WAL/journal files:
+
+```bash
+openai4s stop
+cp -a ~/.openai4s ~/.openai4s-before-v38
+```
+
+schema **38** applies `routing_step_sessions`: it reads existing graph `execution_frame_id` values and marks DAG child sessions as `routing_step`, excluding them from ordinary session browse/search and project conversation counts. Messages, Artifacts, lineage, and audit rows remain intact, and no model work is replayed. The migration is transactional, rolls back to schema 37 on failure, and does not support downgrade.
 
 ## Upgrading from schema 36 to 37
 

@@ -707,3 +707,43 @@ def test_host_query_cannot_read_the_sqlite_catalogue(tmp_path):
         assert not [name for name in store.schema() if str(name).startswith("sqlite_")]
     finally:
         store.close()
+
+
+def test_cell_artifact_write_retries_only_transient_sqlite_locks(tmp_path, monkeypatch):
+    store = _store(tmp_path)
+    fields = {
+        "path": "result.json",
+        "filename": "result.json",
+        "content_type": "application/json",
+        "size_bytes": 2,
+        "checksum": None,
+        "producing_cell_id": "cell-1",
+        "frame_id": "frame-1",
+    }
+    attempts = 0
+
+    def locked_then_succeeds(**kwargs):
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise sqlite3.OperationalError("database is locked")
+        return {"version_id": "v-confirmed", **kwargs}
+
+    monkeypatch.setattr(store._artifacts, "record_cell_artifact", locked_then_succeeds)
+    monkeypatch.setattr("openai4s.store.time.sleep", lambda _: None)
+
+    assert store.record_cell_artifact(**fields)["version_id"] == "v-confirmed"
+    assert attempts == 3
+
+    attempts = 0
+
+    def permanent_failure(**kwargs):
+        nonlocal attempts
+        attempts += 1
+        raise sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(store._artifacts, "record_cell_artifact", permanent_failure)
+    with pytest.raises(sqlite3.OperationalError, match="disk is full"):
+        store.record_cell_artifact(**fields)
+    assert attempts == 1
+    store.close()

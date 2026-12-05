@@ -2,7 +2,7 @@
 
 [中文说明](README_zh.md)
 
-F-19 Customize modal. Nine tab components and a nested editor overlay. Class names (`#cust`, `.cust-tab`, `.prof-row`, `.cust-row`, `.toggle`) match the E2E contract. Tab unmount disposes the timer lease. Volcengine, DataPro and Doubao cards are no longer part of the UI.
+F-19 Customize modal. Ten tab components and a nested editor overlay. Class names (`#cust`, `.cust-tab`, `.prof-row`, `.cust-row`, `.toggle`) match the E2E contract. Tab unmount disposes the timer lease. Volcengine, DataPro and Doubao cards are no longer part of the UI.
 
 ## Files
 
@@ -28,6 +28,7 @@ F-19 Customize modal. Nine tab components and a nested editor overlay. Class nam
 | [`PermissionsTab.tsx`](PermissionsTab.tsx) | Per-scope approval rules with optimistic decisions and rollback on refusal. |
 | [`PermissionsTab.test.tsx`](PermissionsTab.test.tsx) | Accepted and refused decision rendering. |
 | [`RoutingCatalog.tsx`](RoutingCatalog.tsx) | Model description display/editing and read-only specialist catalog from `GET /routing/catalog`. |
+| [`RoutingPlannerTab.tsx`](RoutingPlannerTab.tsx) | Routing tab with icon-based model capabilities, expert model selectors, searchable Skill multi-select, validated saving, and defaults; never copies credentials or Skill bodies. |
 | [`RoutingCatalog.test.tsx`](RoutingCatalog.test.tsx) | Specialist field rendering and model-description PATCH using HTTP fixtures. |
 | [`refresh.test.tsx`](refresh.test.tsx) | Writes refresh only the tab still shown and never pull the user back from another tab/editor. |
 | [`SkillsTab.tsx`](SkillsTab.tsx) | Personal / project / collection skills. |

@@ -7,6 +7,7 @@
 
 export const CUST_TABS = [
   "models",
+  "routing",
   "specialists",
   "skills",
   "connectors",
@@ -33,6 +34,7 @@ export const CUST_TAB_I18N: Record<CustTab, string> = {
   network: "cust.network.title",
   memory: "cust.memory.title",
   models: "cust.tab.models",
+  routing: "cust.tab.routing",
 };
 
 const TAB_SET: ReadonlySet<string> = new Set(CUST_TABS);

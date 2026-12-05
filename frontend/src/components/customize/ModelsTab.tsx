@@ -98,7 +98,7 @@ export function ModelsTab() {
     protocols: unknown[];
   }>({ profiles: [], active_id: "", protocols: [] });
   const [live, setLive] = useState<LiveModel | null>(null);
-  const [catalog, setCatalog] = useState<RoutingCatalog>({ models: [], specialists: [] });
+  const [catalog, setCatalog] = useState<RoutingCatalog>({ models: [], specialists: [], skills: [], planner_config: { models: {}, experts: {} } });
   const [catalogErr, setCatalogErr] = useState("");
   const [discovery, setDiscovery] = useState<LocalDiscovery | null>(null);
   const [scanning, setScanning] = useState(false);

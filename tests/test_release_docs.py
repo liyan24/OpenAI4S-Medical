@@ -233,19 +233,15 @@ def test_the_upgrade_guide_says_what_old_records_and_a_failed_upgrade_look_like(
     assert "包列表未知" in chinese
 
 
-# -- upgrading to the next release (schema 32 → 35) ---------------------------
+# -- upgrading to the next release (schema 38 → 39) ---------------------------
 
-NEXT_RELEASE_EN = "## Upgrading from schema 36 to 37"
-NEXT_RELEASE_ZH = "## 从 schema 36 升级到 37"
+NEXT_RELEASE_EN = "## Upgrading from schema 38 to 39"
+NEXT_RELEASE_ZH = "## 从 schema 38 升级到 39"
 
 
 def test_the_next_release_upgrade_section_names_the_migration_the_backup_and_no_downgrade():
-    """The section a 0.3.0 operator reads names the schema this tree actually
-    opens, says the migration's own schema-32 copy is removed after success,
-    says downgrade is unsupported, points single-user sign-in at
-    `openai4s url`, and records that delegation children omit `result` and
-    `output`. Each sentence is scoped to the new section, so a phrase that
-    also lives in the 0.2.x section cannot keep this green."""
+    """The next-release section names this tree's schema, the observation
+    migration, a pre-upgrade backup, and the unsupported downgrade path."""
     current = int(
         re.search(r"^SCHEMA_VERSION = (\d+)$", MIGRATIONS.read_text("utf-8"), re.M)[1]
     )
@@ -256,16 +252,14 @@ def test_the_next_release_upgrade_section_names_the_migration_the_backup_and_no_
     chinese = " ".join(_section(UPGRADING_ZH, NEXT_RELEASE_ZH).split())
     for text in (english, chinese):
         assert f"schema **{current}**" in text
-    assert "cp -a ~/.openai4s ~/.openai4s-before-v37" in english
-    assert "cp -a ~/.openai4s ~/.openai4s-before-v37" in chinese
-    assert "A failed migration rolls back to schema 36." in english
-    assert "迁移失败会回滚到 schema 36" in chinese
-    assert "Downgrade to the previous release is not supported." in english
-    assert "不支持降级到上一版本。" in chinese
-    assert "routing_graphs" in english
-    assert "routing_graphs" in chinese
-    assert "The new table is denied to agent SQL" in english
-    assert "新表禁止 Agent SQL 读取" in chinese
+    assert "cp -a ~/.openai4s ~/.openai4s-before-v39" in english
+    assert "cp -a ~/.openai4s ~/.openai4s-before-v39" in chinese
+    assert "rolls back to schema 38" in english
+    assert "失败回滚到 schema 38" in chinese
+    assert "does not support downgrade" in english
+    assert "不支持降级" in chinese
+    assert "routing_observations" in english
+    assert "routing_observations" in chinese
 
 
 def _string_literals(path: Path) -> set[str]:

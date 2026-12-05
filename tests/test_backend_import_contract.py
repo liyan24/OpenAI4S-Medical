@@ -125,7 +125,7 @@ FACADE_EXPORTS: dict[str, frozenset[str]] = {
         }
     ),
     "openai4s.server.gateway": frozenset(
-        {"build_app_server", "run_server", "serve_app"}
+        {"build_app_server", "build_session_runner", "run_server", "serve_app"}
     ),
 }
 

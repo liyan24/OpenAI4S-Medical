@@ -1,0 +1,2402 @@
+{
+  "schema_version": 1,
+  "mode": "controlled_scheduler_execution",
+  "repeats": 5,
+  "duration_scale": 1.0,
+  "max_workers": 4,
+  "case_count": 6,
+  "timing": [
+    {
+      "case_id": "parallel-literature",
+      "repeats": 5,
+      "sequential_mean_ms": 406.2771890312433,
+      "dag_mean_ms": 322.4702634848654,
+      "sequential_min_ms": 401.8887970596552,
+      "dag_min_ms": 320.6167840398848,
+      "speedup": 1.2598903993214594,
+      "latency_reduction": 0.20628016489484235,
+      "theoretical_speedup": 1.5,
+      "sequential_success": true,
+      "dag_success": true,
+      "dag_max_parallel_observed": 2,
+      "isolated_step_sessions": true,
+      "raw": [
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 403.2094501890242,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 323.40672332793474,
+            "model_steps": 5,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-8fb9efd5c351"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-5662ba0f9b3d",
+              "f-f9af99985987",
+              "f-9ccf7b4b69cf",
+              "f-0aee69e74ef2",
+              "f-177998cb4e95"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 401.8887970596552,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 321.49415696039796,
+            "model_steps": 5,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-2287c21f64a8"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-2c798e3138bf",
+              "f-9a6185cc81e0",
+              "f-38ffe21638a8",
+              "f-ac2a3d3ea3a6",
+              "f-e5a7fd3717fd"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 417.7805739454925,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 323.1816370971501,
+            "model_steps": 5,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-779a61803c85"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-6a971669e115",
+              "f-cfeec3388971",
+              "f-f42e0aa91092",
+              "f-ec49b0219d6c",
+              "f-e2ad35b69043"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 404.4634411111474,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 320.6167840398848,
+            "model_steps": 5,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-63b952c576d6"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-a4bd5b450d27",
+              "f-a4539af54a71",
+              "f-436e5333d54b",
+              "f-481b3e175192",
+              "f-15cb0f7acda7"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 404.0436828508973,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 323.65201599895954,
+            "model_steps": 5,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-209c1f73c88f"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-3a9af8cdd228",
+              "f-d93ccf9e4b06",
+              "f-d375a9310e37",
+              "f-4e5f87435773",
+              "f-83c4880fce18"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "clinical-mixed",
+      "repeats": 5,
+      "sequential_mean_ms": 573.2913818210363,
+      "dag_mean_ms": 503.7869735620916,
+      "sequential_min_ms": 571.5673533268273,
+      "dag_min_ms": 500.88281091302633,
+      "speedup": 1.1379638853452378,
+      "latency_reduction": 0.12123749015407637,
+      "theoretical_speedup": 1.3,
+      "sequential_success": true,
+      "dag_success": true,
+      "dag_max_parallel_observed": 2,
+      "isolated_step_sessions": false,
+      "raw": [
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 573.7702082842588,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 505.3527648560703,
+            "model_steps": 6,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-cfa2aeb485e2"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-c0021bbb1153",
+              "f-3409bc75c9ab",
+              "f-fc70dcbec6bc",
+              "f-c7d22ba19eab",
+              "f-ec123c95b339",
+              "f-224895b2f4bf",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 571.7859352007508,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 505.37205021828413,
+            "model_steps": 6,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-dc04d0941469"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-130cb3ce230b",
+              "f-1a592852fe7b",
+              "f-8cc3df34fefb",
+              "f-2e3231059742",
+              "f-15019ff74af8",
+              "f-65a9c48ed6dc",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 573.7146339379251,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 505.9357900172472,
+            "model_steps": 6,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-bb8948720d3d"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-d121dccfb197",
+              "f-e7345ec6db11",
+              "f-10e2a3472a48",
+              "f-4ede29b6498e",
+              "f-b233e5b98a29",
+              "f-355b6c77d4c6",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 571.5673533268273,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 501.39145180583,
+            "model_steps": 6,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-6a346a95d669"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-d61f5be3ae91",
+              "f-fe8c3f1dd0f0",
+              "f-76faffb948b4",
+              "f-8da16d8d80c8",
+              "f-8d1937766906",
+              "f-cf8f62f5dd78",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 575.6187783554196,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 500.88281091302633,
+            "model_steps": 6,
+            "max_parallel_observed": 2,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-d0b930efb668"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-f82483bf1285",
+              "f-55f6fe105803",
+              "f-fac99e2e2f47",
+              "f-cb2069e40e52",
+              "f-75dcbb19087a",
+              "f-1611bff7b0bd",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "wide-literature",
+      "repeats": 5,
+      "sequential_mean_ms": 580.9654269367456,
+      "dag_mean_ms": 319.95156863704324,
+      "sequential_min_ms": 579.8898818902671,
+      "dag_min_ms": 319.08793142065406,
+      "speedup": 1.8157917756477686,
+      "latency_reduction": 0.44927606049803903,
+      "theoretical_speedup": 2.3636363636363638,
+      "sequential_success": true,
+      "dag_success": true,
+      "dag_max_parallel_observed": 4,
+      "isolated_step_sessions": true,
+      "raw": [
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 579.8898818902671,
+            "model_steps": 6,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 320.5313798971474,
+            "model_steps": 7,
+            "max_parallel_observed": 4,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-38e3319ffcb3"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-10501114be26",
+              "f-3c529c3823ae",
+              "f-a696df7343c9",
+              "f-cdb56aed11b1",
+              "f-d4d64096d8fb",
+              "f-35fa645b7d8b",
+              "f-13bf590a5e11"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 580.9103418141603,
+            "model_steps": 6,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 319.08793142065406,
+            "model_steps": 7,
+            "max_parallel_observed": 4,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-0be95a359bf8"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-5cb453c15284",
+              "f-135492ce4110",
+              "f-91d30f262480",
+              "f-2304a1a140e5",
+              "f-20ed5f57a8f1",
+              "f-148329251fa1",
+              "f-25b28900162c"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 580.140819773078,
+            "model_steps": 6,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 319.6317018009722,
+            "model_steps": 7,
+            "max_parallel_observed": 4,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-20783584ff2f"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-a846ffb5639b",
+              "f-b780518bb382",
+              "f-d937c9f0291a",
+              "f-375e2d080fb1",
+              "f-2ec51559273a",
+              "f-d7334445336e",
+              "f-a899bd1de9d2"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 582.8822762705386,
+            "model_steps": 6,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 320.1832380145788,
+            "model_steps": 7,
+            "max_parallel_observed": 4,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-077a5c7216a9"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-4877d6bbe23c",
+              "f-8c720d1a4426",
+              "f-6172f64662d2",
+              "f-85a2178e1f2c",
+              "f-e579b946d91f",
+              "f-6a7e143276a6",
+              "f-3e8ee535f087"
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 581.0038149356842,
+            "model_steps": 6,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 320.32359205186367,
+            "model_steps": 7,
+            "max_parallel_observed": 4,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-dd01a2363f34"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-5fa1675f9595",
+              "f-a09c322d468b",
+              "f-243315268561",
+              "f-21cd2eb821da",
+              "f-288fa55c274b",
+              "f-f6324433f871",
+              "f-899c18e3d36e"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "pure-chain",
+      "repeats": 5,
+      "sequential_mean_ms": 384.2120261862874,
+      "dag_mean_ms": 443.649448081851,
+      "sequential_min_ms": 382.7691348269582,
+      "dag_min_ms": 442.86031695082784,
+      "speedup": 0.8660261561182023,
+      "latency_reduction": -0.15469953526843794,
+      "theoretical_speedup": 1.0,
+      "sequential_success": true,
+      "dag_success": true,
+      "dag_max_parallel_observed": 1,
+      "isolated_step_sessions": false,
+      "raw": [
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 382.7691348269582,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 443.81867814809084,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-5e943838085b"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-5a404b1388a6",
+              "f-bc5ff1f3191d",
+              "f-55edbdd52ae2",
+              "f-2883c38afc0d",
+              "f-1ce9e9de4fdc",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 384.6152541227639,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 442.86031695082784,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-2aefaec74367"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-3f309f6f548e",
+              "f-0716b227f02a",
+              "f-10f13fac6c62",
+              "f-4e39fd1f492f",
+              "f-fbd5cac18d6e",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 383.00813222303987,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 444.11542313173413,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-155a276aff7e"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-24f1a391709d",
+              "f-b72d6e101d5b",
+              "f-0c47e44d0358",
+              "f-9a14b7373152",
+              "f-d177667cb19f",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 386.53884176164865,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 443.4246583841741,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-66b8dae03a1e"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-9e743f679bb3",
+              "f-1b53f2301f70",
+              "f-158a559194ec",
+              "f-495254b82b88",
+              "f-8f3ffdbe312d",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "sequential": {
+            "mode": "sequential",
+            "status": "done",
+            "elapsed_ms": 384.12876799702644,
+            "model_steps": 4,
+            "max_parallel_observed": 1,
+            "validation": {},
+            "execution_frame_ids": [
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "dag": {
+            "mode": "dag",
+            "status": "done",
+            "elapsed_ms": 444.0281637944281,
+            "model_steps": 5,
+            "max_parallel_observed": 1,
+            "validation": {
+              "structural_passed": true,
+              "dependency_errors": [],
+              "missing_dependency_artifacts": {},
+              "dependency_materialisation_errors": {},
+              "failed_steps": [],
+              "skipped_steps": [
+                "logic-validation-2",
+                "logic-validation-3",
+                "paper-repair-1",
+                "paper-repair-2"
+              ],
+              "fusion_inputs_confirmed": true,
+              "semantic_artifact_confirmed": true,
+              "semantic_artifact_ids": [
+                "v-7e3100b56c34"
+              ],
+              "machine_passed": true,
+              "machine_reports": {
+                "validation": {
+                  "schema_version": 1,
+                  "passed": true,
+                  "checks": [
+                    {
+                      "check_id": "manifest_sources",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "manifest must declare source files"
+                    },
+                    {
+                      "check_id": "manifest_analysis",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "analysis metadata object is required"
+                    },
+                    {
+                      "check_id": "manifest_limitations",
+                      "status": "pass",
+                      "severity": "medium",
+                      "detail": "research limitations must be explicit"
+                    },
+                    {
+                      "check_id": "claims_nonempty",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "claims list is required"
+                    },
+                    {
+                      "check_id": "docx_readable",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "DOCX contains word/document.xml"
+                    },
+                    {
+                      "check_id": "embedded_figures",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "embedded_media=0, required_figures=0"
+                    },
+                    {
+                      "check_id": "claim_evidence",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "row_count=1, claim=1",
+                      "claim_id": "rows"
+                    },
+                    {
+                      "check_id": "claim_present",
+                      "status": "pass",
+                      "severity": "high",
+                      "detail": "the exact evidence-bound claim text must appear in the manuscript",
+                      "claim_id": "rows"
+                    }
+                  ],
+                  "failure_count": 0,
+                  "high_severity_failures": 0,
+                  "embedded_media_count": 0,
+                  "claim_count": 1
+                }
+              },
+              "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+            },
+            "execution_frame_ids": [
+              "f-f0cab3238c5c",
+              "f-0e15f4f8766c",
+              "f-71f9af2a2891",
+              "f-fffe87ace7ef",
+              "f-f147233d7292",
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "case_id": "missing-evidence",
+      "sequential_status": "done",
+      "dag_status": "failed",
+      "sequential_model_steps": 4,
+      "dag_model_steps": 2,
+      "sequential_detected": false,
+      "dag_detected": true,
+      "dag_validation": {
+        "structural_passed": false,
+        "dependency_errors": [],
+        "missing_dependency_artifacts": {
+          "evidence-bundle": [
+            "literature"
+          ]
+        },
+        "dependency_materialisation_errors": {},
+        "failed_steps": [
+          "evidence-bundle"
+        ],
+        "skipped_steps": [
+          "fusion",
+          "validation"
+        ],
+        "fusion_inputs_confirmed": false,
+        "semantic_artifact_confirmed": false,
+        "semantic_artifact_ids": [],
+        "machine_passed": false,
+        "machine_reports": {},
+        "note": "A confirmed validator Artifact proves that validation ran; its contents, not graph.status, state any contradictions. Machine reports are authoritative for deterministic checks."
+      }
+    },
+    {
+      "case_id": "cyclic-dependency",
+      "sequential_status": "done",
+      "dag_status": "failed",
+      "sequential_model_steps": 2,
+      "dag_model_steps": 0,
+      "sequential_detected": false,
+      "dag_detected": true,
+      "dag_validation": {
+        "structural_passed": false,
+        "dependency_errors": [
+          "dependency cycle: a, b"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "timing_cases": 4,
+    "fault_cases": 2,
+    "geometric_mean_speedup": 1.2253624703689807,
+    "mean_latency_reduction": 0.15552354506962995,
+    "all_timing_runs_successful": true,
+    "sequential_fault_detection_rate": 0.0,
+    "dag_fault_detection_rate": 1.0,
+    "cyclic_dag_model_calls": 0
+  },
+  "limitations": [
+    "Durations are controlled engineering workloads, not provider latency estimates.",
+    "Structural fault detection does not measure semantic contradiction detection by a live model.",
+    "Timing comparisons include real graph persistence and isolated session creation overhead."
+  ]
+}

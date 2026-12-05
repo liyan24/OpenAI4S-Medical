@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
+from openai4s.routing.deployments import ModelDeploymentRef
 from openai4s.routing.registry import (
     CATEGORIES,
     CATEGORY_EXPERTS,
@@ -38,11 +39,25 @@ CATEGORY_KEYWORDS = {
         "网络分析",
         "共现网络",
         "社会网络",
+        "关联规则",
+        "关联分析",
+        "数据挖掘",
+        "聚类",
+        "频次分析",
+        "症候",
+        "症状",
+        "转移路径",
         "回归",
         "样本量",
         "consort",
         "co-occurrence network",
         "network analysis",
+        "association rule",
+        "association analysis",
+        "data mining",
+        "clustering",
+        "frequency analysis",
+        "symptom transition",
         "cohort",
         "inclusion",
         "exclusion",
@@ -82,6 +97,8 @@ CATEGORY_KEYWORDS = {
         "论文",
         "撰写",
         "写作",
+        "调查报告",
+        "报告",
         "草稿",
         "摘要",
         "引言",
@@ -90,6 +107,7 @@ CATEGORY_KEYWORDS = {
         "引用核验",
         "manuscript",
         "paper",
+        "report",
         "write",
         "writing",
         "draft",
@@ -170,16 +188,50 @@ class ExpertStep:
     role: str = "primary"
     supporting_model_ids: tuple[str, ...] = ()
     objective: str = ""
+    step_id: str = ""
+    depends_on: tuple[str, ...] = ()
+    deployment: ModelDeploymentRef | None = None
+    output_artifacts: tuple[str, ...] = ()
+    required: bool = True
+    cache: bool = False
+    fallback_model: str = ""
+    title: str = ""
+    action_type: str = ""
+    execution_channel: str = "agent"
+    expected_artifacts: tuple[str, ...] = ()
+    attempt: int = 0
+    routing_reason: str = ""
+    depth: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        value = {
             "expert": self.expert,
             "model": self.model,
             "skill_names": list(self.skill_names),
             "role": self.role,
             "supporting_model_ids": list(self.supporting_model_ids),
             "objective": self.objective,
+            "step_id": self.step_id,
+            "depends_on": list(self.depends_on),
+            "title": self.title,
+            "action_type": self.action_type,
+            "execution_channel": self.execution_channel,
+            "expected_artifacts": list(self.expected_artifacts),
+            "attempt": self.attempt,
+            "routing_reason": self.routing_reason,
+            "depth": self.depth,
         }
+        if self.deployment is not None:
+            value["deployment"] = self.deployment.to_dict()
+        if self.output_artifacts:
+            value["output_artifacts"] = list(self.output_artifacts)
+        if not self.required:
+            value["required"] = False
+        if self.cache:
+            value["cache"] = True
+        if self.fallback_model:
+            value["fallback_model"] = self.fallback_model
+        return value
 
 
 @dataclass
@@ -196,6 +248,15 @@ class RoutePlan:
     def __post_init__(self) -> None:
         if not self.steps:
             self.steps = [ExpertStep(self.expert, self.model, tuple(self.skill_names))]
+        used: set[str] = set()
+        normalized = []
+        for index, step in enumerate(self.steps, start=1):
+            step_id = step.step_id.strip() or f"step-{index}"
+            if step_id in used:
+                raise ValueError(f"duplicate expert step id: {step_id}")
+            used.add(step_id)
+            normalized.append(dataclasses.replace(step, step_id=step_id))
+        self.steps = normalized
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -219,6 +280,24 @@ class RoutePlan:
                 str(step.get("role") or "primary"),
                 tuple(str(model) for model in step.get("supporting_model_ids", ())),
                 str(step.get("objective") or ""),
+                str(step.get("step_id") or ""),
+                tuple(str(item) for item in step.get("depends_on", ())),
+                (
+                    ModelDeploymentRef.from_dict(step["deployment"])
+                    if isinstance(step.get("deployment"), Mapping)
+                    else None
+                ),
+                tuple(str(name) for name in step.get("output_artifacts", ())),
+                bool(step.get("required", True)),
+                bool(step.get("cache", False)),
+                str(step.get("fallback_model") or ""),
+                str(step.get("title") or ""),
+                str(step.get("action_type") or ""),
+                str(step.get("execution_channel") or "agent"),
+                tuple(str(name) for name in step.get("expected_artifacts", ())),
+                int(step.get("attempt") or 0),
+                str(step.get("routing_reason") or ""),
+                int(step.get("depth") or 0),
             )
             for step in value.get("steps", ())
             if isinstance(step, Mapping)
@@ -239,6 +318,9 @@ class RoutePlan:
 
     def to_graph(self, *, frame_id: str = "") -> dict[str, Any]:
         planning = self.gates_json.get("l2", {}).get("planning") or {}
+        dag_mode = (
+            self.gates_json.get("l2", {}).get("scheduling", {}).get("mode") == "dag"
+        )
         nodes: list[dict[str, Any]] = [
             {
                 "id": "task",
@@ -269,15 +351,19 @@ class RoutePlan:
                 "detail": ", ".join(self.skill_names) or "main Agent defaults",
             },
         ]
+        planner_model = str(planning.get("model") or self.model)
+        planner_id = f"planner:{planner_model}"
         if planning:
             nodes.append(
                 {
-                    "id": "planner:k3",
+                    "id": planner_id,
                     "kind": "model",
-                    "label": "k3 (planner)",
-                    "status": "done",
+                    "label": f"{planner_model} (planner)",
+                    "status": (
+                        "done" if planning.get("method") != "failed" else "failed"
+                    ),
                     "detail": str(planning.get("method") or "deterministic"),
-                    "model_id": "k3",
+                    "model_id": planner_model,
                 }
             )
         edges: list[dict[str, str]] = [
@@ -295,9 +381,11 @@ class RoutePlan:
             suffix = "" if counts[key] == 1 else f":{counts[key]}"
             return f"{prefix}:{value}{suffix}"
 
-        previous_expert = "planner:k3" if planning else ""
+        expert_node_ids: dict[str, str] = {}
+        previous_expert = planner_id if planning and not dag_mode else ""
         for index, step in enumerate(self.steps, start=1):
             expert_id = indexed("expert", step.expert, expert_counts, step.expert)
+            expert_node_ids[step.step_id] = expert_id
             model_id = indexed("model", step.model, model_counts, step.model)
             artifact_id = indexed("artifact", step.expert, artifact_counts, step.expert)
             nodes.extend(
@@ -305,12 +393,18 @@ class RoutePlan:
                     {
                         "id": expert_id,
                         "kind": "expert",
-                        "label": step.expert,
+                        "label": step.title or step.expert,
                         "status": "pending",
-                        "detail": step.role,
+                        "detail": step.routing_reason or step.role,
                         "expert_id": step.expert,
                         "step_index": index,
+                        "step_id": step.step_id,
+                        "depends_on": list(step.depends_on),
                         "objective": step.objective,
+                        "action_type": step.action_type,
+                        "execution_channel": step.execution_channel,
+                        "expected_artifacts": list(step.expected_artifacts),
+                        "attempt": step.attempt,
                     },
                     {
                         "id": model_id,
@@ -350,12 +444,22 @@ class RoutePlan:
                     {"from": expert_id, "to": artifact_id, "label": "produces"},
                 ]
             )
-            if previous_expert:
+            if dag_mode:
+                for dependency in step.depends_on:
+                    if dependency in expert_node_ids:
+                        edges.append(
+                            {
+                                "from": expert_node_ids[dependency],
+                                "to": expert_id,
+                                "label": "depends_on",
+                            }
+                        )
+            elif previous_expert:
                 edges.append(
                     {
                         "from": previous_expert,
                         "to": expert_id,
-                        "label": "plans" if previous_expert == "planner:k3" else "then",
+                        "label": "plans" if previous_expert == planner_id else "then",
                     }
                 )
             previous_expert = expert_id
@@ -439,10 +543,18 @@ class RoutingClassifier:
         ]
         return max(matches)[2] if matches else None
 
-    def classify(self, task: str, *, use_llm_planner: bool = True) -> RoutePlan:
+    def classify(
+        self,
+        task: str,
+        *,
+        use_llm_planner: bool = True,
+        schedule: str = "sequential",
+    ) -> RoutePlan:
         task = str(task or "").strip()
         if not task:
             raise ValueError("task is required")
+        if schedule not in {"sequential", "dag", "auto"}:
+            raise ValueError("schedule must be sequential, dag, or auto")
         scores = self.keyword_scores(task)
         category = self.deterministic_category(task)
         auxiliary: list[str] = []
@@ -492,6 +604,31 @@ class RoutingClassifier:
                 for candidate in auxiliary
                 if candidate != category
             )
+        scheduling: dict[str, Any] = {}
+        if schedule in {"dag", "auto"} and len(steps) > 1:
+            from openai4s.routing.scheduler import apply_dag_schedule, dag_shape
+
+            dag_steps = apply_dag_schedule(
+                steps, self.registry, default_model=self.default_model
+            )
+            shape = dag_shape(dag_steps)
+            if schedule == "dag" or shape["max_parallel_width"] > 1:
+                steps = dag_steps
+                scheduling = {"mode": "dag", **shape}
+            else:
+                steps = dag_steps
+                scheduling = {
+                    "mode": "sequential",
+                    "requested": "auto",
+                    "reason": "no_parallel_width",
+                    "shape": shape,
+                }
+        elif schedule == "auto":
+            scheduling = {
+                "mode": "sequential",
+                "requested": "auto",
+                "reason": "single_step",
+            }
         primary = steps[0]
         skill_names = list(
             dict.fromkeys(name for step in steps for name in step.skill_names)
@@ -502,6 +639,8 @@ class RoutingClassifier:
         )
         if planning:
             rationale += f" Composite planning used {planning['method']}."
+        if scheduling:
+            rationale += " DAG scheduling uses isolated expert sessions, dependency-aware fusion, and explicit logical validation."
         if llm_error:
             rationale += f" Default-model classification was unavailable: {llm_error}."
         gates = {
@@ -521,6 +660,7 @@ class RoutingClassifier:
                 "auxiliary": [step.expert for step in steps[1:]],
                 "steps": [step.to_dict() for step in steps],
                 **({"planning": planning} if planning else {}),
+                **({"scheduling": scheduling} if scheduling else {}),
             },
             "l3": {
                 "gate": "skill",
@@ -550,11 +690,12 @@ class RoutingClassifier:
     ) -> list[ExpertStep]:
         objectives = {
             "data_analysis": "Build and analyze the requested clinical data network.",
+            "literature": "Retrieve and rerank literature evidence independently of the clinical analysis.",
             "visualization": "Visualize the analytical results and key relationships.",
-            "writing": "Write the manuscript from the analysis and figures.",
+            "writing": "Fuse the analysis, literature evidence, and figures into a manuscript.",
         }
         steps = []
-        for category in ("data_analysis", "visualization", "writing"):
+        for category in ("data_analysis", "literature", "visualization", "writing"):
             if not scores[category]:
                 continue
             role = "primary" if not steps else "auxiliary"
@@ -634,6 +775,10 @@ class RoutingClassifier:
                     for model_id in profile.supporting_model_ids
                 )
             )
+            raw_dependencies = raw.get("depends_on", ())
+            if not isinstance(raw_dependencies, (list, tuple)):
+                rejected.append({"step": str(index + 1), "field": "depends_on"})
+                raw_dependencies = ()
             steps.append(
                 ExpertStep(
                     expert_id,
@@ -642,6 +787,8 @@ class RoutingClassifier:
                     role,
                     supporting,
                     str(raw.get("objective") or "").strip(),
+                    str(raw.get("step_id") or f"step-{index + 1}"),
+                    tuple(str(item) for item in raw_dependencies),
                 )
             )
         if len(steps) < 2:
@@ -673,8 +820,11 @@ class RoutingClassifier:
             "Plan this composite research task as an ordered sequence of expert steps. "
             "Choose each step's model and Skills only from this catalog. Return only "
             'JSON: {"steps":[{"expert":"...","model":"...","skill_names":[],'
-            '"role":"primary|auxiliary","objective":"..."}]}. Use at least two '
-            "steps; analysis precedes dependent visualization and writing.\n\nCatalog:\n"
+            '"role":"primary|auxiliary","objective":"...","step_id":"step-1",'
+            '"depends_on":[]}]}. Use at least two steps. Independent literature '
+            "retrieval and data analysis should be separate root steps; visualization "
+            "depends on analysis, and writing depends on every evidence-producing step. "
+            "Reference earlier step_id values in depends_on.\n\nCatalog:\n"
             + json.dumps(catalog, ensure_ascii=False)
             + "\n\nTask:\n"
             + task

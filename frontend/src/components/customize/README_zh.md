@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-F-19 Customize 模态。九个 tab 组件和嵌套编辑层。类名（`#cust`、`.cust-tab`、`.prof-row`、`.cust-row`、`.toggle`）与 E2E 契约一致。Tab unmount 会 dispose 定时器租约。UI 已移除火山、DataPro 和豆包卡片。
+F-19 Customize 模态。十个 tab 组件和嵌套编辑层。类名（`#cust`、`.cust-tab`、`.prof-row`、`.cust-row`、`.toggle`）与 E2E 契约一致。Tab unmount 会 dispose 定时器租约。UI 已移除火山、DataPro 和豆包卡片。
 
 ## 文件
 
@@ -28,6 +28,7 @@ F-19 Customize 模态。九个 tab 组件和嵌套编辑层。类名（`#cust`�
 | [`PermissionsTab.tsx`](PermissionsTab.tsx) | 按作用域的审批规则与拒绝回滚。 |
 | [`PermissionsTab.test.tsx`](PermissionsTab.test.tsx) | 接受和拒绝后的决定显示。 |
 | [`RoutingCatalog.tsx`](RoutingCatalog.tsx) | 来自 `GET /routing/catalog` 的模型说明显示/编辑和只读专家目录。 |
+| [`RoutingPlannerTab.tsx`](RoutingPlannerTab.tsx) | 路由编排页：图标化模型能力、专家默认模型下拉、可搜索 Skill 多选、组合校验保存与恢复默认；不复制密钥或 Skill 正文。 |
 | [`RoutingCatalog.test.tsx`](RoutingCatalog.test.tsx) | 用 HTTP fixture 覆盖专家字段渲染和模型说明 PATCH。 |
 | [`refresh.test.tsx`](refresh.test.tsx) | 写入只刷新仍在显示的 tab，不把用户拉回其他页面。 |
 | [`SkillsTab.tsx`](SkillsTab.tsx) | 个人 / 项目 / collection Skills。 |

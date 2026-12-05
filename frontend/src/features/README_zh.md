@@ -9,8 +9,8 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| [`routing.ts`](routing.ts) | 类型化的 `/routing/catalog`、`/routing/graph/{frame_id}`、`/routing/examples`、`/routing/run` 客户端及目录/图响应解析。 |
-| [`routing.test.ts`](routing.test.ts) | 用 HTTP fixture 覆盖目录数据、说明 PATCH、会话图、三个样例和样例运行。 |
+| [`routing.ts`](routing.ts) | 类型化的 `/routing/catalog`、`/routing/graph/{frame_id}`、`/routing/examples`、`/routing/run` 客户端及目录/图响应解析；支持 production/adaptive 执行策略提交与回读。 |
+| [`routing.test.ts`](routing.test.ts) | 用 HTTP fixture 覆盖目录数据、说明 PATCH、会话图、三个样例、样例运行和自适应策略提交/回读。 |
 
 ## 子目录
 

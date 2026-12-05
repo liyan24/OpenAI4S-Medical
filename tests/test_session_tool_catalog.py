@@ -210,3 +210,23 @@ def test_progressive_specs_keep_core_dynamic_and_activate_relevant_groups(tmp_pa
     assert groups["data"]["active"] is True
     assert groups["background"]["active"] is True
     assert groups["science"]["active"] is True
+
+
+def test_temporary_group_scope_blocks_keyword_expansion_and_restores(tmp_path):
+    catalog = SessionToolCatalog()
+    catalog.activate_groups("science", "mcp")
+
+    with catalog.temporary_active_groups("artifacts"):
+        active = {row["id"] for row in catalog.group_metadata() if row["active"]}
+        assert "science" not in active
+        assert "mcp" not in active
+        catalog.specs_for([{"role": "user", "content": "search pubmed and use MCP"}])
+        result = catalog.search_capabilities("mcp")
+        assert result["activated_group_ids"] == []
+        active = {row["id"] for row in catalog.group_metadata() if row["active"]}
+        assert "science" not in active
+        assert "mcp" not in active
+
+    restored = {row["id"] for row in catalog.group_metadata() if row["active"]}
+    assert "science" in restored
+    assert "mcp" in restored

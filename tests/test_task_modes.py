@@ -381,7 +381,12 @@ def test_task_mode_survives_the_queue_boundary(tmp_path):
 
     runner.run_message = fake_run
     job = runner.submit_message(
-        "f-x", "default", "task", None, task_mode="codebase_change"
+        "f-x",
+        "default",
+        "task",
+        None,
+        task_mode="codebase_change",
+        routing_policy="direct",
     )
     assert job.wait_result()["status"] == "completed"
     assert seen["task_mode"] == "codebase_change"

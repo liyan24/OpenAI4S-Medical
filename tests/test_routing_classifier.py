@@ -9,7 +9,7 @@ from openai4s.routing.registry import RoutingRegistry
 def test_three_gates_run_in_order_and_skills_are_a_whitelist():
     classifier = RoutingClassifier(RoutingRegistry(environ={}))
 
-    plan = classifier.classify("分析患者队列的纳入排除标准并生成 CONSORT 报告")
+    plan = classifier.classify("分析患者队列的纳入排除标准并生成 CONSORT 统计结果")
     graph = plan.to_graph()
 
     assert list(plan.gates_json) == ["l1", "l2", "l3"]

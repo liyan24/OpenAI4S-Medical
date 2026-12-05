@@ -15,6 +15,7 @@ RERANK_MODEL = "ali/qwen3-reranker-8b"
 DECISION_MODEL = "azure/decision-1.1"
 MAIN_AGENT = "main-agent"
 MODEL_OVERRIDES_SETTING = "routing.model_profiles"
+ROUTING_CONFIG_SETTING = "routing.planner_config"
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,10 @@ class ModelProfile:
     category: str = "text"
     available: bool = True
     discovered_env_names: tuple[str, ...] = ()
+    cost_weight: float = 1.0
+    latency_weight: float = 1.0
+    quality_prior: float = 0.5
+    capabilities: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -36,7 +41,16 @@ class ModelProfile:
             "category": self.category,
             "available": self.available,
             "discovered_env_names": list(self.discovered_env_names),
+            "cost_weight": self.cost_weight,
+            "latency_weight": self.latency_weight,
+            "quality_prior": self.quality_prior,
+            "capabilities": list(self.capabilities or self.default_capabilities()),
         }
+
+    def default_capabilities(self) -> tuple[str, ...]:
+        if self.category == "text":
+            return ("text_generation", "code", "planner")
+        return (self.category,)
 
 
 @dataclass(frozen=True)
@@ -47,6 +61,7 @@ class ExpertProfile:
     description: str
     capabilities: frozenset[str]
     supporting_model_ids: tuple[str, ...] = ()
+    system_prompt: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -141,11 +156,32 @@ _BUILTIN_EXPERTS = (
         frozenset({"visualization"}),
     ),
     ExpertProfile(
+        "evidence-steward",
+        DEFAULT_MODEL,
+        ("evidence-constrained-writing",),
+        "Builds the analysis manifest and evidence-bound claim ledger without introducing new analysis.",
+        frozenset({"evidence"}),
+    ),
+    ExpertProfile(
         "paper-writer",
         TEXT_MODEL,
-        (),
-        "Writes IMRaD manuscripts and checks citations against the available evidence.",
+        ("evidence-constrained-writing",),
+        "Writes IMRaD manuscripts only from evidence-bound claims and exact Artifact versions.",
         frozenset({"writing"}),
+    ),
+    ExpertProfile(
+        "result-synthesizer",
+        DECISION_MODEL,
+        (),
+        "Fuses dependency artifacts, reconciles disagreements, and traces conclusions to exact evidence versions.",
+        frozenset({"synthesis"}),
+    ),
+    ExpertProfile(
+        "logic-validator",
+        DECISION_MODEL,
+        ("evidence-constrained-writing",),
+        "Checks manuscript claims against source artifacts and deterministic evidence checks.",
+        frozenset({"validation"}),
     ),
     ExpertProfile(
         "evidence-retriever",
@@ -238,12 +274,54 @@ class RoutingRegistry:
         *,
         settings: Any = None,
         environ: Mapping[str, str] | None = None,
+        model_profiles: list[Mapping[str, Any]] | None = None,
+        specialists: list[Mapping[str, Any]] | None = None,
+        skills: list[Mapping[str, Any]] | None = None,
     ) -> None:
         discovered = discover_shengsuanyun_models(environ)
         overrides = _settings_overrides(settings)
+        raw_config: Any = {}
+        getter = getattr(settings, "get_setting", None)
+        if callable(getter):
+            raw_config = getter(ROUTING_CONFIG_SETTING, "{}")
+        if isinstance(raw_config, str):
+            try:
+                raw_config = json.loads(raw_config)
+            except (TypeError, ValueError):
+                raw_config = {}
+        self.config = dict(raw_config) if isinstance(raw_config, Mapping) else {}
+        for model_id, configured in (self.config.get("models") or {}).items():
+            if isinstance(configured, Mapping):
+                overrides[str(model_id)] = {
+                    **overrides.get(str(model_id), {}),
+                    **dict(configured),
+                }
         self._models: dict[str, ModelProfile] = {}
         self._registered_ids = set(_REGISTERED_MODELS)
-        for builtin in _BUILTIN_MODELS:
+        for profile in model_profiles or []:
+            if profile.get("deleted_at") or not profile.get("id"):
+                continue
+            model_id = str(profile["id"])
+            overrides.setdefault(
+                model_id,
+                {
+                    "provider": str(profile.get("provider") or "default"),
+                    "description": str(
+                        profile.get("name") or profile.get("model") or model_id
+                    ),
+                },
+            )
+            self._models[model_id] = ModelProfile(
+                model_id,
+                str(profile.get("provider") or "default"),
+                str(profile.get("name") or profile.get("model") or model_id),
+                (),
+            )
+        for builtin in (
+            *self._models.values(),
+            *_BUILTIN_MODELS,
+            *_REGISTERED_MODELS.values(),
+        ):
             env_names = discovered.get(builtin.id, ())
             profile = replace(
                 builtin,
@@ -258,18 +336,65 @@ class RoutingRegistry:
             }
             if "strengths" in allowed:
                 allowed["strengths"] = tuple(str(item) for item in allowed["strengths"])
+            for key in ("cost_weight", "latency_weight", "quality_prior"):
+                if key in override:
+                    allowed[key] = float(override[key])
+            if "capabilities" in override:
+                allowed["capabilities"] = tuple(
+                    str(item) for item in override.get("capabilities") or ()
+                )
             self._models[profile.id] = replace(profile, **allowed)
-        for model_id, registered in _REGISTERED_MODELS.items():
-            override = overrides.get(model_id, {})
-            self._models[model_id] = replace(
-                registered,
-                description=str(override.get("description") or registered.description),
-                strengths=tuple(
+        self._dynamic_skills = skills is not None
+        self._skills = (
+            {
+                str(item.get("name")): dict(item)
+                for item in skills
+                if item.get("name") and item.get("enabled") is not False
+            }
+            if skills is not None
+            else {}
+        )
+        self._experts = {profile.id: profile for profile in _BUILTIN_EXPERTS}
+        for specialist in specialists or []:
+            if specialist.get("enabled") is False or not specialist.get("name"):
+                continue
+            expert_id = str(specialist["name"])
+            configured = (self.config.get("experts") or {}).get(expert_id) or {}
+            self._experts[expert_id] = ExpertProfile(
+                expert_id,
+                str(configured.get("model_id") or DEFAULT_MODEL),
+                tuple(
                     str(item)
-                    for item in override.get("strengths", registered.strengths)
+                    for item in configured.get(
+                        "skill_names", specialist.get("skill_names") or ()
+                    )
+                ),
+                str(specialist.get("description") or expert_id),
+                frozenset(
+                    str(item)
+                    for item in configured.get(
+                        "capabilities",
+                        specialist.get("capabilities") or ("explanation",),
+                    )
+                ),
+                system_prompt=str(specialist.get("system_prompt") or ""),
+            )
+        for expert_id, configured in (self.config.get("experts") or {}).items():
+            if expert_id not in self._experts or not isinstance(configured, Mapping):
+                continue
+            current = self._experts[expert_id]
+            self._experts[expert_id] = replace(
+                current,
+                model_id=str(configured.get("model_id") or current.model_id),
+                skill_names=tuple(
+                    str(item)
+                    for item in configured.get("skill_names", current.skill_names)
+                ),
+                capabilities=frozenset(
+                    str(item)
+                    for item in configured.get("capabilities", current.capabilities)
                 ),
             )
-        self._experts = {profile.id: profile for profile in _BUILTIN_EXPERTS}
 
     def list_models(self) -> list[ModelProfile]:
         return list(self._models.values())
@@ -321,6 +446,9 @@ class RoutingRegistry:
         self._registered_ids.add(profile.id)
         return profile
 
+    def has_skill(self, name: str) -> bool:
+        return name in self._skills if self._dynamic_skills else True
+
     def catalog(self) -> dict[str, Any]:
         experts = [profile.to_dict() for profile in self.list_experts()]
         return {
@@ -328,8 +456,57 @@ class RoutingRegistry:
             "models": [profile.to_dict() for profile in self.list_models()],
             "experts": experts,
             "specialists": experts,
+            "skills": list(self._skills.values()),
             "category_experts": dict(CATEGORY_EXPERTS),
+            "planner_config": self.config,
         }
+
+
+def validate_planner_config(
+    registry: RoutingRegistry, value: Mapping[str, Any]
+) -> dict[str, Any]:
+    models = value.get("models") or {}
+    experts = value.get("experts") or {}
+    if not isinstance(models, Mapping) or not isinstance(experts, Mapping):
+        raise ValueError("planner config models and experts must be objects")
+    allowed_capabilities = {
+        "text_generation",
+        "code",
+        "planner",
+        "vision",
+        "image_generation",
+        "embedding",
+        "rerank",
+    }
+    clean_models = {}
+    for model_id, raw in models.items():
+        if registry.get_model(str(model_id)) is None or not isinstance(raw, Mapping):
+            raise ValueError(f"unknown model or invalid model config: {model_id}")
+        capabilities = tuple(str(item) for item in raw.get("capabilities") or ())
+        if not capabilities or any(
+            item not in allowed_capabilities for item in capabilities
+        ):
+            raise ValueError(f"invalid model capabilities: {model_id}")
+        clean_models[str(model_id)] = {"capabilities": list(capabilities)}
+    clean_experts = {}
+    for expert_id, raw in experts.items():
+        profile = registry.get_expert(str(expert_id))
+        if profile is None or not isinstance(raw, Mapping):
+            raise ValueError(f"unknown expert or invalid expert config: {expert_id}")
+        model_id = str(raw.get("model_id") or profile.model_id)
+        if registry.get_model(model_id) is None:
+            raise ValueError(f"unknown expert model: {model_id}")
+        names = tuple(str(item) for item in raw.get("skill_names") or ())
+        if any(not registry.has_skill(name) for name in names):
+            raise ValueError(f"unknown or disabled Skill for {expert_id}")
+        clean_experts[str(expert_id)] = {
+            "model_id": model_id,
+            "skill_names": list(names),
+            "capabilities": sorted(
+                str(item) for item in raw.get("capabilities", profile.capabilities)
+            ),
+        }
+    return {"models": clean_models, "experts": clean_experts}
 
 
 def register_model(profile: ModelProfile | None = None, **kwargs: Any) -> ModelProfile:
@@ -357,8 +534,10 @@ __all__ = [
     "MODEL_OVERRIDES_SETTING",
     "ModelProfile",
     "RERANK_MODEL",
+    "ROUTING_CONFIG_SETTING",
     "RoutingRegistry",
     "TEXT_MODEL",
+    "validate_planner_config",
     "discover_shengsuanyun_models",
     "register_model",
 ]

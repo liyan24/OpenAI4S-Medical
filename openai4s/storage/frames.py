@@ -218,7 +218,7 @@ _ACTIVITY_JOIN = (
     "FROM projects p LEFT JOIN ("
     "SELECT project_id, COUNT(*) AS conversation_count, "
     "MAX(updated_at) AS last_active_at FROM frames "
-    "WHERE parent_id IS NULL GROUP BY project_id"
+    "WHERE parent_id IS NULL AND kind != 'routing_step' GROUP BY project_id"
     ") a ON a.project_id = p.project_id"
 )
 
@@ -1272,7 +1272,7 @@ class FrameRepository:
         cursor could land in the middle of a tie and silently drop the rest of
         it.
         """
-        clauses, params = [], []
+        clauses, params = ["kind != 'routing_step'"], []
         if project_id and project_id != "all":
             clauses.append("project_id=?")
             params.append(project_id)
@@ -1381,7 +1381,7 @@ class FrameRepository:
         regex search over every tenant's cells.
         """
         regex = re.compile(pattern, re.IGNORECASE)
-        clauses, params = [], []
+        clauses, params = ["f.kind != 'routing_step'"], []
         if project_id and project_id != "all":
             clauses.append("f.project_id=?")
             params.append(project_id)

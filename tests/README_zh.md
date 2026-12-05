@@ -20,9 +20,10 @@ OpenAI4S 的离线正确性门禁。`uv run pytest` 用确定性 fake 跑完这�
 
 | 文件 | 职责 |
 | --- | --- |
+| [`test_routing_planner.py`](test_routing_planner.py) | 默认模型有序 JSON 规划、类型化执行通道、文档证据节点、失败重规划、子分解、权限失败边界和真实 base64 图片校验。 |
 | [`test_routing_registry.py`](test_routing_registry.py) | 内置模型/专家目录完整性、settings 覆盖、精确登记、专家-Skill 映射，以及不读取秘密值的胜算云变量名类别发现。 |
 | [`test_routing_classifier.py`](test_routing_classifier.py) | L1/L2/L3 顺序、主专家+辅助专家、按专家隔离的 Skill 白名单、coding 回退，并证明不确定任务调用一次小预算无 Tool 的 k3 JSON 分类。 |
-| [`test_routing_executor.py`](test_routing_executor.py) | 图节点 running/done/failed/skipped 推进、精确 Artifact version refs、不同任务的模型选择，以及 fake `run_message` 下的 schema 37 图持久化。 |
+| [`test_routing_executor.py`](test_routing_executor.py) | 图节点 running/done/failed/skipped 推进、精确 Artifact version refs、不同任务的模型选择，以及 fake `run_message` 下的 schema 39 图持久化。 |
 | [`test_routing_multistep.py`](test_routing_multistep.py) | 离线 fake 覆盖复合任务 k3 规划、任意/重复专家步骤、模型与通用 Skill 白名单、超时确定性回退、多 Artifact 具体产物及模型/专家归属、失败保留与后续跳过，以及非复合路由行为不变。 |
 | [`test_routing_examples.py`](test_routing_examples.py) | 四个不执行模型回合的样例分别动态选择队列、图表、论文和复合分析→可视化→写作专家，并返回对应 RoutePlan+Graph。 |
 | [`test_project_folders.py`](test_project_folders.py) | 本地项目目录迁移、绑定、安全浏览与有界预览的真实 HTTP 验证；缺失目录、越界、秘密文件、符号链接、硬链接和非本地访问拒绝。 |
@@ -64,6 +65,15 @@ OpenAI4S 的离线正确性门禁。`uv run pytest` 用确定性 fake 跑完这�
 | [`test_action_ledger_repository.py`](test_action_ledger_repository.py) | 四条断言，讲的都是 Ledger 存储层拒绝做什么：覆盖已有的 group 或 event、把原子的 Tool group 拆开、改写已经终止的执行 attempt。列的迁移是只增不改的。 |
 | [`test_action_ledger_runtime.py`](test_action_ledger_runtime.py) | Ledger 的另一半：运行中的循环究竟往里写了什么。参数在落库之前就已脱敏，分支只继承 checkpoint 过的父前缀，被中断的原生 group 会被原子地收尾，重开 store 之后历史还能重建回来。 |
 | [`test_action_routing_eval.py`](test_action_routing_eval.py) | 与其说是断言套件，不如说是一个打分器。它把离线的路由 fixture 送进 Tool/Code/Finalize 路由，再输出一份供人工审阅的失败与混淆报告。 |
+| [`test_multilayer_routing_eval.py`](test_multilayer_routing_eval.py) | 四组路由消融、冻结案例完整性、离线覆盖/暴露计分、真实 Store 执行图、精确 Artifact 成功、真实用量、盲评合并与按案例配对 bootstrap 契约。 |
+| [`test_routing_scheduler.py`](test_routing_scheduler.py) | DAG 依赖、独立并行会话、精确跨会话物化、分支失败、融合/校验门控、循环拒绝、首轮历史/下载链接与持久化。 |
+| [`test_routing_deployments.py`](test_routing_deployments.py) | 不可变模型部署解析、冻结 profile revision、实际产出元数据和 active profile 隔离。 |
+| [`test_routing_observability.py`](test_routing_observability.py) | 只追加的生产/shadow 决策与结果、任务摘要、schema 39 升级和 Agent SQL 拒绝。 |
+| [`test_routing_policy.py`](test_routing_policy.py) | 多标签置信度、保守回退、成本感知 shadow 候选、抑制过度分解、默认生产路径不变、真实自适应计划执行和策略校验。 |
+| [`test_routing_adaptive_scheduler.py`](test_routing_adaptive_scheduler.py) | 自动顺序/DAG 选择、关键路径优先级、资源限额、幂等重放和类型化输出失败。 |
+| [`test_routing_dependency_capability.py`](test_routing_dependency_capability.py) | DAG 依赖物化的源版本/目标会话/项目精确绑定、方法限制、单次失效与执行器激活。 |
+| [`test_routing_evidence.py`](test_routing_evidence.py) | 可计算声明证据、声明出现、真实 DOCX 媒体检查、精确 Store Artifact 读取、宿主权威报告合并和 Skill sidecar/专家集成。 |
+| [`test_task_scheduling_eval.py`](test_task_scheduling_eval.py) | 真实顺序/DAG 计时工作负载、关键路径、实测并行加速和缺失 Artifact/循环依赖结构故障计分。 |
 | [`test_action_timeline_service.py`](test_action_timeline_service.py) | 当 Timeline 把不该给用户看的东西显示出来时，来看这个文件。这个投影是公开的，所以测试大多在讲它扣下了什么——原始 payload、秘密、provider ID——以及它不许扣下什么，比如更早的那次 Tool 失败。 |
 | [`test_attempt_terminal_state.py`](test_attempt_terminal_state.py) | 当执行 attempt 的终态和 Cell 实际发生的事对不上时，来看这个文件。CLI 与 Web 两处写入方共用同一个判定：worker 返回的结果只会是 failed、interrupted 或 completed，traceback 里出现多少次 `timeout` 都一样；只有 watchdog 抛出的 `TimeoutError` 才记为 `timed_out`。 |
 | [`test_attention_view.py`](test_attention_view.py) | 跨 Session「需要处理」聚合。只读 GET 把 running/queued 执行、待批准、可恢复失败、view-only/blocked 会话，以及 live/unknown 远程计算合成固定 shape 的卡片；team 可见性在聚合、排序、limit 之前生效；服务端不返回任意 URL。六类 fixture 各一张卡，跨用户零泄漏，cursor 绑调用方 scope，冻结的 50-Session 页 p95 < 200ms，GET 不 spawn kernel、不打 provider、不 retry/approve/harvest。 |
@@ -372,7 +382,7 @@ OpenAI4S 的离线正确性门禁。`uv run pytest` 用确定性 fake 跑完这�
 | [`test_share_viewer.py`](test_share_viewer.py) | 静态查看器资产可加载、router 能提供真实的外壳/JS/CSS；CLI `share` 子命令可解析；`relay gen-token` 打印 token。 |
 | [`test_session_title_service.py`](test_session_title_service.py) | 后台生成的会话标题。它跑在另一个线程上，所以测试大多是竞态：它不能覆盖掉用户刚刚打上去的标题；如果后台工作启动期间 `Store` 被换掉了，它得解析到新的那个。 |
 | [`test_setup_environments.py`](test_setup_environments.py) | 内置的 Python/R 环境 manifest，全程不碰 conda 就能验。两条承诺撑着这个模块：不显式要求更新，就绝不改动已有环境；更新只作用于探测到的 prefix，而且不做 prune，你自己装的包能活下来。它还钉住了 Python manifest 绝不用 pip 装 NumPy-1 ABI 的 RDKit，以及 `--only` 和 `--profile` 不能同时给。 |
-| [`test_session_tool_catalog.py`](test_session_tool_catalog.py) | 关于会话 Tool 组合的两个测试。Host 先给 Dynamic Tool 的生命周期把住闸门，代理才在同一份目录里执行；渐进披露保留核心组，只激活相关的那几组。 |
+| [`test_session_tool_catalog.py`](test_session_tool_catalog.py) | 会话 Tool 组合：Host 给 Dynamic Tool 生命周期把门、渐进披露，以及固定路由作用域阻止关键词/搜索扩组并恢复原工具组。 |
 | [`test_settings_repository.py`](test_settings_repository.py) | 设置、模型 profile 与 feedback。模型 profile 的写操作由共享锁串行化；权限播种也走这同一个仓储——这正是两者被放在一起测的原因。 |
 | [`test_skill_customization_service.py`](test_skill_customization_service.py) | 在 Web Customize 面板里写出来的用户 Skill。有意思的是路径处理：删 `foo` 不能把 `foo-bar` 一起带走；目录和文档都不能是指向用户根目录之外的符号链接。内置 Skill 保持只读，并在重名时胜出。 |
 | [`test_skill_recipes_are_callable.py`](test_skill_recipes_are_callable.py) | 内置配方让 agent 调用的每个裸名字都必须解析得到——内置函数、配方内的绑定、`kernel.py` 导出，或内核注入的那两个名字之一。这道门出现之前已经漏过两个幻影 API。 |

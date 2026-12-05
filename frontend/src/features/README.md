@@ -9,8 +9,8 @@ Per-lane domain modules. F-08 adds the pure-function kernels; later items add `c
 
 | File | Responsibility |
 | --- | --- |
-| [`routing.ts`](routing.ts) | Typed `/routing/catalog`, `/routing/graph/{frame_id}`, `/routing/examples` and `/routing/run` client plus catalog/graph response parsers. |
-| [`routing.test.ts`](routing.test.ts) | HTTP-fixture coverage for catalog rendering data, description PATCH, frame graphs, three examples and sample runs. |
+| [`routing.ts`](routing.ts) | Typed `/routing/catalog`, `/routing/graph/{frame_id}`, `/routing/examples` and `/routing/run` client plus catalog/graph response parsers, including production/adaptive policy submission and readback. |
+| [`routing.test.ts`](routing.test.ts) | HTTP-fixture coverage for catalog rendering data, description PATCH, frame graphs, three examples, sample runs, and adaptive-policy submission/readback. |
 
 ## Subdirectories
 

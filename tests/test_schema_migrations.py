@@ -171,6 +171,8 @@ def test_a_new_store_is_stamped_and_recorded(tmp_path):
         "project_source_folder",
         "proactive_work_orders",
         "routing_graphs",
+        "routing_step_sessions",
+        "routing_observations",
     ]
     assert state["applied"][0]["checksum"]
     assert state["applied"][0]["applied_at"] > 0
@@ -2177,7 +2179,7 @@ def test_v33_redacts_historical_judge_args_and_leaves_other_rows(tmp_path, monke
     try:
         rows = read_rows(upgraded)
         assert secure_delete_mode(upgraded._conn) == secure_before
-        assert upgraded.schema_state()["version"] == SCHEMA_VERSION == 37
+        assert upgraded.schema_state()["version"] == SCHEMA_VERSION == 39
         assert version_33_names(upgraded) == ["redact_judge_host_call_args"]
     finally:
         upgraded.close()

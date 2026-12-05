@@ -31,7 +31,7 @@ vi.mock("../../i18n", () => ({
   t: (key: string, ...args: unknown[]) => [key, ...args].join(" "),
 }));
 
-import { GraphPanel } from "./GraphPanel";
+import { GraphPanel, zoomedViewport } from "./GraphPanel";
 
 type Node = {
   type?: unknown;
@@ -128,10 +128,10 @@ describe("GraphPanel sample controls", () => {
       if (current.type === "option" && current.props?.value) optionLabels.push(String(current.props.value));
       collectOptions(current.props?.children);
     };
-    collectOptions(tree);
+    const select = find(tree, (node) => node.props?.id === "routing-example-select")!;
+    collectOptions(select);
     expect(optionLabels).toEqual(["one", "two", "three"]);
 
-    const select = find(tree, (node) => node.type === "select")!;
     select.props!.onChange!({ target: { value: "two" } });
     tree = render();
     expect(content(tree)).toContain("two-task");
@@ -167,5 +167,59 @@ describe("GraphPanel sample controls", () => {
     finishFrame(response(graph("frame-live")));
     await settle();
     expect(content(render())).toContain("run-frame-task");
+  });
+});
+
+
+describe("GraphPanel without a routing graph", () => {
+  it("shows the empty state instead of a not-found alert", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(response({ error: "not found" }, 404)));
+    vi.stubGlobal("setInterval", vi.fn());
+    render();
+    await settle();
+    const tree = render();
+    expect(content(tree)).toContain("routing.graph.empty");
+    expect(content(tree)).not.toContain("routing graph or project not found");
+    expect(content(tree)).not.toContain("timeline-error");
+  });
+});
+
+
+describe("GraphPanel adaptive execution", () => {
+  it("submits the selected adaptive policy and displays it", async () => {
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.endsWith("/routing/graph/frame-live")) return Promise.resolve(response(graph("frame-live")));
+      if (url.endsWith("/routing/run") && init?.method === "POST") {
+        return Promise.resolve(response({
+          frame_id: "run-frame",
+          graph: { ...graph("run-frame"), scheduling: { execution_policy: "adaptive" } },
+        }));
+      }
+      return Promise.resolve(response({ error: "not found" }, 404));
+    });
+    let tree = render();
+    await settle();
+    const policy = find(tree, (node) => node.props?.id === "routing-policy")!;
+    policy.props!.onChange!({ target: { value: "adaptive" } });
+    tree = render();
+    find(tree, (node) => node.type === "button" && content(node) === "routing.graph.run")!.props!.onClick!();
+    await settle();
+    tree = render();
+
+    const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/v1/routing/run" && (init as RequestInit)?.method === "POST");
+    expect(post?.[1]).toEqual(expect.objectContaining({
+      body: JSON.stringify({ request: "routing.graph.defaultRequest", policy: "adaptive" }),
+    }));
+    expect(content(tree)).toContain("routing.graph.policy.adaptive");
+  });
+});
+
+
+describe("GraphView zoom", () => {
+  it("zooms around the mouse position and enforces bounds", () => {
+    expect(zoomedViewport({ x: 0, y: 0, scale: 1 }, 2, 100, 50)).toEqual({ x: -100, y: -50, scale: 2 });
+    expect(zoomedViewport({ x: -100, y: -50, scale: 2 }, 0.5, 100, 50)).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(zoomedViewport({ x: 0, y: 0, scale: 3 }, 2, 0, 0).scale).toBe(4);
+    expect(zoomedViewport({ x: 0, y: 0, scale: 0.4 }, 0.5, 0, 0).scale).toBe(0.35);
   });
 });
